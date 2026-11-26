@@ -1,7 +1,7 @@
 name: penrx_plus
 description: "PenRX+ v2.0 — المنظومة الطبية التجارية الموحدة لإدارة العيادات والروشتات الذكية (Windows EXE, Android APK, Smart iOS & Cloud)"
 publish_to: 'none'
-version: 2.1.4+25
+version: 2.1.5+26
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
@@ -41,4 +41,7 @@ flutter:
     - assets/data/extended-specialty-drugs.json
     - assets/icons/icon-512.png
     - assets/icons/icon-192.png
+    - assets/images/logo-penrx.jpg
+    - assets/images/vodafone-cash.png
+    - assets/images/instapay.png
     - version.json

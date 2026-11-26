@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../core/models/models.dart';
-import '../../core/services/drug_search_engine.dart';
 import '../../core/services/whatsapp_share_service.dart';
 import '../../core/state/app_controller.dart';
 import '../../core/theme/app_theme.dart';
@@ -48,52 +47,73 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final velocity = _last7DaysVelocity;
     final maxVel = velocity.fold<int>(1, (m, v) => v > m ? v : m);
 
+    final isMobile = MediaQuery.of(context).size.width < 600;
+
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(18),
+      padding: EdgeInsets.all(isMobile ? 12 : 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 1. بطاقة الترحيب العصرية + التبديل السريع بين وضع العيادة المتكاملة ووضع الطبيب المنفرد
+          // 1. بطاقة الترحيب العصرية
           Container(
-            padding: const EdgeInsets.all(22),
+            width: double.infinity,
+            padding: EdgeInsets.all(isMobile ? 16 : 22),
             decoration: BoxDecoration(
               gradient: LinearGradient(colors: palette.heroBannerGradient),
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: BorderRadius.circular(22),
               border: Border.all(color: palette.primaryEmerald.withOpacity(0.4)),
             ),
-            child: Wrap(
-              spacing: 16,
-              runSpacing: 14,
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                Row(
                   children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: palette.primaryEmerald.withOpacity(0.18),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Text(
-                            '${ctrl.activeStaff.roleAr} • ${ctrl.settings.specialtyAr}',
-                            style: TextStyle(color: palette.primaryEmerald, fontWeight: FontWeight.w800, fontSize: 11.5),
-                          ),
-                        ),
-                      ],
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(14),
+                      child: Image.asset(
+                        'assets/images/logo-penrx.jpg',
+                        width: isMobile ? 46 : 54,
+                        height: isMobile ? 46 : 54,
+                        fit: BoxFit.cover,
+                      ),
                     ),
-                    const SizedBox(height: 8),
-                    Text('مرحباً، ${ctrl.settings.doctorNameAr}', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: palette.textPrimary)),
-                    Text(
-                      '${ctrl.settings.clinicNameAr} • ${DrugSearchEngine.instance.totalLoadedDrugs}+ دواء جاهز للبحث الفوري',
-                      style: TextStyle(color: palette.textSecondary, fontSize: 13),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: palette.primaryEmerald.withOpacity(0.18),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              '${ctrl.activeStaff.roleAr} • ${ctrl.settings.specialtyAr}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(color: palette.primaryEmerald, fontWeight: FontWeight.w800, fontSize: 11),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'مرحباً، ${ctrl.settings.doctorNameAr}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: isMobile ? 18 : 22, fontWeight: FontWeight.w900, color: palette.textPrimary),
+                          ),
+                          Text(
+                            ctrl.settings.clinicNameAr,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: palette.textSecondary, fontSize: 12.5),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
+                const SizedBox(height: 14),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -101,78 +121,94 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ElevatedButton.icon(
                       onPressed: () => ctrl.setTabIndex(ctrl.settings.soloClinicMode ? 1 : 2),
                       icon: const Icon(Icons.edit_document, size: 18),
-                      label: const Text('كتابة روشتة جديدة'),
+                      label: const Text('روشتة جديدة'),
                     ),
                     if (!ctrl.settings.soloClinicMode)
                       OutlinedButton.icon(
                         onPressed: () => ctrl.setTabIndex(1),
                         icon: const Icon(Icons.people_outline_rounded, size: 18),
-                        label: Text('الاستقبال والطابور ($waitingCount انتظار)'),
+                        label: Text('الاستقبال ($waitingCount)'),
                       ),
                   ],
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
 
-          // 2. شريط استدعاء المريض التالي مباشرة من الصفحة الرئيسية
+          // 2. شريط استدعاء المريض التالي
           if (!ctrl.settings.soloClinicMode && nextPatient != null) ...[
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               decoration: BoxDecoration(
                 color: palette.bgSurface,
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: palette.accentCyan.withOpacity(0.55)),
               ),
               child: Row(
                 children: [
                   CircleAvatar(
+                    radius: 20,
                     backgroundColor: palette.accentCyan.withOpacity(0.18),
-                    child: Text('#${nextPatient.queueNumber}', style: TextStyle(color: palette.accentCyan, fontWeight: FontWeight.w900)),
+                    child: Text('#${nextPatient.queueNumber}', style: TextStyle(color: palette.accentCyan, fontWeight: FontWeight.w900, fontSize: 13)),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('المريض التالي في صالة الانتظار: ${nextPatient.patient.name}', style: TextStyle(fontWeight: FontWeight.w900, color: palette.textPrimary)),
-                        Text('${nextPatient.visitTypeAr} • واتساب: ${nextPatient.patient.phone}', style: TextStyle(fontSize: 12, color: palette.textSecondary)),
+                        Text(
+                          'التالي: ${nextPatient.patient.name}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontWeight: FontWeight.w900, color: palette.textPrimary, fontSize: 13.5),
+                        ),
+                        Text(
+                          '${nextPatient.visitTypeAr} • ${nextPatient.patient.phone}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 11.5, color: palette.textSecondary),
+                        ),
                       ],
                     ),
                   ),
+                  const SizedBox(width: 8),
                   ElevatedButton.icon(
                     onPressed: () => ctrl.callPatientToDoctorRoom(nextPatient),
-                    icon: const Icon(Icons.play_arrow_rounded),
-                    label: const Text('بدء الكشف الآن'),
+                    icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                    label: const Text('بدء الكشف'),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
           ],
 
           // 3. بطاقات المؤشرات العصرية (4 KPIs)
           LayoutBuilder(
             builder: (ctx, c) {
-              final cols = c.maxWidth > 920 ? 4 : (c.maxWidth > 540 ? 2 : 1);
-              return GridView.count(
-                crossAxisCount: cols,
+              final cols = c.maxWidth > 920 ? 4 : 2;
+              final kpis = [
+                _kpi(palette, 'إجمالي المرضى', '${ctrl.deduplicatedPatients.length}', 'ملف موحد', Icons.groups_rounded, palette.primaryEmerald),
+                _kpi(palette, 'الروشتات', '${filtered.length}', 'فترة نشطة', Icons.description_rounded, palette.accentCyan),
+                _kpi(palette, 'صندوق اليوم', '${ctrl.todayCashboxTotal.toStringAsFixed(0)} ج.م', 'إيرادات اليوم', Icons.account_balance_wallet_rounded, AppColors.vipGold),
+                _kpi(palette, 'الاشتراك', '${ctrl.daysRemaining} يوم', 'متبقي', Icons.verified_user_rounded, AppColors.indigoGlow),
+              ];
+              return GridView.builder(
+                itemCount: kpis.length,
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                childAspectRatio: 2.25,
-                children: [
-                  _kpi(palette, 'إجمالي المرضى', '${ctrl.deduplicatedPatients.length}', 'ملفات موحدة', Icons.groups_rounded, palette.primaryEmerald),
-                  _kpi(palette, 'الروشتات المحررة', '${filtered.length}', 'فترة نشطة', Icons.description_rounded, palette.accentCyan),
-                  _kpi(palette, 'صندوق اليوم', '${ctrl.todayCashboxTotal.toStringAsFixed(0)} ج.م', 'إيرادات الاستقبال', Icons.account_balance_wallet_rounded, AppColors.vipGold),
-                  _kpi(palette, 'صلاحية الاشتراك', '${ctrl.daysRemaining} يوم', 'متبقي من الباقة', Icons.verified_user_rounded, AppColors.indigoGlow),
-                ],
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: cols,
+                  mainAxisSpacing: 10,
+                  crossAxisSpacing: 10,
+                  mainAxisExtent: isMobile ? 92 : 102,
+                ),
+                itemBuilder: (_, idx) => kpis[idx],
               );
             },
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
 
           // 4. الرسم البياني الأسبوعي + أحدث الروشتات
           LayoutBuilder(
@@ -229,16 +265,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('أحدث الروشتات (مشاركة واتساب)', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: palette.textPrimary)),
-                          Wrap(
-                            spacing: 6,
-                            children: [
-                              ChoiceChip(label: const Text('الكل'), selected: _dateFilter == 'ALL', onSelected: (_) => setState(() => _dateFilter = 'ALL')),
-                              ChoiceChip(label: const Text('اليوم'), selected: _dateFilter == 'TODAY', onSelected: (_) => setState(() => _dateFilter = 'TODAY')),
-                            ],
+                          Expanded(
+                            child: Text(
+                              'أحدث الروشتات',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: palette.textPrimary),
+                            ),
                           ),
+                          ChoiceChip(label: const Text('الكل'), selected: _dateFilter == 'ALL', onSelected: (_) => setState(() => _dateFilter = 'ALL')),
+                          const SizedBox(width: 6),
+                          ChoiceChip(label: const Text('اليوم'), selected: _dateFilter == 'TODAY', onSelected: (_) => setState(() => _dateFilter = 'TODAY')),
                         ],
                       ),
                       const SizedBox(height: 10),
@@ -299,29 +337,29 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Widget _kpi(AppPalette palette, String title, String value, String sub, IconData icon, Color col) {
     return Container(
-      padding: const EdgeInsets.all(15),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: palette.bgSurface,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: col.withOpacity(0.35)),
       ),
       child: Row(
         children: [
           Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(color: col.withOpacity(0.15), borderRadius: BorderRadius.circular(12)),
-            child: Icon(icon, color: col),
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(color: col.withOpacity(0.15), borderRadius: BorderRadius.circular(10)),
+            child: Icon(icon, color: col, size: 20),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text(title, style: TextStyle(fontSize: 11.5, color: palette.textSecondary)),
-                Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: palette.textPrimary)),
-                Text(sub, style: TextStyle(fontSize: 10.5, color: col, fontWeight: FontWeight.w700)),
+                Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: palette.textSecondary)),
+                Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900, color: palette.textPrimary)),
+                Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10, color: col, fontWeight: FontWeight.w700)),
               ],
             ),
           ),

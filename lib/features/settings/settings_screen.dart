@@ -135,42 +135,52 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
     final isDark = widget.controller.themeMode == ThemeMode.dark;
+    final isMobile = MediaQuery.of(context).size.width < 600;
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(18),
+      padding: EdgeInsets.all(isMobile ? 12 : 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               Expanded(
-                child: Text('الإعدادات الشاملة والاشتراك', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: palette.textPrimary)),
+                child: Text(
+                  'الإعدادات والاشتراك',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: isMobile ? 18 : 21, fontWeight: FontWeight.w900, color: palette.textPrimary),
+                ),
               ),
               ActionChip(
                 avatar: Icon(
                   isDark ? Icons.wb_sunny_rounded : Icons.nightlight_round,
-                  size: 17,
+                  size: 16,
                   color: isDark ? AppColors.vipGold : palette.primaryEmerald,
                 ),
                 label: Text(
-                  isDark ? 'الوضع النهاري' : 'الوضع الليلي',
-                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5),
+                  isDark ? 'النهاري' : 'الليلي',
+                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
                 ),
                 onPressed: widget.controller.toggleThemeMode,
               ),
             ],
           ),
           const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              _tabBtn(palette, 0, 'الاشتراك وربط الأجهزة', Icons.workspace_premium_rounded),
-              _tabBtn(palette, 1, 'هوية الروشتة والقوالب (10)', Icons.palette_outlined),
-              _tabBtn(palette, 2, 'وضع العيادة والفروع والمستخدمين', Icons.account_tree_outlined),
-              _tabBtn(palette, 3, 'النسخ الاحتياطي والأمان', Icons.security_rounded),
-            ],
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                _tabBtn(palette, 0, 'الاشتراك والأجهزة', Icons.workspace_premium_rounded),
+                const SizedBox(width: 8),
+                _tabBtn(palette, 1, 'هوية الروشتة والقوالب', Icons.palette_outlined),
+                const SizedBox(width: 8),
+                _tabBtn(palette, 2, 'العيادة والفروع', Icons.account_tree_outlined),
+                const SizedBox(width: 8),
+                _tabBtn(palette, 3, 'النسخ والأمان', Icons.security_rounded),
+              ],
+            ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
           if (_subTab == 0) _buildUltraSimpleSubscriptionTab(palette),
           if (_subTab == 1) _buildIdentityAndTemplatesTab(palette),
           if (_subTab == 2) _buildClinicModeBranchesStaffTab(palette),
@@ -182,14 +192,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _tabBtn(AppPalette palette, int idx, String label, IconData icon) {
     final active = _subTab == idx;
-    return ElevatedButton.icon(
-      style: ElevatedButton.styleFrom(
-        backgroundColor: active ? palette.primaryEmerald : palette.bgElevated,
-        foregroundColor: active ? Colors.white : palette.textSecondary,
+    return ChoiceChip(
+      avatar: Icon(icon, size: 17, color: active ? Colors.white : palette.textSecondary),
+      label: Text(
+        label,
+        style: TextStyle(
+          fontWeight: FontWeight.w800,
+          fontSize: 12.5,
+          color: active ? Colors.white : palette.textSecondary,
+        ),
       ),
-      onPressed: () => setState(() => _subTab = idx),
-      icon: Icon(icon, size: 17),
-      label: Text(label),
+      selected: active,
+      selectedColor: palette.primaryEmerald,
+      backgroundColor: palette.bgElevated,
+      side: BorderSide(color: active ? palette.primaryEmerald : palette.borderSubtle),
+      showCheckmark: false,
+      onSelected: (_) => setState(() => _subTab = idx),
     );
   }
 
@@ -211,13 +229,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('تفعيل: ${plan.nameAr} (${plan.priceEgp} ج.م / ${plan.durationDays} يوم)', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900, color: palette.primaryEmerald)),
+                  Expanded(
+                    child: Text(
+                      'تفعيل: ${plan.nameAr} (${plan.priceEgp} ج.م / ${plan.durationDays} يوم)',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900, color: palette.primaryEmerald),
+                    ),
+                  ),
                   TextButton.icon(
                     onPressed: () => setState(() => _selectedPlanForPayment = null),
                     icon: const Icon(Icons.arrow_forward_rounded, size: 16),
-                    label: const Text('تغيير الباقة'),
+                    label: const Text('تغيير'),
                   ),
                 ],
               ),
@@ -254,22 +278,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   border: Border.all(color: AppColors.vipGold.withOpacity(0.6)),
                 ),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('رقم التحويل المعتمد (${_paymentMethod == "VODAFONE_CASH" ? "فودافون كاش" : "إنستا باي"}):', style: TextStyle(fontSize: 12, color: palette.textSecondary)),
-                        const Text(AppConfig.officialTransferNumber, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AppColors.vipGold, letterSpacing: 1.2)),
-                      ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('رقم التحويل (${_paymentMethod == "VODAFONE_CASH" ? "فودافون كاش" : "إنستا باي"}):', style: TextStyle(fontSize: 12, color: palette.textSecondary)),
+                          const Text(AppConfig.officialTransferNumber, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: AppColors.vipGold, letterSpacing: 1)),
+                        ],
+                      ),
                     ),
+                    const SizedBox(width: 8),
                     OutlinedButton.icon(
                       onPressed: () {
                         Clipboard.setData(const ClipboardData(text: AppConfig.officialTransferNumber));
                         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم نسخ رقم التحويل 01094085228')));
                       },
                       icon: const Icon(Icons.copy_rounded, size: 16),
-                      label: const Text('نسخ الرقم'),
+                      label: const Text('نسخ'),
                     ),
                   ],
                 ),
@@ -318,59 +344,63 @@ class _SettingsScreenState extends State<SettingsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('معرف الجهاز (Device ID)', style: TextStyle(fontSize: 11.5, color: palette.textSecondary)),
-                        SelectableText(ctrl.deviceId, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: palette.textPrimary, letterSpacing: 1)),
-                      ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('معرف الجهاز', style: TextStyle(fontSize: 11.5, color: palette.textSecondary)),
+                          SelectableText(ctrl.deviceId, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w900, color: palette.textPrimary, letterSpacing: 0.8)),
+                        ],
+                      ),
                     ),
-                    // المدة المتبقية مميزة وبارزة
+                    const SizedBox(width: 10),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                       decoration: BoxDecoration(
                         gradient: const LinearGradient(colors: [Color(0xFF10B981), Color(0xFF06B6D4)]),
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(14),
                       ),
                       child: Column(
                         children: [
-                          const Text('المدة المتبقية', style: TextStyle(color: Colors.white70, fontSize: 11)),
-                          Text('${ctrl.daysRemaining} يوم', style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
+                          const Text('المتبقي', style: TextStyle(color: Colors.white70, fontSize: 10.5)),
+                          Text('${ctrl.daysRemaining} يوم', style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
                         ],
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
                 Divider(color: palette.borderSubtle),
-                const SizedBox(height: 10),
+                const SizedBox(height: 8),
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('نوع الباقة الحالية', style: TextStyle(fontSize: 11.5, color: palette.textSecondary)),
-                        Text(ctrl.subscriptionPlanName, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: palette.textPrimary)),
-                      ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('الباقة الحالية', style: TextStyle(fontSize: 11.5, color: palette.textSecondary)),
+                          Text(ctrl.subscriptionPlanName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: palette.textPrimary)),
+                        ],
+                      ),
                     ),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        Text('تاريخ انتهاء الصلاحية', style: TextStyle(fontSize: 11.5, color: palette.textSecondary)),
-                        Text(expiryFormatted, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: palette.primaryEmerald)),
+                        Text('تاريخ الانتهاء', style: TextStyle(fontSize: 11.5, color: palette.textSecondary)),
+                        Text(expiryFormatted, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: palette.primaryEmerald)),
                       ],
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
+                    Icon(_showAvailablePlans ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded, size: 18, color: palette.primaryEmerald),
+                    const SizedBox(width: 4),
                     Text(
-                      _showAvailablePlans ? 'إخفاء باقات الاشتراك المتاحة ▲' : 'اضغط على البطاقة لعرض باقات الاشتراك والتجديد ▼',
+                      _showAvailablePlans ? 'إخفاء الباقات' : 'عرض باقات التجديد',
                       style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: palette.primaryEmerald),
                     ),
                   ],
@@ -426,56 +456,64 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _buildIdentityAndTemplatesTab(AppPalette palette) {
     final s = widget.controller.settings;
+    final isMobile = MediaQuery.of(context).size.width < 640;
+
+    final clinicArField = TextField(controller: _clinicArCtrl, onChanged: (_) => setState(() {}), decoration: const InputDecoration(labelText: 'اسم العيادة (عربي)'));
+    final clinicEnField = TextField(controller: _clinicEnCtrl, onChanged: (_) => setState(() {}), decoration: const InputDecoration(labelText: 'اسم العيادة (إنجليزي)'));
+    final docArField = TextField(controller: _docArCtrl, onChanged: (_) => setState(() {}), decoration: const InputDecoration(labelText: 'اسم الطبيب'));
+    final titleArField = TextField(controller: _titleArCtrl, onChanged: (_) => setState(() {}), decoration: const InputDecoration(labelText: 'الدرجة العلمية / اللقب'));
+    final phoneField = TextField(controller: _phoneCtrl, onChanged: (_) => setState(() {}), decoration: const InputDecoration(labelText: 'هاتف العيادة'));
+    final addrField = TextField(controller: _addrCtrl, onChanged: (_) => setState(() {}), decoration: const InputDecoration(labelText: 'عنوان العيادة'));
+    final hoursField = TextField(controller: _hoursCtrl, onChanged: (_) => setState(() {}), decoration: const InputDecoration(labelText: 'مواعيد العمل'));
+    final footerField = TextField(controller: _footerCtrl, onChanged: (_) => setState(() {}), decoration: const InputDecoration(labelText: 'تذييل الروشتة'));
+
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(18),
+        padding: EdgeInsets.all(isMobile ? 14 : 18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('هوية العيادة والتخصص الطبي وتصميم الروشتة (10 قوالب جاهزة)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: palette.textPrimary)),
+            Text('هوية العيادة وتصميم الروشتة', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: palette.textPrimary)),
             const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(child: TextField(controller: _clinicArCtrl, decoration: const InputDecoration(labelText: 'اسم العيادة (عربي)'))),
-                const SizedBox(width: 10),
-                Expanded(child: TextField(controller: _clinicEnCtrl, decoration: const InputDecoration(labelText: 'اسم العيادة (إنجليزي)'))),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(child: TextField(controller: _docArCtrl, decoration: const InputDecoration(labelText: 'اسم الطبيب'))),
-                const SizedBox(width: 10),
-                Expanded(child: TextField(controller: _titleArCtrl, decoration: const InputDecoration(labelText: 'الدرجة العلمية / اللقب'))),
-              ],
-            ),
+            if (isMobile) ...[
+              clinicArField,
+              const SizedBox(height: 10),
+              clinicEnField,
+              const SizedBox(height: 10),
+              docArField,
+              const SizedBox(height: 10),
+              titleArField,
+            ] else ...[
+              Row(children: [Expanded(child: clinicArField), const SizedBox(width: 10), Expanded(child: clinicEnField)]),
+              const SizedBox(height: 10),
+              Row(children: [Expanded(child: docArField), const SizedBox(width: 10), Expanded(child: titleArField)]),
+            ],
             const SizedBox(height: 10),
             DropdownButtonFormField<String>(
               value: MedicalSpecialties.all.contains(s.specialtyAr) ? s.specialtyAr : MedicalSpecialties.all.first,
-              decoration: const InputDecoration(labelText: 'التخصص الطبي للعيادة (قلب، باطنة، جراحة، تجميل...)'),
-              items: MedicalSpecialties.all.map((sp) => DropdownMenuItem(value: sp, child: Text(sp))).toList(),
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'التخصص الطبي'),
+              items: MedicalSpecialties.all.map((sp) => DropdownMenuItem(value: sp, child: Text(sp, overflow: TextOverflow.ellipsis))).toList(),
               onChanged: (v) {
                 if (v != null) widget.controller.updateSettings(s.copyWith(specialtyAr: v));
               },
             ),
             const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(child: TextField(controller: _phoneCtrl, decoration: const InputDecoration(labelText: 'هاتف العيادة'))),
-                const SizedBox(width: 10),
-                Expanded(child: TextField(controller: _addrCtrl, decoration: const InputDecoration(labelText: 'عنوان العيادة'))),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(child: TextField(controller: _hoursCtrl, decoration: const InputDecoration(labelText: 'مواعيد العمل'))),
-                const SizedBox(width: 10),
-                Expanded(child: TextField(controller: _footerCtrl, decoration: const InputDecoration(labelText: 'تذييل الروشتة'))),
-              ],
-            ),
+            if (isMobile) ...[
+              phoneField,
+              const SizedBox(height: 10),
+              addrField,
+              const SizedBox(height: 10),
+              hoursField,
+              const SizedBox(height: 10),
+              footerField,
+            ] else ...[
+              Row(children: [Expanded(child: phoneField), const SizedBox(width: 10), Expanded(child: addrField)]),
+              const SizedBox(height: 10),
+              Row(children: [Expanded(child: hoursField), const SizedBox(width: 10), Expanded(child: footerField)]),
+            ],
             const SizedBox(height: 14),
-            Text('ألوان الهوية الجاهزة:', style: TextStyle(fontWeight: FontWeight.w800, color: palette.textPrimary)),
+            Text('ألوان الهوية:', style: TextStyle(fontWeight: FontWeight.w800, color: palette.textPrimary)),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -503,93 +541,118 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   )).toList(),
             ),
             const SizedBox(height: 14),
-            Text('قوالب الروشتات الـ 10 الجاهزة (تظهر فوراً في المعاينة والطباعة):', style: TextStyle(fontWeight: FontWeight.w800, color: palette.textPrimary)),
+            Text('قوالب الروشتات (10):', style: TextStyle(fontWeight: FontWeight.w800, color: palette.textPrimary)),
             const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: PrescriptionTemplateCatalog.templates.map((tpl) => ChoiceChip(
-                    label: Text(tpl['nameAr']!),
-                    selected: s.templateId == tpl['id'],
-                    onSelected: (_) => widget.controller.updateSettings(s.copyWith(templateId: tpl['id'])),
-                  )).toList(),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: PrescriptionTemplateCatalog.templates.map((tpl) {
+                  final accentHex = (tpl['accent'] ?? '#10B981').replaceAll('#', '');
+                  final accentColor = Color(int.parse('FF$accentHex', radix: 16));
+                  return Padding(
+                    padding: const EdgeInsets.only(left: 8),
+                    child: ChoiceChip(
+                      avatar: CircleAvatar(backgroundColor: accentColor, radius: 7),
+                      label: Text(tpl['nameAr']!),
+                      selected: s.templateId == tpl['id'],
+                      onSelected: (_) => widget.controller.updateSettings(s.copyWith(templateId: tpl['id'])),
+                    ),
+                  );
+                }).toList(),
+              ),
             ),
             const SizedBox(height: 16),
-            Text('معاينة شكل الروشتة المباشرة:', style: TextStyle(fontWeight: FontWeight.w800, color: palette.textPrimary)),
+            Text('معاينة القالب:', style: TextStyle(fontWeight: FontWeight.w800, color: palette.textPrimary)),
             const SizedBox(height: 10),
-            Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 560),
-                child: LivePrescriptionPreviewCard(
-                  settings: s.copyWith(
-                    clinicNameAr: _clinicArCtrl.text.trim().isEmpty ? s.clinicNameAr : _clinicArCtrl.text.trim(),
-                    clinicNameEn: _clinicEnCtrl.text.trim().isEmpty ? s.clinicNameEn : _clinicEnCtrl.text.trim(),
-                    doctorNameAr: _docArCtrl.text.trim().isEmpty ? s.doctorNameAr : _docArCtrl.text.trim(),
-                    doctorTitleAr: _titleArCtrl.text.trim().isEmpty ? s.doctorTitleAr : _titleArCtrl.text.trim(),
-                    phone: _phoneCtrl.text.trim().isEmpty ? s.phone : _phoneCtrl.text.trim(),
-                    address: _addrCtrl.text.trim().isEmpty ? s.address : _addrCtrl.text.trim(),
-                    workingHours: _hoursCtrl.text.trim().isEmpty ? s.workingHours : _hoursCtrl.text.trim(),
-                    footerNotes: _footerCtrl.text.trim().isEmpty ? s.footerNotes : _footerCtrl.text.trim(),
-                  ),
-                  patient: const PatientVitals(
-                    name: 'أحمد محمد علي',
-                    age: '34 سنة',
-                    gender: 'MALE',
-                    phone: '01012345678',
-                    weightKg: '78',
-                    bloodPressure: '120/80',
-                  ),
-                  items: const [
-                    PrescribedItem(
-                      id: 'preview-1',
-                      tradeName: 'Augmentin 1g Tab',
-                      arabicName: 'أوجمنتين 1 جم',
-                      genericName: 'Amoxicillin + Clavulanic Acid',
-                      form: 'قرص',
-                      dosage: '1 جم',
-                      frequency: 'قرص كل 12 ساعة',
-                      duration: '7 أيام',
-                      timing: 'بعد الأكل',
-                      quantity: '1 علبة',
-                      notes: '',
+            Container(
+              width: double.infinity,
+              padding: EdgeInsets.all(isMobile ? 6 : 12),
+              decoration: BoxDecoration(
+                color: palette.bgElevated,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: palette.borderSubtle),
+              ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 560),
+                  child: InteractiveViewer(
+                    minScale: 0.85,
+                    maxScale: 2.2,
+                    child: LivePrescriptionPreviewCard(
+                      settings: s.copyWith(
+                        clinicNameAr: _clinicArCtrl.text.trim().isEmpty ? s.clinicNameAr : _clinicArCtrl.text.trim(),
+                        clinicNameEn: _clinicEnCtrl.text.trim().isEmpty ? s.clinicNameEn : _clinicEnCtrl.text.trim(),
+                        doctorNameAr: _docArCtrl.text.trim().isEmpty ? s.doctorNameAr : _docArCtrl.text.trim(),
+                        doctorTitleAr: _titleArCtrl.text.trim().isEmpty ? s.doctorTitleAr : _titleArCtrl.text.trim(),
+                        phone: _phoneCtrl.text.trim().isEmpty ? s.phone : _phoneCtrl.text.trim(),
+                        address: _addrCtrl.text.trim().isEmpty ? s.address : _addrCtrl.text.trim(),
+                        workingHours: _hoursCtrl.text.trim().isEmpty ? s.workingHours : _hoursCtrl.text.trim(),
+                        footerNotes: _footerCtrl.text.trim().isEmpty ? s.footerNotes : _footerCtrl.text.trim(),
+                      ),
+                      patient: const PatientVitals(
+                        name: 'أحمد محمد علي',
+                        age: '34 سنة',
+                        gender: 'MALE',
+                        phone: '01012345678',
+                        weightKg: '78',
+                        bloodPressure: '120/80',
+                      ),
+                      items: const [
+                        PrescribedItem(
+                          id: 'preview-1',
+                          tradeName: 'Augmentin 1g Tab',
+                          arabicName: 'أوجمنتين 1 جم',
+                          genericName: 'Amoxicillin + Clavulanic Acid',
+                          form: 'قرص',
+                          dosage: '1 جم',
+                          frequency: 'قرص كل 12 ساعة',
+                          duration: '7 أيام',
+                          timing: 'بعد الأكل',
+                          quantity: '1 علبة',
+                          notes: '',
+                        ),
+                        PrescribedItem(
+                          id: 'preview-2',
+                          tradeName: 'Panadol Extra Tab',
+                          arabicName: 'بنادول إكسترا',
+                          genericName: 'Paracetamol + Caffeine',
+                          form: 'قرص',
+                          dosage: '500 مجم',
+                          frequency: 'عند اللزوم كل 8 ساعات',
+                          duration: '5 أيام',
+                          timing: 'بعد الأكل',
+                          quantity: '1 علبة',
+                          notes: '',
+                        ),
+                      ],
+                      generalNotes: 'الراحة التامة والإكثار من شرب السوائل الدافئة.',
                     ),
-                    PrescribedItem(
-                      id: 'preview-2',
-                      tradeName: 'Panadol Extra Tab',
-                      arabicName: 'بنادول إكسترا',
-                      genericName: 'Paracetamol + Caffeine',
-                      form: 'قرص',
-                      dosage: '500 مجم',
-                      frequency: 'عند اللزوم كل 8 ساعات',
-                      duration: '5 أيام',
-                      timing: 'بعد الأكل',
-                      quantity: '1 علبة',
-                      notes: '',
-                    ),
-                  ],
-                  generalNotes: 'الراحة التامة والإكثار من شرب السوائل الدافئة.',
+                  ),
                 ),
               ),
             ),
             const SizedBox(height: 16),
-            ElevatedButton.icon(
-              onPressed: () async {
-                await widget.controller.updateSettings(s.copyWith(
-                  clinicNameAr: _clinicArCtrl.text.trim(),
-                  clinicNameEn: _clinicEnCtrl.text.trim(),
-                  doctorNameAr: _docArCtrl.text.trim(),
-                  doctorTitleAr: _titleArCtrl.text.trim(),
-                  phone: _phoneCtrl.text.trim(),
-                  address: _addrCtrl.text.trim(),
-                  workingHours: _hoursCtrl.text.trim(),
-                  footerNotes: _footerCtrl.text.trim(),
-                ));
-                if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم حفظ الهوية والقالب بنجاح')));
-                }
-              },
-              icon: const Icon(Icons.check_circle_rounded),
-              label: const Text('حفظ إعدادات الروشتة'),
+            SizedBox(
+              width: isMobile ? double.infinity : null,
+              child: ElevatedButton.icon(
+                onPressed: () async {
+                  await widget.controller.updateSettings(s.copyWith(
+                    clinicNameAr: _clinicArCtrl.text.trim(),
+                    clinicNameEn: _clinicEnCtrl.text.trim(),
+                    doctorNameAr: _docArCtrl.text.trim(),
+                    doctorTitleAr: _titleArCtrl.text.trim(),
+                    phone: _phoneCtrl.text.trim(),
+                    address: _addrCtrl.text.trim(),
+                    workingHours: _hoursCtrl.text.trim(),
+                    footerNotes: _footerCtrl.text.trim(),
+                  ));
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم حفظ الهوية والقالب بنجاح')));
+                  }
+                },
+                icon: const Icon(Icons.check_circle_rounded),
+                label: const Text('حفظ إعدادات الروشتة'),
+              ),
             ),
           ],
         ),
@@ -600,33 +663,37 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget _buildClinicModeBranchesStaffTab(AppPalette palette) {
     final ctrl = widget.controller;
     final s = ctrl.settings;
+    final isMobile = MediaQuery.of(context).size.width < 640;
     return Column(
       children: [
-        // وضع العيادة الصغيرة بدون موظف استقبال + أسعار الكشف
         Card(
           child: Padding(
-            padding: const EdgeInsets.all(18),
+            padding: EdgeInsets.all(isMobile ? 14 : 18),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 SwitchListTile(
-                  title: const Text('وضع العيادة الصغيرة (الطبيب المنفرد — بدون موظف استقبال)'),
-                  subtitle: const Text('يبسّط الواجهة ليقوم الطبيب بكتابة الروشتة وإرسالها واتساب للمريض مباشرة'),
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('وضع الطبيب المنفرد', style: TextStyle(fontWeight: FontWeight.w800)),
+                  subtitle: const Text('إخفاء شاشة الاستقبال والطابور'),
                   value: s.soloClinicMode,
                   onChanged: (v) => ctrl.updateSettings(s.copyWith(soloClinicMode: v)),
                 ),
                 const Divider(),
-                Text('الأسعار الافتراضية لصندوق الاستقبال (ج.م):', style: TextStyle(fontWeight: FontWeight.w800, color: palette.textPrimary)),
+                Text('الأسعار الافتراضية (ج.م):', style: TextStyle(fontWeight: FontWeight.w800, color: palette.textPrimary)),
                 const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(child: TextField(controller: _examFeeCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'رسوم الكشف'))),
+                if (isMobile) ...[
+                  Row(children: [
+                    Expanded(child: TextField(controller: _examFeeCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'الكشف'))),
                     const SizedBox(width: 8),
-                    Expanded(child: TextField(controller: _reExamFeeCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'إعادة الكشف'))),
+                    Expanded(child: TextField(controller: _reExamFeeCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'الإعادة'))),
                     const SizedBox(width: 8),
-                    Expanded(child: TextField(controller: _consultFeeCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'الاستشارة الطبية'))),
-                    const SizedBox(width: 8),
-                    ElevatedButton(
+                    Expanded(child: TextField(controller: _consultFeeCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'الاستشارة'))),
+                  ]),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
                       onPressed: () {
                         ctrl.updateSettings(s.copyWith(
                           defaultExamFee: double.tryParse(_examFeeCtrl.text) ?? 250,
@@ -635,41 +702,63 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ));
                         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم حفظ أسعار الكشوفات')));
                       },
-                      child: const Text('حفظ'),
+                      child: const Text('حفظ الأسعار'),
                     ),
-                  ],
-                ),
+                  ),
+                ] else
+                  Row(
+                    children: [
+                      Expanded(child: TextField(controller: _examFeeCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'رسوم الكشف'))),
+                      const SizedBox(width: 8),
+                      Expanded(child: TextField(controller: _reExamFeeCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'إعادة الكشف'))),
+                      const SizedBox(width: 8),
+                      Expanded(child: TextField(controller: _consultFeeCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'الاستشارة الطبية'))),
+                      const SizedBox(width: 8),
+                      ElevatedButton(
+                        onPressed: () {
+                          ctrl.updateSettings(s.copyWith(
+                            defaultExamFee: double.tryParse(_examFeeCtrl.text) ?? 250,
+                            defaultReExamFee: double.tryParse(_reExamFeeCtrl.text) ?? 100,
+                            defaultConsultationFee: double.tryParse(_consultFeeCtrl.text) ?? 0,
+                          ));
+                          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم حفظ أسعار الكشوفات')));
+                        },
+                        child: const Text('حفظ'),
+                      ),
+                    ],
+                  ),
               ],
             ),
           ),
         ),
         const SizedBox(height: 14),
 
-        // المستخدمون المنفصلون (تبديل وإضافة أطباء وموظفي استقبال)
         Card(
           child: Padding(
-            padding: const EdgeInsets.all(18),
+            padding: EdgeInsets.all(isMobile ? 14 : 18),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('المستخدمون المنفصلون والصلاحيات (مراكز طبية وفروع متعددة)', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900, color: palette.textPrimary)),
+                Text('المستخدمون والصلاحيات', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900, color: palette.textPrimary)),
                 const SizedBox(height: 10),
                 ...ctrl.staffProfiles.map((st) => ListTile(
+                      contentPadding: EdgeInsets.zero,
                       leading: Icon(st.role == 'RECEPTIONIST' ? Icons.support_agent_rounded : Icons.medical_information_rounded, color: palette.primaryEmerald),
                       title: Text(st.fullName, style: const TextStyle(fontWeight: FontWeight.w800)),
                       subtitle: Text('${st.roleAr} • ${st.specialty}'),
                       trailing: ctrl.activeStaffId == st.id
-                          ? Chip(label: const Text('نشط الآن'), backgroundColor: palette.primaryEmerald.withOpacity(0.2))
+                          ? Chip(label: const Text('نشط'), backgroundColor: palette.primaryEmerald.withOpacity(0.2))
                           : OutlinedButton(onPressed: () => ctrl.switchActiveStaff(st.id), child: const Text('تبديل')),
                     )),
                 const Divider(),
-                Row(
-                  children: [
-                    Expanded(flex: 2, child: TextField(controller: _staffNameCtrl, decoration: const InputDecoration(labelText: 'اسم المستخدم / الطبيب الجديد'))),
-                    const SizedBox(width: 8),
+                if (isMobile) ...[
+                  TextField(controller: _staffNameCtrl, decoration: const InputDecoration(labelText: 'اسم المستخدم / الطبيب الجديد')),
+                  const SizedBox(height: 8),
+                  Row(children: [
                     Expanded(
                       child: DropdownButtonFormField<String>(
                         value: _newStaffRole,
+                        isExpanded: true,
                         decoration: const InputDecoration(labelText: 'الصلاحية'),
                         items: const [
                           DropdownMenuItem(value: 'DOCTOR', child: Text('طبيب')),
@@ -694,34 +783,69 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       },
                       child: const Text('إضافة'),
                     ),
-                  ],
-                ),
+                  ]),
+                ] else
+                  Row(
+                    children: [
+                      Expanded(flex: 2, child: TextField(controller: _staffNameCtrl, decoration: const InputDecoration(labelText: 'اسم المستخدم / الطبيب الجديد'))),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: DropdownButtonFormField<String>(
+                          value: _newStaffRole,
+                          isExpanded: true,
+                          decoration: const InputDecoration(labelText: 'الصلاحية'),
+                          items: const [
+                            DropdownMenuItem(value: 'DOCTOR', child: Text('طبيب')),
+                            DropdownMenuItem(value: 'RECEPTIONIST', child: Text('موظف استقبال')),
+                            DropdownMenuItem(value: 'ASSISTANT', child: Text('طبيب مساعد')),
+                          ],
+                          onChanged: (v) => setState(() => _newStaffRole = v ?? 'RECEPTIONIST'),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      ElevatedButton(
+                        onPressed: () {
+                          if (_staffNameCtrl.text.trim().isEmpty) return;
+                          ctrl.addStaffProfile(ClinicStaffProfile(
+                            id: 'USR-${DateTime.now().millisecondsSinceEpoch}',
+                            fullName: _staffNameCtrl.text.trim(),
+                            role: _newStaffRole,
+                            specialty: s.specialtyAr,
+                            branchId: ctrl.activeBranchId,
+                          ));
+                          _staffNameCtrl.clear();
+                        },
+                        child: const Text('إضافة'),
+                      ),
+                    ],
+                  ),
               ],
             ),
           ),
         ),
         const SizedBox(height: 14),
 
-        // فروع العيادة
         Card(
           child: Padding(
-            padding: const EdgeInsets.all(18),
+            padding: EdgeInsets.all(isMobile ? 14 : 18),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('فروع العيادة (${ctrl.branches.length})', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900, color: palette.textPrimary)),
                 ...ctrl.branches.map((b) => ListTile(
+                      contentPadding: EdgeInsets.zero,
                       leading: Icon(b.isDefault ? Icons.star_rounded : Icons.location_on_outlined, color: AppColors.vipGold),
                       title: Text(b.name, style: const TextStyle(fontWeight: FontWeight.w800)),
                       subtitle: Text(b.address),
                     )),
-                Row(
-                  children: [
-                    Expanded(child: TextField(controller: _branchNameCtrl, decoration: const InputDecoration(labelText: 'اسم الفرع'))),
-                    const SizedBox(width: 8),
-                    Expanded(child: TextField(controller: _branchAddrCtrl, decoration: const InputDecoration(labelText: 'عنوان الفرع'))),
-                    const SizedBox(width: 8),
-                    ElevatedButton(
+                if (isMobile) ...[
+                  TextField(controller: _branchNameCtrl, decoration: const InputDecoration(labelText: 'اسم الفرع')),
+                  const SizedBox(height: 8),
+                  TextField(controller: _branchAddrCtrl, decoration: const InputDecoration(labelText: 'عنوان الفرع')),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
                       onPressed: () {
                         if (_branchNameCtrl.text.trim().isEmpty) return;
                         ctrl.updateBranches([
@@ -738,8 +862,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       },
                       child: const Text('إضافة فرع'),
                     ),
-                  ],
-                ),
+                  ),
+                ] else
+                  Row(
+                    children: [
+                      Expanded(child: TextField(controller: _branchNameCtrl, decoration: const InputDecoration(labelText: 'اسم الفرع'))),
+                      const SizedBox(width: 8),
+                      Expanded(child: TextField(controller: _branchAddrCtrl, decoration: const InputDecoration(labelText: 'عنوان الفرع'))),
+                      const SizedBox(width: 8),
+                      ElevatedButton(
+                        onPressed: () {
+                          if (_branchNameCtrl.text.trim().isEmpty) return;
+                          ctrl.updateBranches([
+                            ...ctrl.branches,
+                            ClinicBranch(
+                              id: 'BR-${DateTime.now().millisecondsSinceEpoch}',
+                              name: _branchNameCtrl.text.trim(),
+                              address: _branchAddrCtrl.text.trim(),
+                              phone: s.phone,
+                            ),
+                          ]);
+                          _branchNameCtrl.clear();
+                          _branchAddrCtrl.clear();
+                        },
+                        child: const Text('إضافة فرع'),
+                      ),
+                    ],
+                  ),
               ],
             ),
           ),

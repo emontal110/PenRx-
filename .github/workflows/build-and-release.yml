@@ -14,10 +14,10 @@ on:
       release_tag:
         description: "Release tag (e.g. v2.1.0)"
         required: false
-        default: "v2.1.4"
+        default: "v2.1.5"
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: penrx-release-${{ github.ref }}
@@ -68,11 +68,19 @@ jobs:
           echo "keyAlias=${KEY_ALIAS:-penrx}" >> android/key.properties
           echo "keyPassword=${KEY_PASSWORD:-penrx123456}" >> android/key.properties
 
+      - name: Extract version from pubspec.yaml
+        id: version
+        run: |
+          VERSION=$(grep '^version:' pubspec.yaml | sed 's/version: *\([0-9]*\.[0-9]*\.[0-9]*\).*/\1/')
+          echo "APP_VERSION=$VERSION" >> $GITHUB_ENV
+          echo "Detected version: $VERSION"
+
       - name: Static Analysis & Build Release APK
         run: |
+          chmod +x android/gradlew
           flutter analyze --no-fatal-infos --no-fatal-warnings
           flutter build apk --release
-          cp build/app/outputs/flutter-apk/app-release.apk PenRX-Plus-v2.1.4.apk
+          cp build/app/outputs/flutter-apk/app-release.apk "PenRX-Plus-v${APP_VERSION}.apk"
           cp build/app/outputs/flutter-apk/app-release.apk PenRX+.apk
 
       - name: Upload Android APK Artifact
@@ -80,7 +88,7 @@ jobs:
         with:
           name: penrx-android-apk
           path: |
-            PenRX-Plus-v2.1.4.apk
+            PenRX-Plus-v*.apk
             PenRX+.apk
 
   # --------------------------------------------------------------------------
@@ -165,15 +173,25 @@ jobs:
           sha256sum * > SHA256SUMS.txt
           ls -lh
 
+      - name: Detect Release Version from Artifacts
+        id: rel_ver
+        run: |
+          VERSION=$(ls final-release/PenRX-Plus-v*.apk 2>/dev/null | head -1 | sed 's/.*PenRX-Plus-v\([0-9]*\.[0-9]*\.[0-9]*\)\.apk/\1/')
+          if [ -z "$VERSION" ]; then
+            VERSION=$(echo "${{ github.event.inputs.release_tag || github.ref_name }}" | sed 's/^v//')
+          fi
+          echo "VERSION=$VERSION" >> $GITHUB_ENV
+          echo "Detected release version: $VERSION"
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event.inputs.release_tag || github.ref_name }}
-          name: "PenRX+ v2.1.4 — Unified Flutter Release (Windows EXE + Android APK)"
+          name: "PenRX+ v${{ env.VERSION }} — Unified Flutter Release (Windows EXE + Android APK)"
           body: |
-            ### 🏥 PenRX+ v2.1.4 — المنظومة الطبية الموحدة للعيادات والروشتات الذكية
-            - **برنامج الكمبيوتر (`PenRX-Plus-Setup-v2.1.4.exe`)**: تثبيت مباشر ومستقل على Windows 10/11 (64-bit) مدمج به مكتبات Visual C++ Runtime بالكامل.
-            - **تطبيق الأندرويد (`PenRX-Plus-v2.1.4.apk`)**: تطبيق Flutter أصلي فائق السرعة بتناغم لحظي مع الاستقبال على الكمبيوتر.
+            ### 🏥 PenRX+ v${{ env.VERSION }} — المنظومة الطبية الموحدة للعيادات والروشتات الذكية
+            - **برنامج الكمبيوتر (`PenRX-Plus-Setup-v${{ env.VERSION }}.exe`)**: تثبيت مباشر ومستقل على Windows 10/11 (64-bit) مدمج به مكتبات Visual C++ Runtime بالكامل.
+            - **تطبيق الأندرويد (`PenRX-Plus-v${{ env.VERSION }}.apk`)**: تطبيق Flutter أصلي فائق السرعة بتناغم لحظي مع الاستقبال على الكمبيوتر.
             - **منظومة الاستقبال وحجز الأدوار + التحليلات الحيوية الذكية + فحص تعارض الأدوية بالذكاء الاصطناعي + القوالب الـ 10 + دمج الاشتراك المبسط داخل الإعدادات**.
           files: |
             final-release/*.apk

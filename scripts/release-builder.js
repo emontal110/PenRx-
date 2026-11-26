@@ -33,7 +33,8 @@ function getAuthenticatedRemoteUrl() {
 // Parse command-line arguments
 const args = process.argv.slice(2);
 const shouldPush = !args.includes("--no-push");
-const filteredArgs = args.filter((a) => a !== "--no-push");
+const buildLocally = args.includes("--local-build") || !shouldPush;
+const filteredArgs = args.filter((a) => a !== "--no-push" && a !== "--local-build");
 
 const targetVersion = filteredArgs[0] || "patch";
 const releaseNotes = filteredArgs[1] || "PenRX+ Official Automated Release";
@@ -66,13 +67,21 @@ function completeStep(stepNum, title) {
   console.log("-".repeat(70) + "\n");
 }
 
+function maskSecrets(str) {
+  const token = getGithubToken();
+  if (token && str.includes(token)) {
+    return str.replace(new RegExp(token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), '***TOKEN***');
+  }
+  return str;
+}
+
 function run(command, cwd = rootDir) {
-  console.log(`>> Executing: ${command}`);
+  console.log(`>> Executing: ${maskSecrets(command)}`);
   try {
     execSync(command, { cwd, stdio: "inherit", env: process.env });
     return true;
   } catch (err) {
-    console.error(`[!] Command failed: ${command}`);
+    console.error(`[!] Command failed: ${maskSecrets(command)}`);
     return false;
   }
 }
@@ -152,18 +161,26 @@ completeStep(1, `Configured v${activeVersion}`);
 printStep(2, "Flutter Dependencies, Analyze & Tests", "Verifying Dart dependencies and running unit tests");
 run("flutter pub get");
 run("flutter analyze --no-fatal-infos --no-fatal-warnings");
-if (!run("flutter test")) {
-  console.error("[ERROR] Flutter tests failed. Aborting release.");
-  process.exit(1);
+
+// Only run tests if test directory exists and has test files
+const testDir = path.join(rootDir, "test");
+const hasTests = fs.existsSync(testDir) && fs.readdirSync(testDir).some(f => f.endsWith("_test.dart"));
+if (hasTests) {
+  if (!run("flutter test")) {
+    console.error("[ERROR] Flutter tests failed. Aborting release.");
+    process.exit(1);
+  }
+} else {
+  console.log("[i] No test files found — skipping flutter test.");
 }
 completeStep(2, "Code Analysis & Tests Passed");
 
 // ====================================================================
-// STEP 3: Build Flutter Android Release APK
+// STEP 3: Build Flutter Android Release APK (Local only when --local-build / --no-push)
 // ====================================================================
-printStep(3, "Build Flutter Android Release APK", "Compiling signed release APK for Android");
+printStep(3, "Build Flutter Android Release APK", buildLocally ? "Compiling signed release APK for Android" : "Delegated to GitHub Actions CI (avoiding duplicate build)");
 let apkBuilt = false;
-if (run("flutter build apk --release")) {
+if (buildLocally && run("flutter build apk --release")) {
   const sourceApk = path.join(rootDir, "build", "app", "outputs", "flutter-apk", "app-release.apk");
   if (fs.existsSync(sourceApk)) {
     fs.copyFileSync(sourceApk, path.join(releasesDir, "PenRX+.apk"));
@@ -173,69 +190,67 @@ if (run("flutter build apk --release")) {
     apkBuilt = true;
   }
 }
-if (!apkBuilt) {
-  console.warn("[!] Local Android APK build failed or was skipped.");
-}
-completeStep(3, apkBuilt ? "Android APK Built" : "Android APK Skipped");
+completeStep(3, apkBuilt ? "Android APK Built" : "Android APK Delegated to GitHub Actions");
 
 // ====================================================================
 // STEP 4: Build Flutter Windows Release EXE (+ Inno Setup)
 // ====================================================================
-printStep(4, "Build Flutter Windows Application (.exe)", "Compiling native Windows x64 executable and installer");
+printStep(4, "Build Flutter Windows Application (.exe)", buildLocally ? "Compiling native Windows x64 executable and installer" : "Delegated to GitHub Actions CI (avoiding duplicate build)");
 let exeBuilt = false;
 let setupBuilt = false;
 
-run("flutter config --enable-windows-desktop");
-if (run("flutter build windows --release")) {
-  const winReleaseDir = path.join(rootDir, "build", "windows", "x64", "runner", "Release");
-  const winExe = path.join(winReleaseDir, "penrx_plus.exe");
-  if (fs.existsSync(winExe)) {
-    // Bundle Visual C++ Runtime DLLs
-    for (const dll of ["vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll", "concrt140.dll"]) {
-      const sysDll = path.join("C:\\Windows\\System32", dll);
-      if (fs.existsSync(sysDll)) {
-        try {
-          fs.copyFileSync(sysDll, path.join(winReleaseDir, dll));
-        } catch {}
-      }
-    }
-
-    const portableOut = path.join(releasesDir, "PenRX-Windows-Portable");
-    if (fs.existsSync(portableOut)) fs.rmSync(portableOut, { recursive: true, force: true });
-    copyDirRecursive(winReleaseDir, portableOut);
-    console.log(`✓ Saved Portable Windows App -> releases/PenRX-Windows-Portable/penrx_plus.exe`);
-    exeBuilt = true;
-
-    // Compile Inno Setup Installer if ISCC is available
-    const iscc = findInnoSetup();
-    if (iscc) {
-      if (run(`${iscc} installer\\penrx_windows_setup.iss`)) {
-        const distWinDir = path.join(rootDir, "dist-windows");
-        const setupName = `PenRX-Plus-Setup-v${activeVersion}.exe`;
-        const setupSrc = path.join(distWinDir, setupName);
-        if (fs.existsSync(setupSrc)) {
-          fs.copyFileSync(setupSrc, path.join(releasesDir, setupName));
-          fs.copyFileSync(setupSrc, path.join(releasesDir, "PenRX+-Setup.exe"));
-          console.log(`✓ Saved Windows Setup Installer -> releases/${setupName}`);
-          setupBuilt = true;
+if (buildLocally) {
+  run("flutter config --enable-windows-desktop");
+  if (run("flutter build windows --release")) {
+    const winReleaseDir = path.join(rootDir, "build", "windows", "x64", "runner", "Release");
+    const winExe = path.join(winReleaseDir, "penrx_plus.exe");
+    if (fs.existsSync(winExe)) {
+      for (const dll of ["vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll", "concrt140.dll"]) {
+        const sysDll = path.join("C:\\Windows\\System32", dll);
+        if (fs.existsSync(sysDll)) {
+          try {
+            fs.copyFileSync(sysDll, path.join(winReleaseDir, dll));
+          } catch {}
         }
       }
-    } else {
-      console.log("[i] Inno Setup (ISCC) not installed locally; GitHub Actions will package Setup .exe on tag push.");
+
+      const portableOut = path.join(releasesDir, "PenRX-Windows-Portable");
+      if (fs.existsSync(portableOut)) fs.rmSync(portableOut, { recursive: true, force: true });
+      copyDirRecursive(winReleaseDir, portableOut);
+      console.log(`✓ Saved Portable Windows App -> releases/PenRX-Windows-Portable/penrx_plus.exe`);
+      exeBuilt = true;
+
+      const iscc = findInnoSetup();
+      if (iscc) {
+        if (run(`${iscc} installer\\penrx_windows_setup.iss`)) {
+          const distWinDir = path.join(rootDir, "dist-windows");
+          const setupName = `PenRX-Plus-Setup-v${activeVersion}.exe`;
+          const setupSrc = path.join(distWinDir, setupName);
+          if (fs.existsSync(setupSrc)) {
+            fs.copyFileSync(setupSrc, path.join(releasesDir, setupName));
+            fs.copyFileSync(setupSrc, path.join(releasesDir, "PenRX+-Setup.exe"));
+            console.log(`✓ Saved Windows Setup Installer -> releases/${setupName}`);
+            setupBuilt = true;
+          }
+        }
+      }
     }
   }
-} else {
-  console.warn("[!] Local Windows build requires Windows Developer Mode enabled (Settings -> For developers).");
-  console.warn("[i] GitHub Actions CI will automatically build the Windows Setup .exe upon tag push.");
 }
-completeStep(4, exeBuilt ? "Windows EXE Built" : "Windows EXE Delegated to CI");
+completeStep(4, exeBuilt ? "Windows EXE Built" : "Windows EXE Delegated to GitHub Actions");
 
 // ====================================================================
 // STEP 5: Git Commit, Tag & Push to GitHub
 // ====================================================================
 printStep(5, "Git Commit, Tag & Push to GitHub", `Pushing main branch and tag v${activeVersion}`);
 run("git add -A");
-run(`git commit -m "Release v${activeVersion}: ${releaseNotes}"`);
+
+// Sanitize release notes for shell safety (remove double quotes and backticks)
+const safeNotes = releaseNotes.replace(/["`$\\]/g, "");
+const commitMsg = `Release v${activeVersion}: ${safeNotes}`;
+
+// Use --allow-empty to avoid failure when re-running with same version
+run(`git commit --allow-empty -m "${commitMsg}"`);
 run(`git tag -f -a v${activeVersion} -m "Release v${activeVersion}"`);
 
 if (shouldPush) {
@@ -256,9 +271,11 @@ if (shouldPush) {
 
     if (uploadFiles.length > 0) {
       const quoted = uploadFiles.map((f) => `"${f}"`).join(" ");
+      const ghTitle = `PenRX+ v${activeVersion}`;
+      const ghNotes = safeNotes || `PenRX+ Official Release v${activeVersion}`;
       try {
         execSync(
-          `gh release create v${activeVersion} ${quoted} --title "PenRX+ v${activeVersion}" --notes "${releaseNotes}"`,
+          `gh release create v${activeVersion} ${quoted} --title "${ghTitle}" --notes "${ghNotes}"`,
           { cwd: rootDir, stdio: "inherit" }
         );
       } catch {

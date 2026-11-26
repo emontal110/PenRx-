@@ -1,4 +1,5 @@
 @echo off
+setlocal enabledelayedexpansion
 chcp 65001 >nul
 set "PYTHONIOENCODING=utf-8"
 title PenRX+ - Release Manager (Version Bump, Build APK/EXE and GitHub Push)
@@ -16,9 +17,32 @@ if exist "%~dp0pubspec.yaml" (
 
 cd /d "%PROJECT_ROOT%"
 
+REM Verify Node.js is available
+where node >nul 2>&1
+if !errorlevel! neq 0 (
+    echo [ERROR] Node.js is not installed or not in PATH.
+    echo         Please install Node.js from https://nodejs.org/ and try again.
+    pause
+    exit /b 1
+)
+
 REM Ensure Flutter SDK in PATH
 if exist "D:\flutter\bin\flutter.bat" (
     set "PATH=D:\flutter\bin;%PATH%"
+)
+where flutter >nul 2>&1
+if !errorlevel! neq 0 (
+    echo [ERROR] Flutter SDK is not installed or not in PATH.
+    pause
+    exit /b 1
+)
+
+REM Verify Git is available
+where git >nul 2>&1
+if !errorlevel! neq 0 (
+    echo [ERROR] Git is not installed or not in PATH.
+    pause
+    exit /b 1
 )
 
 REM Auto-detect ANDROID_HOME
@@ -48,7 +72,7 @@ if not "%JAVA_HOME%"=="" (
 
 cls
 echo ===============================================================================
-echo   PenRX+ ^| 1-Click Automated Release (Version Bump, Build, Tag & GitHub Push)
+echo   PenRX+ ^| 1-Click Automated Release (Version Bump, Build, Tag ^& GitHub Push)
 echo ===============================================================================
 echo.
 echo [i] Project Root: %CD%
@@ -70,13 +94,13 @@ echo [*] Starting full automated release pipeline...
 echo.
 node scripts/release-builder.js %TARGET_VER% "%NOTES%"
 
-if %errorlevel% neq 0 (
+if !errorlevel! neq 0 (
     echo.
     echo ===============================================================================
-    echo [ERROR] Release pipeline stopped with error code: %errorlevel%
+    echo [ERROR] Release pipeline stopped with error code: !errorlevel!
     echo ===============================================================================
     pause
-    exit /b %errorlevel%
+    exit /b !errorlevel!
 )
 
 if exist "releases" (
@@ -86,4 +110,5 @@ if exist "releases" (
 echo.
 echo [OK] Release pipeline finished successfully!
 ping 127.0.0.1 -n 4 >nul
+endlocal
 exit /b 0

@@ -80,57 +80,81 @@ class _BiometricLockScreenState extends State<_BiometricLockScreen> {
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
     return Scaffold(
-      body: Center(
-        child: Container(
-          constraints: const BoxConstraints(maxWidth: 420),
-          padding: const EdgeInsets.all(28),
-          decoration: BoxDecoration(
-            color: palette.bgSurface,
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: palette.primaryEmerald.withOpacity(0.5)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.fingerprint_rounded,
-                  size: 68, color: palette.primaryEmerald),
-              const SizedBox(height: 14),
-              const Text('العيادة محمية بالبصمة الحيوية',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
-              const SizedBox(height: 16),
-              TextField(
-                controller: _pinCtrl,
-                obscureText: true,
-                textAlign: TextAlign.center,
-                decoration:
-                    const InputDecoration(hintText: 'رمز العيادة السري (PIN)'),
-                onSubmitted: (v) {
-                  if (v.trim() == widget.controller.settings.clinicPin)
-                    widget.controller.unlockApp();
-                },
-              ),
-              const SizedBox(height: 14),
-              Row(
-                children: [
-                  Expanded(
-                      child: ElevatedButton.icon(
-                          onPressed: _tryBiometrics,
-                          icon: const Icon(Icons.fingerprint_rounded),
-                          label: const Text('فتح بالبصمة'))),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () {
-                        if (_pinCtrl.text.trim() ==
-                            widget.controller.settings.clinicPin)
-                          widget.controller.unlockApp();
-                      },
-                      child: const Text('تأكيد'),
-                    ),
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: Container(
+              constraints: const BoxConstraints(maxWidth: 400),
+              padding: const EdgeInsets.all(26),
+              decoration: BoxDecoration(
+                color: palette.bgSurface,
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: palette.primaryEmerald.withOpacity(0.45)),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(palette.isDark ? 0.45 : 0.08),
+                    blurRadius: 24,
+                    offset: const Offset(0, 10),
                   ),
                 ],
               ),
-            ],
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(18),
+                    child: Image.asset(
+                      'assets/images/logo-penrx.jpg',
+                      width: 72,
+                      height: 72,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'العيادة محمية بالبصمة الحيوية',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 18.5, fontWeight: FontWeight.w900),
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: _pinCtrl,
+                    obscureText: true,
+                    textAlign: TextAlign.center,
+                    decoration: const InputDecoration(hintText: 'رمز العيادة السري (PIN)'),
+                    onSubmitted: (v) {
+                      if (v.trim() == widget.controller.settings.clinicPin) {
+                        widget.controller.unlockApp();
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: _tryBiometrics,
+                          icon: const Icon(Icons.fingerprint_rounded),
+                          label: const Text('فتح بالبصمة'),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () {
+                            if (_pinCtrl.text.trim() == widget.controller.settings.clinicPin) {
+                              widget.controller.unlockApp();
+                            }
+                          },
+                          child: const Text('تأكيد'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -210,15 +234,16 @@ class _MainResponsiveShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final width = MediaQuery.of(context).size.width;
     final isDesktop = width >= 920;
+    final isDark = controller.themeMode == ThemeMode.dark;
     final palette = AppPalette.of(context);
     final tabs = _destinations;
     final safeIdx = controller.currentTabIndex.clamp(0, tabs.length - 1);
 
     return Scaffold(
       appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(66),
+        preferredSize: Size.fromHeight(isDesktop ? 68 : 62),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: EdgeInsets.symmetric(horizontal: isDesktop ? 18 : 12),
           decoration: BoxDecoration(
             color: palette.bgSurface,
             border: Border(bottom: BorderSide(color: palette.borderSubtle)),
@@ -228,15 +253,29 @@ class _MainResponsiveShell extends StatelessWidget {
             child: Row(
               children: [
                 Container(
-                  width: 38,
-                  height: 38,
+                  width: isDesktop ? 40 : 36,
+                  height: isDesktop ? 40 : 36,
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                        colors: [palette.primaryEmerald, palette.accentCyan]),
                     borderRadius: BorderRadius.circular(11),
+                    border: Border.all(
+                      color: palette.primaryEmerald.withOpacity(0.45),
+                      width: 1.2,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: palette.primaryEmerald.withOpacity(0.15),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
                   ),
-                  child: const Icon(Icons.local_hospital_rounded,
-                      color: Colors.white, size: 22),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Image.asset(
+                      'assets/images/logo-penrx.jpg',
+                      fit: BoxFit.cover,
+                    ),
+                  ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -250,7 +289,7 @@ class _MainResponsiveShell extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                             fontWeight: FontWeight.w900,
-                            fontSize: 14.5,
+                            fontSize: isDesktop ? 15 : 13.5,
                             color: palette.textPrimary),
                       ),
                       Text(
@@ -263,13 +302,23 @@ class _MainResponsiveShell extends StatelessWidget {
                     ],
                   ),
                 ),
-                // اختصار للذهاب لكارد الاشتراك داخل الإعدادات
+                const SizedBox(width: 6),
+                IconButton(
+                  tooltip: isDark ? 'الوضع النهاري' : 'الوضع الليلي',
+                  onPressed: controller.toggleThemeMode,
+                  icon: Icon(
+                    isDark ? Icons.wb_sunny_rounded : Icons.nightlight_round,
+                    size: 20,
+                    color: isDark ? AppColors.vipGold : palette.primaryEmerald,
+                  ),
+                ),
                 ActionChip(
+                  visualDensity: VisualDensity.compact,
                   avatar: const Icon(Icons.verified_user_rounded,
-                      size: 15, color: AppColors.vipGold),
+                      size: 14, color: AppColors.vipGold),
                   label: Text('${controller.daysRemaining}ي',
                       style: const TextStyle(
-                          fontWeight: FontWeight.w800, fontSize: 12)),
+                          fontWeight: FontWeight.w800, fontSize: 11.5)),
                   onPressed: () => controller.setTabIndex(tabs.length - 1),
                 ),
               ],
@@ -334,16 +383,23 @@ class _MainResponsiveShell extends StatelessWidget {
       ),
       bottomNavigationBar: isDesktop
           ? null
-          : NavigationBar(
-              backgroundColor: palette.bgSurface,
-              selectedIndex: safeIdx,
-              onDestinationSelected: controller.setTabIndex,
-              destinations: tabs
-                  .map((t) => NavigationDestination(
-                        icon: Icon(t['icon'] as IconData),
-                        label: t['label'] as String,
-                      ))
-                  .toList(),
+          : Container(
+              decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: palette.borderSubtle)),
+              ),
+              child: NavigationBar(
+                selectedIndex: safeIdx,
+                labelBehavior: width < 480
+                    ? NavigationDestinationLabelBehavior.onlyShowSelected
+                    : NavigationDestinationLabelBehavior.alwaysShow,
+                onDestinationSelected: controller.setTabIndex,
+                destinations: tabs
+                    .map((t) => NavigationDestination(
+                          icon: Icon(t['icon'] as IconData),
+                          label: t['label'] as String,
+                        ))
+                    .toList(),
+              ),
             ),
     );
   }

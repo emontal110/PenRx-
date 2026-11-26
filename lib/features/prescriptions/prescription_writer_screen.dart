@@ -99,30 +99,43 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
     final insights = ctrl.draftPatient.smartClinicalInsights;
     final alerts = ctrl.liveInteractionAlerts;
 
+    final isMobile = MediaQuery.of(context).size.width < 600;
+
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(18),
+      padding: EdgeInsets.all(isMobile ? 12 : 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 1. شريط الهارموني الحي مع الاستقبال (يظهر في وضع العيادة المتكاملة ويختفي في وضع الطبيب المنفرد)
+          // 1. شريط الدور القادم من الاستقبال
           if (!ctrl.settings.soloClinicMode && nextInQueue != null) ...[
             Container(
-              margin: const EdgeInsets.only(bottom: 14),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
-                color: palette.accentCyan.withOpacity(0.14),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: palette.accentCyan.withOpacity(0.5)),
+                color: palette.accentCyan.withOpacity(0.12),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: palette.accentCyan.withOpacity(0.45)),
               ),
-              child: Row(
+              child: Wrap(
+                spacing: 10,
+                runSpacing: 8,
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  const Icon(Icons.sync_alt_rounded, color: AppColors.accentCyan),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'الدور القادم من الاستقبال: #${nextInQueue.queueNumber} — ${nextInQueue.patient.name} (${nextInQueue.visitTypeAr})',
-                      style: TextStyle(fontWeight: FontWeight.w800, color: palette.textPrimary, fontSize: 13),
-                    ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.sync_alt_rounded, color: AppColors.accentCyan, size: 20),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          'الدور التالي: #${nextInQueue.queueNumber} — ${nextInQueue.patient.name} (${nextInQueue.visitTypeAr})',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontWeight: FontWeight.w800, color: palette.textPrimary, fontSize: 13),
+                        ),
+                      ),
+                    ],
                   ),
                   ElevatedButton.icon(
                     onPressed: () {
@@ -130,43 +143,69 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
                       setState(() => _initControllersFromDraft());
                     },
                     icon: const Icon(Icons.login_rounded, size: 16),
-                    label: const Text('استدعاء للروشتة'),
+                    label: const Text('استدعاء'),
                   ),
                 ],
               ),
             ),
           ],
 
-          // 2. شريط محرك البحث الدوائي (يظهر بأعلى الصفحة عند الضغط) + بروتوكولات الروشتات السريعة
+          // 2. شريط محرك البحث الدوائي (يفتح بأعلى الشاشة عند الضغط)
           InkWell(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(16),
             onTap: _openTopDrugSearch,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+              height: 52,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [palette.primaryEmerald.withOpacity(0.2), palette.accentCyan.withOpacity(0.14)],
-                ),
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: palette.primaryEmerald, width: 1.5),
+                color: palette.bgSurface,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: palette.primaryEmerald.withOpacity(0.6), width: 1.4),
+                boxShadow: [
+                  BoxShadow(
+                    color: palette.primaryEmerald.withOpacity(0.08),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
               ),
               child: Row(
                 children: [
-                  Icon(Icons.search_rounded, color: palette.primaryEmerald, size: 26),
+                  Icon(Icons.search_rounded, color: palette.primaryEmerald, size: 22),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('اضغط هنا لفتح محرك بحث الأدوية بأعلى الصفحة (43,713+ دواء)', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5, color: palette.textPrimary)),
-                        Text('الاسم التجاري، المادة الفعالة، نجمة Drug Eye (*gm*n*600)، وفحص تعارض الأدوية بالذكاء الاصطناعي', style: TextStyle(color: palette.textSecondary, fontSize: 11.5)),
-                      ],
+                    child: Text(
+                      'ابحث عن دواء، مادة فعالة، أو *gm*n*600...',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: palette.textMuted,
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(color: palette.primaryEmerald, borderRadius: BorderRadius.circular(10)),
-                    child: const Text('فتح بأعلى الصفحة ⬆️', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 11.5)),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: palette.primaryEmerald.withOpacity(0.14),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.medication_rounded, size: 14, color: palette.primaryEmerald),
+                        const SizedBox(width: 4),
+                        Text(
+                          'بحث',
+                          style: TextStyle(
+                            color: palette.primaryEmerald,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 11.5,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -174,29 +213,26 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
           ),
           const SizedBox(height: 12),
 
-          // شريط بروتوكولات الروشتات الجاهزة (One-Tap Protocols)
+          // شريط البروتوكولات السريعة
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
-              children: [
-                Text('بروتوكولات سريعة: ', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: palette.textSecondary)),
-                ...ctrl.clinicalProtocols.map((proto) => Padding(
-                      padding: const EdgeInsets.only(left: 8),
-                      child: ActionChip(
-                        avatar: Icon(Icons.bolt_rounded, size: 16, color: palette.primaryEmerald),
-                        label: Text(proto.titleAr, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
-                        onPressed: () {
-                          ctrl.applyClinicalProtocol(proto);
-                          if (_diagnosisCtrl.text.isEmpty && proto.diagnosisHint.isNotEmpty) {
-                            _diagnosisCtrl.text = proto.diagnosisHint;
-                          }
-                        },
-                      ),
-                    )),
-              ],
+              children: ctrl.clinicalProtocols.map((proto) => Padding(
+                    padding: const EdgeInsets.only(left: 8),
+                    child: ActionChip(
+                      avatar: Icon(Icons.bolt_rounded, size: 16, color: palette.primaryEmerald),
+                      label: Text(proto.titleAr, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                      onPressed: () {
+                        ctrl.applyClinicalProtocol(proto);
+                        if (_diagnosisCtrl.text.isEmpty && proto.diagnosisHint.isNotEmpty) {
+                          _diagnosisCtrl.text = proto.diagnosisHint;
+                        }
+                      },
+                    ),
+                  )).toList(),
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
 
           // 3. شريط التحليلات الحيوية الذكية للمريض الحالي
           if (insights.isNotEmpty) ...[
@@ -305,200 +341,240 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
   }
 
   Widget _buildEditorColumn(AppController ctrl, AppPalette palette) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  ctrl.settings.soloClinicMode ? 'بيانات المريض السريعة (وضع العيادة الصغيرة)' : 'ملف المريض والقياسات + حقول الطبيب',
-                  style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900, color: palette.textPrimary),
-                ),
-                TextButton.icon(
-                  onPressed: () => setState(() => _expandExtraVitals = !_expandExtraVitals),
-                  icon: Icon(_expandExtraVitals ? Icons.expand_less : Icons.expand_more),
-                  label: Text(_expandExtraVitals ? 'إخفاء القياسات' : 'القياسات الحيوية'),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  flex: 3,
-                  child: TextField(
-                    controller: _nameCtrl,
-                    onChanged: (_) => _syncPatientToController(),
-                    decoration: const InputDecoration(labelText: 'اسم المريض', prefixIcon: Icon(Icons.person_outline_rounded)),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  flex: 2,
-                  child: TextField(
-                    controller: _phoneCtrl,
-                    keyboardType: TextInputType.phone,
-                    onChanged: (_) => _syncPatientToController(),
-                    decoration: const InputDecoration(
-                      labelText: 'واتساب المريض (أساسي للإرسال) *',
-                      hintText: '010xxxxxxxx',
-                      prefixIcon: Icon(Icons.chat_rounded, color: AppColors.primaryEmerald),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  flex: 1,
-                  child: TextField(
-                    controller: _ageCtrl,
-                    onChanged: (_) => _syncPatientToController(),
-                    decoration: const InputDecoration(labelText: 'السن'),
-                  ),
-                ),
-              ],
-            ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isNarrow = constraints.maxWidth < 540;
+        final nameField = TextField(
+          controller: _nameCtrl,
+          onChanged: (_) => _syncPatientToController(),
+          decoration: const InputDecoration(labelText: 'اسم المريض', prefixIcon: Icon(Icons.person_outline_rounded)),
+        );
+        final phoneField = TextField(
+          controller: _phoneCtrl,
+          keyboardType: TextInputType.phone,
+          onChanged: (_) => _syncPatientToController(),
+          decoration: const InputDecoration(
+            labelText: 'رقم الواتساب *',
+            hintText: '010xxxxxxxx',
+            prefixIcon: Icon(Icons.chat_rounded, color: AppColors.primaryEmerald),
+          ),
+        );
+        final ageField = TextField(
+          controller: _ageCtrl,
+          onChanged: (_) => _syncPatientToController(),
+          decoration: const InputDecoration(labelText: 'السن'),
+        );
 
-            if (_expandExtraVitals) ...[
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(child: TextField(controller: _weightCtrl, onChanged: (_) => _syncPatientToController(), decoration: const InputDecoration(labelText: 'الوزن (كجم)'))),
-                  const SizedBox(width: 8),
-                  Expanded(child: TextField(controller: _heightCtrl, onChanged: (_) => _syncPatientToController(), decoration: const InputDecoration(labelText: 'الطول (سم)'))),
-                  const SizedBox(width: 8),
-                  Expanded(child: TextField(controller: _bpCtrl, onChanged: (_) => _syncPatientToController(), decoration: const InputDecoration(labelText: 'الضغط'))),
-                  const SizedBox(width: 8),
-                  Expanded(child: TextField(controller: _sugarCtrl, onChanged: (_) => _syncPatientToController(), decoration: const InputDecoration(labelText: 'السكر'))),
-                ],
-              ),
-            ],
+        final weightField = TextField(controller: _weightCtrl, onChanged: (_) => _syncPatientToController(), decoration: const InputDecoration(labelText: 'الوزن (كجم)'));
+        final heightField = TextField(controller: _heightCtrl, onChanged: (_) => _syncPatientToController(), decoration: const InputDecoration(labelText: 'الطول (سم)'));
+        final bpField = TextField(controller: _bpCtrl, onChanged: (_) => _syncPatientToController(), decoration: const InputDecoration(labelText: 'الضغط'));
+        final sugarField = TextField(controller: _sugarCtrl, onChanged: (_) => _syncPatientToController(), decoration: const InputDecoration(labelText: 'السكر'));
 
-            // حقول خاصة بالطبيب فقط (التشخيص، الأمراض المزمنة، حساسية الأدوية)
-            if (ctrl.isDoctorRole) ...[
-              const SizedBox(height: 14),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: palette.bgElevated,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: palette.primaryEmerald.withOpacity(0.35)),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+        final diagnosisField = TextField(
+          controller: _diagnosisCtrl,
+          onChanged: (_) => _syncPatientToController(),
+          decoration: const InputDecoration(labelText: 'التشخيص الطبي'),
+        );
+        final consultDateField = TextField(
+          controller: _consultDateCtrl,
+          onChanged: (_) => _syncPatientToController(),
+          decoration: const InputDecoration(labelText: 'موعد الاستشارة'),
+        );
+        final historyField = TextField(
+          controller: _historyCtrl,
+          onChanged: (_) => _syncPatientToController(),
+          decoration: const InputDecoration(labelText: 'الأمراض المزمنة'),
+        );
+        final allergiesField = TextField(
+          controller: _allergiesCtrl,
+          onChanged: (_) => _syncPatientToController(),
+          decoration: const InputDecoration(labelText: 'حساسية الأدوية'),
+        );
+
+        return Card(
+          child: Padding(
+            padding: EdgeInsets.all(isNarrow ? 14 : 18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
                   children: [
-                    Text('حقول الكشف السريري (خاصة بالطبيب فقط)', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, color: palette.primaryEmerald)),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(
-                          flex: 2,
-                          child: TextField(
-                            controller: _diagnosisCtrl,
-                            onChanged: (_) => _syncPatientToController(),
-                            decoration: const InputDecoration(labelText: 'التشخيص الطبي (Diagnosis)'),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: TextField(
-                            controller: _consultDateCtrl,
-                            onChanged: (_) => _syncPatientToController(),
-                            decoration: const InputDecoration(labelText: 'موعد الاستشارة (YYYY-MM-DD)'),
-                          ),
-                        ),
-                      ],
+                    Expanded(
+                      child: Text(
+                        'بيانات المريض',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900, color: palette.textPrimary),
+                      ),
                     ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: _historyCtrl,
-                            onChanged: (_) => _syncPatientToController(),
-                            decoration: const InputDecoration(labelText: 'الأمراض المزمنة (ضغط، سكر، قرحة، ربو)'),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: TextField(
-                            controller: _allergiesCtrl,
-                            onChanged: (_) => _syncPatientToController(),
-                            decoration: const InputDecoration(labelText: 'حساسية الأدوية (بنسلين، سلفا...)'),
-                          ),
-                        ),
-                      ],
+                    TextButton.icon(
+                      onPressed: () => setState(() => _expandExtraVitals = !_expandExtraVitals),
+                      icon: Icon(_expandExtraVitals ? Icons.expand_less : Icons.expand_more, size: 18),
+                      label: Text(_expandExtraVitals ? 'إخفاء القياسات' : 'القياسات الحيوية'),
                     ),
                   ],
                 ),
-              ),
-            ],
+                const SizedBox(height: 10),
+                if (isNarrow) ...[
+                  nameField,
+                  const SizedBox(height: 10),
+                  Row(children: [
+                    Expanded(flex: 2, child: phoneField),
+                    const SizedBox(width: 8),
+                    Expanded(flex: 1, child: ageField),
+                  ]),
+                ] else
+                  Row(children: [
+                    Expanded(flex: 3, child: nameField),
+                    const SizedBox(width: 10),
+                    Expanded(flex: 2, child: phoneField),
+                    const SizedBox(width: 10),
+                    Expanded(flex: 1, child: ageField),
+                  ]),
 
-            const SizedBox(height: 16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text('الأدوية الموصوفة (${ctrl.draftItems.length})', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900, color: palette.textPrimary)),
-                ElevatedButton.icon(
-                  onPressed: _openTopDrugSearch,
-                  icon: const Icon(Icons.add_rounded, size: 18),
-                  label: const Text('إضافة دواء'),
+                if (_expandExtraVitals) ...[
+                  const SizedBox(height: 10),
+                  if (isNarrow) ...[
+                    Row(children: [
+                      Expanded(child: weightField),
+                      const SizedBox(width: 8),
+                      Expanded(child: heightField),
+                    ]),
+                    const SizedBox(height: 8),
+                    Row(children: [
+                      Expanded(child: bpField),
+                      const SizedBox(width: 8),
+                      Expanded(child: sugarField),
+                    ]),
+                  ] else
+                    Row(children: [
+                      Expanded(child: weightField),
+                      const SizedBox(width: 8),
+                      Expanded(child: heightField),
+                      const SizedBox(width: 8),
+                      Expanded(child: bpField),
+                      const SizedBox(width: 8),
+                      Expanded(child: sugarField),
+                    ]),
+                ],
+
+                if (ctrl.isDoctorRole) ...[
+                  const SizedBox(height: 14),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: palette.bgElevated,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: palette.primaryEmerald.withOpacity(0.35)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('بيانات الكشف السريري', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, color: palette.primaryEmerald)),
+                        const SizedBox(height: 10),
+                        if (isNarrow) ...[
+                          diagnosisField,
+                          const SizedBox(height: 8),
+                          consultDateField,
+                          const SizedBox(height: 8),
+                          historyField,
+                          const SizedBox(height: 8),
+                          allergiesField,
+                        ] else ...[
+                          Row(children: [
+                            Expanded(flex: 2, child: diagnosisField),
+                            const SizedBox(width: 10),
+                            Expanded(child: consultDateField),
+                          ]),
+                          const SizedBox(height: 10),
+                          Row(children: [
+                            Expanded(child: historyField),
+                            const SizedBox(width: 10),
+                            Expanded(child: allergiesField),
+                          ]),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'الأدوية الموصوفة (${ctrl.draftItems.length})',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900, color: palette.textPrimary),
+                      ),
+                    ),
+                    ElevatedButton.icon(
+                      onPressed: _openTopDrugSearch,
+                      icon: const Icon(Icons.add_rounded, size: 18),
+                      label: const Text('إضافة دواء'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                if (ctrl.draftItems.isEmpty)
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 14),
+                    decoration: BoxDecoration(color: palette.bgElevated, borderRadius: BorderRadius.circular(14)),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.medication_outlined, size: 20, color: palette.textMuted),
+                        const SizedBox(width: 8),
+                        Text('لا توجد أدوية مضافة', style: TextStyle(color: palette.textSecondary, fontWeight: FontWeight.w600)),
+                      ],
+                    ),
+                  )
+                else
+                  ...ctrl.draftItems.map((it) => Container(
+                        margin: const EdgeInsets.only(bottom: 8),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                        decoration: BoxDecoration(
+                          color: palette.bgElevated,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: palette.borderSubtle),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(Icons.medication_rounded, color: palette.primaryEmerald),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text('${it.tradeName} (${it.quantity})', style: TextStyle(fontWeight: FontWeight.w800, color: palette.textPrimary)),
+                                  Text('${it.dosage} • ${it.frequency} • ${it.timing} • ${it.duration}', style: TextStyle(color: palette.textSecondary, fontSize: 12)),
+                                ],
+                              ),
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.delete_outline_rounded, color: AppColors.dangerRose),
+                              onPressed: () => ctrl.removeDraftItem(it.id),
+                            ),
+                          ],
+                        ),
+                      )),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _generalNotesCtrl,
+                  maxLines: 2,
+                  onChanged: (v) {
+                    ctrl.draftGeneralNotes = v;
+                    setState(() {});
+                  },
+                  decoration: const InputDecoration(labelText: 'ملاحظات وتوصيات الروشتة'),
                 ),
               ],
             ),
-            const SizedBox(height: 10),
-            if (ctrl.draftItems.isEmpty)
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(color: palette.bgElevated, borderRadius: BorderRadius.circular(14)),
-                child: Text('اضغط "إضافة دواء" أو اختر بروتوكولاً جاهزاً من الأعلى.', textAlign: TextAlign.center, style: TextStyle(color: palette.textSecondary)),
-              )
-            else
-              ...ctrl.draftItems.map((it) => Container(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-                    decoration: BoxDecoration(
-                      color: palette.bgElevated,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: palette.borderSubtle),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(Icons.medication_rounded, color: palette.primaryEmerald),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text('${it.tradeName} (${it.quantity})', style: TextStyle(fontWeight: FontWeight.w800, color: palette.textPrimary)),
-                              Text('${it.dosage} • ${it.frequency} • ${it.timing} • ${it.duration}', style: TextStyle(color: palette.textSecondary, fontSize: 12)),
-                            ],
-                          ),
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.delete_outline_rounded, color: AppColors.dangerRose),
-                          onPressed: () => ctrl.removeDraftItem(it.id),
-                        ),
-                      ],
-                    ),
-                  )),
-            const SizedBox(height: 10),
-            TextField(
-              controller: _generalNotesCtrl,
-              maxLines: 2,
-              onChanged: (v) {
-                ctrl.draftGeneralNotes = v;
-                setState(() {});
-              },
-              decoration: const InputDecoration(labelText: 'تعليمات عامة للمريض أسفل الروشتة'),
-            ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 

@@ -66,8 +66,9 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
   @override
   Widget build(BuildContext context) {
     final ctrl = widget.controller;
+    final isMobile = MediaQuery.of(context).size.width < 600;
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.all(isMobile ? 12 : 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -112,7 +113,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
                 borderRadius: BorderRadius.circular(18),
                 onTap: () => setState(() => _selectedPlanId = plan.id),
                 child: Container(
-                  width: 265,
+                  width: isMobile ? double.infinity : 265,
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
                     color: selected ? AppPalette.of(context).bgElevated : AppPalette.of(context).bgSurface,
@@ -175,14 +176,15 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
                     style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: AppColors.vipGold),
                   ),
                   const SizedBox(height: 12),
-                  Row(
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 8,
                     children: [
                       ChoiceChip(
                         label: const Text('فودافون كاش (Vodafone Cash)'),
                         selected: _paymentMethod == 'VODAFONE_CASH',
                         onSelected: (_) => setState(() => _paymentMethod = 'VODAFONE_CASH'),
                       ),
-                      const SizedBox(width: 10),
                       ChoiceChip(
                         label: const Text('إنستاباي (InstaPay)'),
                         selected: _paymentMethod == 'INSTAPAY',
@@ -191,29 +193,49 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _senderPhoneCtrl,
-                          decoration: const InputDecoration(labelText: 'الرقم المحول منه أو حساب InstaPay'),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: TextField(
-                          controller: _receiptRefCtrl,
-                          decoration: const InputDecoration(labelText: 'رقم العملية المرجعي (اختياري)'),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      ElevatedButton.icon(
+                  if (isMobile) ...[
+                    TextField(
+                      controller: _senderPhoneCtrl,
+                      decoration: const InputDecoration(labelText: 'الرقم المحول منه أو حساب InstaPay'),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: _receiptRefCtrl,
+                      decoration: const InputDecoration(labelText: 'رقم العملية المرجعي (اختياري)'),
+                    ),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
                         onPressed: _submitting ? null : _submitSubscriptionRequest,
                         icon: const Icon(Icons.verified_rounded),
                         label: Text(_submitting ? 'جاري الإرسال...' : 'إرسال طلب التفعيل'),
                       ),
-                    ],
-                  ),
+                    ),
+                  ] else
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _senderPhoneCtrl,
+                            decoration: const InputDecoration(labelText: 'الرقم المحول منه أو حساب InstaPay'),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: TextField(
+                            controller: _receiptRefCtrl,
+                            decoration: const InputDecoration(labelText: 'رقم العملية المرجعي (اختياري)'),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        ElevatedButton.icon(
+                          onPressed: _submitting ? null : _submitSubscriptionRequest,
+                          icon: const Icon(Icons.verified_rounded),
+                          label: Text(_submitting ? 'جاري الإرسال...' : 'إرسال طلب التفعيل'),
+                        ),
+                      ],
+                    ),
                 ],
               ),
             ),

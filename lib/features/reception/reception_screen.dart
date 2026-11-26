@@ -91,52 +91,58 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
   void _openWaitingRoomTvMode() {
     final ctrl = widget.controller;
     final current = ctrl.currentActivePatientInQueue;
+    final isMobile = MediaQuery.of(context).size.width < 600;
     showDialog(
       context: context,
       builder: (ctx) => Dialog.fullscreen(
         backgroundColor: const Color(0xFF060A12),
         child: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.all(28),
+            padding: EdgeInsets.all(isMobile ? 16 : 28),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      '${ctrl.settings.clinicNameAr} — شاشة صالة الانتظار',
-                      style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900),
+                    Expanded(
+                      child: Text(
+                        '${ctrl.settings.clinicNameAr} — صالة الانتظار',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: Colors.white, fontSize: isMobile ? 17 : 22, fontWeight: FontWeight.w900),
+                      ),
                     ),
                     IconButton(
                       onPressed: () => Navigator.of(ctx).pop(),
-                      icon: const Icon(Icons.close_rounded, color: Colors.white, size: 30),
+                      icon: const Icon(Icons.close_rounded, color: Colors.white, size: 28),
                     ),
                   ],
                 ),
                 const Spacer(),
-                const Text('الدور الحالي بغرفة الكشف', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 24)),
+                Text('الدور الحالي بغرفة الكشف', textAlign: TextAlign.center, style: TextStyle(color: const Color(0xFF94A3B8), fontSize: isMobile ? 18 : 24)),
                 const SizedBox(height: 16),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 60, vertical: 34),
+                  padding: EdgeInsets.symmetric(horizontal: isMobile ? 40 : 60, vertical: isMobile ? 24 : 34),
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(colors: [Color(0xFF10B981), Color(0xFF06B6D4)]),
-                    borderRadius: BorderRadius.circular(36),
+                    borderRadius: BorderRadius.circular(32),
                   ),
                   child: Text(
                     current != null ? '#${current.queueNumber.toString().padLeft(2, "0")}' : '--',
-                    style: const TextStyle(color: Colors.white, fontSize: 96, fontWeight: FontWeight.w900),
+                    style: TextStyle(color: Colors.white, fontSize: isMobile ? 64 : 96, fontWeight: FontWeight.w900),
                   ),
                 ),
                 const SizedBox(height: 20),
                 Text(
                   current != null ? '${current.patient.name} (${current.visitTypeAr})' : 'لا يوجد مرضى في الانتظار حالياً',
-                  style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white, fontSize: isMobile ? 20 : 28, fontWeight: FontWeight.w800),
                 ),
                 const Spacer(),
                 Text(
                   '${ctrl.settings.doctorNameAr} • ${ctrl.settings.specialtyAr}',
-                  style: const TextStyle(color: Color(0xFF10B981), fontSize: 18, fontWeight: FontWeight.w700),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: const Color(0xFF10B981), fontSize: isMobile ? 15 : 18, fontWeight: FontWeight.w700),
                 ),
               ],
             ),
@@ -154,8 +160,10 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
     final insights = _liveDraftVitals.smartClinicalInsights;
     final followUps = ctrl.followUpsDueToday;
 
+    final isMobile = MediaQuery.of(context).size.width < 600;
+
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(18),
+      padding: EdgeInsets.all(isMobile ? 12 : 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -268,16 +276,93 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
   }
 
   Widget _buildRegistrationForm(AppPalette palette, List<VitalsInsight> insights) {
+    final isMobile = MediaQuery.of(context).size.width < 600;
+    final nameField = TextField(
+      controller: _nameCtrl,
+      onChanged: (_) => setState(() {}),
+      decoration: const InputDecoration(labelText: 'اسم المريض ثلاثياً *', prefixIcon: Icon(Icons.person_rounded)),
+    );
+    final phoneField = TextField(
+      controller: _phoneCtrl,
+      keyboardType: TextInputType.phone,
+      decoration: const InputDecoration(
+        labelText: 'رقم الواتساب *',
+        hintText: '010xxxxxxxx',
+        prefixIcon: Icon(Icons.chat_rounded, color: AppColors.primaryEmerald),
+      ),
+    );
+    final ageField = TextField(
+      controller: _ageCtrl,
+      keyboardType: TextInputType.number,
+      onChanged: (_) => setState(() {}),
+      decoration: const InputDecoration(labelText: 'السن'),
+    );
+    final genderField = DropdownButtonFormField<String>(
+      value: _gender,
+      isExpanded: true,
+      decoration: const InputDecoration(labelText: 'النوع'),
+      items: const [
+        DropdownMenuItem(value: 'MALE', child: Text('ذكر')),
+        DropdownMenuItem(value: 'FEMALE', child: Text('أنثى')),
+      ],
+      onChanged: (v) => setState(() => _gender = v ?? 'MALE'),
+    );
+    final bloodField = DropdownButtonFormField<String>(
+      value: _bloodType,
+      isExpanded: true,
+      decoration: const InputDecoration(labelText: 'الفصيلة'),
+      items: BloodTypeCatalog.allTypes.map((bt) => DropdownMenuItem(value: bt, child: Text(bt))).toList(),
+      onChanged: (v) => setState(() => _bloodType = v ?? 'O+'),
+    );
+    final heightField = TextField(
+      controller: _heightCtrl,
+      keyboardType: TextInputType.number,
+      onChanged: (_) => setState(() {}),
+      decoration: const InputDecoration(labelText: 'الطول (سم)'),
+    );
+    final weightField = TextField(
+      controller: _weightCtrl,
+      keyboardType: TextInputType.number,
+      onChanged: (_) => setState(() {}),
+      decoration: const InputDecoration(labelText: 'الوزن (كجم)'),
+    );
+    final bpField = TextField(
+      controller: _bpCtrl,
+      onChanged: (_) => setState(() {}),
+      decoration: const InputDecoration(labelText: 'الضغط (120/80)'),
+    );
+    final sugarField = TextField(
+      controller: _sugarCtrl,
+      keyboardType: TextInputType.number,
+      onChanged: (_) => setState(() {}),
+      decoration: const InputDecoration(labelText: 'السكر (mg/dL)'),
+    );
+    final sugarTypeField = DropdownButtonFormField<String>(
+      value: _sugarType,
+      isExpanded: true,
+      decoration: const InputDecoration(labelText: 'نوع السكر'),
+      items: const [
+        DropdownMenuItem(value: 'RANDOM', child: Text('عشوائي')),
+        DropdownMenuItem(value: 'FASTING', child: Text('صائم')),
+        DropdownMenuItem(value: 'POST_MEAL', child: Text('فاطر')),
+      ],
+      onChanged: (v) => setState(() => _sugarType = v ?? 'RANDOM'),
+    );
+    final feeField = TextField(
+      controller: _feeCtrl,
+      keyboardType: TextInputType.number,
+      decoration: const InputDecoration(labelText: 'الرسوم (ج.م)'),
+    );
+
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(18),
+        padding: EdgeInsets.all(isMobile ? 14 : 18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('تسجيل مريض جديد وحجز دور (الاستقبال)', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900, color: palette.textPrimary)),
+            Text('تسجيل مريض وحجز دور', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900, color: palette.textPrimary)),
             const SizedBox(height: 12),
 
-            // نوع الزيارة: كشف / إعادة كشف / استشارة طبية
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -301,132 +386,67 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
             ),
             const SizedBox(height: 12),
 
-            Row(
-              children: [
-                Expanded(
-                  flex: 3,
-                  child: TextField(
-                    controller: _nameCtrl,
-                    onChanged: (_) => setState(() {}),
-                    decoration: const InputDecoration(labelText: 'اسم المريض ثلاثياً *', prefixIcon: Icon(Icons.person_rounded)),
-                  ),
-                ),
+            if (isMobile) ...[
+              nameField,
+              const SizedBox(height: 10),
+              phoneField,
+              const SizedBox(height: 10),
+              Row(children: [
+                Expanded(child: ageField),
+                const SizedBox(width: 8),
+                Expanded(child: genderField),
+                const SizedBox(width: 8),
+                Expanded(child: bloodField),
+              ]),
+              const SizedBox(height: 10),
+              Row(children: [
+                Expanded(child: heightField),
+                const SizedBox(width: 8),
+                Expanded(child: weightField),
+              ]),
+              const SizedBox(height: 10),
+              Row(children: [
+                Expanded(child: bpField),
+                const SizedBox(width: 8),
+                Expanded(child: feeField),
+              ]),
+              const SizedBox(height: 10),
+              Row(children: [
+                Expanded(child: sugarField),
+                const SizedBox(width: 8),
+                Expanded(child: sugarTypeField),
+              ]),
+            ] else ...[
+              Row(children: [
+                Expanded(flex: 3, child: nameField),
                 const SizedBox(width: 10),
-                Expanded(
-                  flex: 2,
-                  child: TextField(
-                    controller: _phoneCtrl,
-                    keyboardType: TextInputType.phone,
-                    decoration: const InputDecoration(
-                      labelText: 'رقم هاتف الواتس (لإرسال الروشتة) *',
-                      hintText: '010xxxxxxxx',
-                      prefixIcon: Icon(Icons.chat_rounded, color: AppColors.primaryEmerald),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _ageCtrl,
-                    keyboardType: TextInputType.number,
-                    onChanged: (_) => setState(() {}),
-                    decoration: const InputDecoration(labelText: 'السن'),
-                  ),
-                ),
+                Expanded(flex: 2, child: phoneField),
+              ]),
+              const SizedBox(height: 10),
+              Row(children: [
+                Expanded(child: ageField),
                 const SizedBox(width: 10),
-                Expanded(
-                  child: DropdownButtonFormField<String>(
-                    value: _gender,
-                    decoration: const InputDecoration(labelText: 'النوع'),
-                    items: const [
-                      DropdownMenuItem(value: 'MALE', child: Text('ذكر')),
-                      DropdownMenuItem(value: 'FEMALE', child: Text('أنثى')),
-                    ],
-                    onChanged: (v) => setState(() => _gender = v ?? 'MALE'),
-                  ),
-                ),
+                Expanded(child: genderField),
                 const SizedBox(width: 10),
-                Expanded(
-                  child: DropdownButtonFormField<String>(
-                    value: _bloodType,
-                    decoration: const InputDecoration(labelText: 'فصيلة الدم'),
-                    items: BloodTypeCatalog.allTypes.map((bt) => DropdownMenuItem(value: bt, child: Text(bt))).toList(),
-                    onChanged: (v) => setState(() => _bloodType = v ?? 'O+'),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _heightCtrl,
-                    keyboardType: TextInputType.number,
-                    onChanged: (_) => setState(() {}),
-                    decoration: const InputDecoration(labelText: 'الطول (سم)'),
-                  ),
-                ),
+                Expanded(child: bloodField),
+              ]),
+              const SizedBox(height: 10),
+              Row(children: [
+                Expanded(child: heightField),
                 const SizedBox(width: 10),
-                Expanded(
-                  child: TextField(
-                    controller: _weightCtrl,
-                    keyboardType: TextInputType.number,
-                    onChanged: (_) => setState(() {}),
-                    decoration: const InputDecoration(labelText: 'الوزن (كجم)'),
-                  ),
-                ),
+                Expanded(child: weightField),
                 const SizedBox(width: 10),
-                Expanded(
-                  child: TextField(
-                    controller: _bpCtrl,
-                    onChanged: (_) => setState(() {}),
-                    decoration: const InputDecoration(labelText: 'قياس الضغط (120/80)'),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _sugarCtrl,
-                    keyboardType: TextInputType.number,
-                    onChanged: (_) => setState(() {}),
-                    decoration: const InputDecoration(labelText: 'قياس السكر (mg/dL)'),
-                  ),
-                ),
+                Expanded(child: bpField),
+              ]),
+              const SizedBox(height: 10),
+              Row(children: [
+                Expanded(child: sugarField),
                 const SizedBox(width: 10),
-                Expanded(
-                  child: DropdownButtonFormField<String>(
-                    value: _sugarType,
-                    decoration: const InputDecoration(labelText: 'نوع قياس السكر'),
-                    items: const [
-                      DropdownMenuItem(value: 'RANDOM', child: Text('عشوائي')),
-                      DropdownMenuItem(value: 'FASTING', child: Text('صائم')),
-                      DropdownMenuItem(value: 'POST_MEAL', child: Text('فاطر / بعد الأكل')),
-                    ],
-                    onChanged: (v) => setState(() => _sugarType = v ?? 'RANDOM'),
-                  ),
-                ),
+                Expanded(child: sugarTypeField),
                 const SizedBox(width: 10),
-                Expanded(
-                  child: TextField(
-                    controller: _feeCtrl,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'رسوم الزيارة (ج.م)'),
-                  ),
-                ),
-              ],
-            ),
+                Expanded(child: feeField),
+              ]),
+            ],
 
             // لوحة التحليلات الحيوية الذكية الفورية (BMI + الوزن الزائد + الضغط + السكر)
             if (insights.isNotEmpty) ...[
@@ -538,7 +558,7 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
                         ElevatedButton.icon(
                           onPressed: () => ctrl.callPatientToDoctorRoom(q),
                           icon: const Icon(Icons.medical_services_rounded, size: 16),
-                          label: const Text('استدعاء للروشتة'),
+                          label: const Text('استدعاء'),
                         ),
                     ],
                   ),

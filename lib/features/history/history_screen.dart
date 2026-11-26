@@ -28,25 +28,25 @@ class _HistoryScreenState extends State<HistoryScreen> {
           rx.items.any((it) => it.tradeName.toLowerCase().contains(query));
     }).toList();
 
+    final isMobile = MediaQuery.of(context).size.width < 600;
+
     return Padding(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.all(isMobile ? 12 : 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            spacing: 12,
+            runSpacing: 10,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('سجل الروشتات والأرشيف السنوي', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900)),
-                  Text(
-                    'حفظ لمدة 365 يوماً، أرشفة سنوية ذكية، إعادة إصدار، ومشاركة واتساب فورية',
-                    style: TextStyle(color: AppPalette.of(context).textSecondary, fontSize: 12.5),
-                  ),
-                ],
+              Text(
+                'سجل الروشتات والأرشيف',
+                style: TextStyle(fontSize: isMobile ? 18 : 21, fontWeight: FontWeight.w900),
               ),
               Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   ChoiceChip(
                     label: const Text('السجل النشط'),
@@ -63,16 +63,16 @@ class _HistoryScreenState extends State<HistoryScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           TextField(
             controller: _searchCtrl,
             onChanged: (_) => setState(() {}),
             decoration: const InputDecoration(
-              hintText: 'ابحث باسم المريض، رقم الهاتف، أو اسم الدواء داخل الروشتات...',
+              hintText: 'ابحث باسم المريض، الهاتف، أو الدواء...',
               prefixIcon: Icon(Icons.search_rounded),
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           Expanded(
             child: list.isEmpty
                 ? Center(
@@ -84,7 +84,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     itemBuilder: (ctx, i) {
                       final rx = list[i];
                       return Container(
-                        padding: const EdgeInsets.all(16),
+                        padding: EdgeInsets.all(isMobile ? 12 : 16),
                         decoration: BoxDecoration(
                           color: AppPalette.of(context).bgSurface,
                           borderRadius: BorderRadius.circular(16),
@@ -98,35 +98,43 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                 children: [
                                   Text(
                                     '${rx.patient.name.isEmpty ? "مريض العيادة" : rx.patient.name} (${rx.id})',
-                                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5),
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    'التاريخ: ${rx.createdAt.toString().substring(0, 16)} • الأدوية: ${rx.items.map((e) => e.tradeName).join("، ")}',
+                                    '${rx.createdAt.toString().substring(0, 16)} • ${rx.items.map((e) => e.tradeName).join("، ")}',
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
                                     style: TextStyle(color: AppPalette.of(context).textSecondary, fontSize: 12),
                                   ),
                                 ],
                               ),
                             ),
                             IconButton(
+                              visualDensity: VisualDensity.compact,
                               tooltip: 'إرسال واتساب',
-                              icon: const Icon(Icons.send_rounded, color: AppColors.primaryEmerald),
+                              icon: const Icon(Icons.send_rounded, color: AppColors.primaryEmerald, size: 20),
                               onPressed: () => WhatsAppShareService.sharePrescriptionViaWhatsApp(
                                 rx: rx,
                                 clinic: ctrl.settings,
                               ),
                             ),
                             IconButton(
+                              visualDensity: VisualDensity.compact,
                               tooltip: rx.isArchived ? 'استعادة من الأرشيف' : 'نقل للأرشيف السنوي',
                               icon: Icon(
                                 rx.isArchived ? Icons.unarchive_rounded : Icons.archive_outlined,
                                 color: AppColors.accentCyan,
+                                size: 20,
                               ),
                               onPressed: () => ctrl.toggleArchivePrescription(rx.id),
                             ),
                             IconButton(
+                              visualDensity: VisualDensity.compact,
                               tooltip: 'حذف الروشتة',
-                              icon: const Icon(Icons.delete_outline_rounded, color: AppColors.dangerRose),
+                              icon: const Icon(Icons.delete_outline_rounded, color: AppColors.dangerRose, size: 20),
                               onPressed: () => ctrl.deletePrescription(rx.id),
                             ),
                           ],
