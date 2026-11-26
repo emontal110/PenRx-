@@ -1,0 +1,651 @@
+import 'dart:async';
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+import '../config/app_config.dart';
+import '../models/models.dart';
+import '../security/device_security_service.dart';
+import '../services/clinical_interaction_checker.dart';
+import '../services/drug_search_engine.dart';
+
+/// المدير المركزي الموحد لحالة PenRX+ v2.1 (الاستقبال + الروشتة + الذكاء الاصطناعي + الفروع + المستخدمين + الاشتراكات)
+class AppController extends ChangeNotifier {
+  static const String _kSettingsKey = 'penrx_v2_clinic_settings';
+  static const String _kBranchesKey = 'penrx_v2_clinic_branches';
+  static const String _kPrescriptionsKey = 'penrx_v2_prescriptions';
+  static const String _kCustomDrugsKey = 'penrx_v2_custom_drugs';
+  static const String _kSubStateKey = 'penrx_v2_subscription_state';
+  static const String _kThemeModeKey = 'penrx_v2_theme_mode';
+  static const String _kQueueKey = 'penrx_v2_reception_queue';
+  static const String _kProtocolsKey = 'penrx_v2_clinical_protocols';
+  static const String _kStaffProfilesKey = 'penrx_v2_staff_profiles';
+  static const String _kActiveStaffIdKey = 'penrx_v2_active_staff_id';
+
+  bool isInitialized = false;
+  bool isLockedByBiometrics = false;
+  bool isClockTampered = false;
+  int currentTabIndex = 0;
+  ThemeMode themeMode = ThemeMode.dark;
+  bool get isDarkMode => themeMode == ThemeMode.dark;
+
+  // بيانات الاشتراك المبسطة
+  String deviceId = 'PRX-LOADING';
+  String subscriptionStatus = 'TRIAL'; // 'TRIAL' | 'ACTIVE' | 'PENDING' | 'EXPIRED'
+  String subscriptionPlanId = 'trial';
+  String subscriptionPlanName = 'الفترة التجريبية المجانية';
+  DateTime subscriptionExpiresAt = DateTime.now().add(const Duration(days: 30));
+  int daysRemaining = 30;
+  List<String> linkedDevices = [];
+
+  ClinicIdentitySettings settings = const ClinicIdentitySettings();
+  List<ClinicBranch> branches = const [
+    ClinicBranch(
+      id: 'main',
+      name: 'الفرع الرئيسي — دمياط',
+      address: 'دمياط — شارع الجلاء — برج الأطباء',
+      phone: '01094085228',
+      isDefault: true,
+    ),
+  ];
+  String activeBranchId = 'main';
+
+  // المستخدمون المنفصلون (الطبيب / موظف الاستقبال / طبيب مساعد)
+  List<ClinicStaffProfile> staffProfiles = const [
+    ClinicStaffProfile(
+      id: 'doc_1',
+      fullName: 'د. محمد أحمد الشناوي',
+      role: 'DOCTOR',
+      specialty: 'الباطنة العامة والجهاز الهضمي',
+      branchId: 'main',
+    ),
+    ClinicStaffProfile(
+      id: 'rec_1',
+      fullName: 'مكتب الاستقبال وحجز الأدوار',
+      role: 'RECEPTIONIST',
+      specialty: 'الاستقبال',
+      branchId: 'main',
+    ),
+  ];
+  String activeStaffId = 'doc_1';
+
+  ClinicStaffProfile get activeStaff => staffProfiles.firstWhere(
+        (s) => s.id == activeStaffId,
+        orElse: () => staffProfiles.first,
+      );
+
+  bool get isDoctorRole => activeStaff.role == 'DOCTOR' || activeStaff.role == 'ASSISTANT' || settings.soloClinicMode;
+  bool get isReceptionistRole => activeStaff.role == 'RECEPTIONIST' && !settings.soloClinicMode;
+
+  // طابور الاستقبال وحجز الدور
+  List<ReceptionQueueEntry> queueEntries = [];
+  String? activeQueueEntryId;
+  Timer? _queueSyncTimer;
+
+  // السجل والأدوية والبروتوكولات
+  List<SavedPrescription> prescriptions = [];
+  List<DrugEntity> customDrugs = [];
+  List<ClinicalProtocol> clinicalProtocols = [];
+
+  // مسودة الروشتة الحالية + تنبيهات الذكاء الاصطناعي
+  PatientVitals draftPatient = const PatientVitals();
+  List<PrescribedItem> draftItems = [];
+  String draftGeneralNotes = '';
+  List<ClinicalInteractionAlert> liveInteractionAlerts = [];
+  bool isCheckingAiInteractions = false;
+
+  Future<void> initializeApp() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    final savedTheme = prefs.getString(_kThemeModeKey) ?? 'dark';
+    themeMode = savedTheme == 'light' ? ThemeMode.light : ThemeMode.dark;
+
+    deviceId = await DeviceSecurityService.getHardwareDeviceId();
+    isClockTampered = await DeviceSecurityService.detectSystemClockTampering();
+
+    final rawSettings = prefs.getString(_kSettingsKey);
+    if (rawSettings != null) {
+      try {
+        settings = ClinicIdentitySettings.fromJson(jsonDecode(rawSettings));
+      } catch (_) {}
+    }
+
+    final rawBranches = prefs.getString(_kBranchesKey);
+    if (rawBranches != null) {
+      try {
+        final list = jsonDecode(rawBranches) as List;
+        branches = list.map((e) => ClinicBranch.fromJson(Map<String, dynamic>.from(e))).toList();
+      } catch (_) {}
+    }
+    activeBranchId = branches.firstWhere((b) => b.isDefault, orElse: () => branches.first).id;
+
+    final rawStaff = prefs.getString(_kStaffProfilesKey);
+    if (rawStaff != null) {
+      try {
+        final list = jsonDecode(rawStaff) as List;
+        if (list.isNotEmpty) {
+          staffProfiles = list.map((e) => ClinicStaffProfile.fromJson(Map<String, dynamic>.from(e))).toList();
+        }
+      } catch (_) {}
+    }
+    activeStaffId = prefs.getString(_kActiveStaffIdKey) ?? staffProfiles.first.id;
+
+    final rawRx = prefs.getString(_kPrescriptionsKey);
+    if (rawRx != null) {
+      try {
+        final list = jsonDecode(rawRx) as List;
+        prescriptions = list.map((e) => SavedPrescription.fromJson(Map<String, dynamic>.from(e))).toList();
+      } catch (_) {}
+    }
+
+    final rawCustomDrugs = prefs.getString(_kCustomDrugsKey);
+    if (rawCustomDrugs != null) {
+      try {
+        final list = jsonDecode(rawCustomDrugs) as List;
+        customDrugs = list.map((e) => DrugEntity.fromJson(Map<String, dynamic>.from(e))).toList();
+      } catch (_) {}
+    }
+
+    final rawQueue = prefs.getString(_kQueueKey);
+    if (rawQueue != null) {
+      try {
+        final list = jsonDecode(rawQueue) as List;
+        queueEntries = list.map((e) => ReceptionQueueEntry.fromJson(Map<String, dynamic>.from(e))).toList();
+      } catch (_) {}
+    }
+
+    final rawProtocols = prefs.getString(_kProtocolsKey);
+    if (rawProtocols != null) {
+      try {
+        final list = jsonDecode(rawProtocols) as List;
+        clinicalProtocols = list.map((e) => ClinicalProtocol.fromJson(Map<String, dynamic>.from(e))).toList();
+      } catch (_) {}
+    }
+    if (clinicalProtocols.isEmpty) {
+      clinicalProtocols = _defaultStarterProtocols();
+    }
+
+    await DrugSearchEngine.instance.ensureInitialized(customClinicDrugs: customDrugs);
+
+    if (settings.biometricLockEnabled) {
+      isLockedByBiometrics = true;
+    }
+
+    linkedDevices = [deviceId];
+    await _loadAndVerifySubscription(prefs);
+    await syncQueueFromCloud();
+
+    // مزامنة تلقائية خفيفة كل 20 ثانية لربط الاستقبال على الكمبيوتر مع الطبيب على الهاتف
+    _queueSyncTimer?.cancel();
+    _queueSyncTimer = Timer.periodic(const Duration(seconds: 20), (_) {
+      syncQueueFromCloud();
+    });
+
+    isInitialized = true;
+    notifyListeners();
+  }
+
+  List<ClinicalProtocol> _defaultStarterProtocols() => const [
+        ClinicalProtocol(
+          id: 'proto_flu',
+          titleAr: 'بروتوكول نزلات البرد والإنفلونزا',
+          specialty: 'الباطنة العامة',
+          diagnosisHint: 'Acute Upper Respiratory Tract Infection',
+          items: [
+            PrescribedItem(
+              id: 'p1',
+              tradeName: 'Congestal Tab',
+              genericName: 'Paracetamol + Chlorpheniramine + Pseudoephedrine',
+              form: 'أقراص',
+              dosage: 'قرص واحد',
+              frequency: 'كل 8 ساعات',
+              timing: 'بعد الأكل',
+              duration: 'لمدة 5 أيام',
+            ),
+            PrescribedItem(
+              id: 'p2',
+              tradeName: 'Vitamin C 1000mg Eff',
+              genericName: 'Ascorbic Acid',
+              form: 'فوار',
+              dosage: 'قرص فوار على نصف كوب ماء',
+              frequency: 'مرة واحدة يومياً',
+              timing: 'بعد الأكل',
+              duration: 'لمدة 7 أيام',
+            ),
+          ],
+        ),
+        ClinicalProtocol(
+          id: 'proto_gerd',
+          titleAr: 'بروتوكول ارتجاع المريء والحموضة',
+          specialty: 'الجهاز الهضمي',
+          diagnosisHint: 'GERD / Gastritis',
+          items: [
+            PrescribedItem(
+              id: 'p3',
+              tradeName: 'Controloc 40mg Tab',
+              genericName: 'Pantoprazole',
+              form: 'أقراص',
+              dosage: 'قرص واحد',
+              frequency: 'مرة واحدة يومياً',
+              timing: 'قبل الأكل بنصف ساعة',
+              duration: 'لمدة شهر',
+            ),
+            PrescribedItem(
+              id: 'p4',
+              tradeName: 'Gaviscon Advance Susp',
+              genericName: 'Sodium Alginate',
+              form: 'شراب',
+              dosage: '10 مل',
+              frequency: 'عند اللزوم',
+              timing: 'بعد الأكل وقبل النوم',
+              duration: 'لمدة أسبوعين',
+            ),
+          ],
+        ),
+      ];
+
+  Future<void> _loadAndVerifySubscription(SharedPreferences prefs) async {
+    final rawSub = prefs.getString(_kSubStateKey);
+    if (rawSub != null) {
+      try {
+        final map = jsonDecode(rawSub) as Map<String, dynamic>;
+        subscriptionStatus = (map['status'] ?? 'TRIAL').toString();
+        subscriptionPlanId = (map['planId'] ?? 'trial').toString();
+        subscriptionPlanName = (map['planName'] ?? AppConfig.plans[subscriptionPlanId]?.nameAr ?? 'الفترة التجريبية المجانية').toString();
+        daysRemaining = (map['daysRemaining'] as num?)?.toInt() ?? 30;
+        if (map['expiresAt'] != null) {
+          subscriptionExpiresAt = DateTime.tryParse(map['expiresAt'].toString()) ?? DateTime.now().add(Duration(days: daysRemaining));
+        }
+      } catch (_) {}
+    } else {
+      final exp = DateTime.now().add(const Duration(days: 30));
+      subscriptionExpiresAt = exp;
+      await prefs.setString(
+        _kSubStateKey,
+        jsonEncode({
+          'status': 'TRIAL',
+          'planId': 'trial',
+          'planName': 'الفترة التجريبية المجانية',
+          'daysRemaining': 30,
+          'expiresAt': exp.toIso8601String(),
+        }),
+      );
+    }
+
+    try {
+      final uri = Uri.parse('${AppConfig.cloudBaseUrl}/api/subscriptions').replace(
+        queryParameters: {'machineId': deviceId},
+      );
+      final res = await http.get(uri).timeout(const Duration(seconds: 5));
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body);
+        if (data is Map<String, dynamic> && data['subscription'] is Map) {
+          final sub = data['subscription'] as Map<String, dynamic>;
+          subscriptionStatus = (sub['status'] ?? subscriptionStatus).toString();
+          subscriptionPlanId = (sub['planId'] ?? subscriptionPlanId).toString();
+          subscriptionPlanName = (sub['planName'] ?? AppConfig.plans[subscriptionPlanId]?.nameAr ?? subscriptionPlanName).toString();
+          if (sub['expiresAt'] != null) {
+            subscriptionExpiresAt = DateTime.tryParse(sub['expiresAt'].toString()) ?? subscriptionExpiresAt;
+          }
+          if (sub['daysRemaining'] is num) {
+            daysRemaining = (sub['daysRemaining'] as num).toInt();
+          } else {
+            final diff = subscriptionExpiresAt.difference(DateTime.now()).inDays;
+            daysRemaining = diff < 0 ? 0 : diff;
+          }
+          final devicesList = sub['allowedMachineIds'] ?? sub['deviceIds'];
+          if (devicesList is List) {
+            linkedDevices = devicesList.map((e) => e.toString()).toList();
+          }
+        }
+      }
+    } catch (_) {}
+  }
+
+  Future<void> toggleThemeMode() async {
+    themeMode = themeMode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_kThemeModeKey, themeMode == ThemeMode.light ? 'light' : 'dark');
+    notifyListeners();
+  }
+
+  void setTabIndex(int index) {
+    currentTabIndex = index;
+    notifyListeners();
+  }
+
+  void unlockApp() {
+    isLockedByBiometrics = false;
+    notifyListeners();
+  }
+
+  Future<void> switchActiveStaff(String staffId) async {
+    activeStaffId = staffId;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_kActiveStaffIdKey, staffId);
+    notifyListeners();
+  }
+
+  Future<void> addStaffProfile(ClinicStaffProfile profile) async {
+    staffProfiles = [...staffProfiles, profile];
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_kStaffProfilesKey, jsonEncode(staffProfiles.map((e) => e.toJson()).toList()));
+    notifyListeners();
+  }
+
+  Future<void> updateSettings(ClinicIdentitySettings newSettings) async {
+    settings = newSettings;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_kSettingsKey, jsonEncode(settings.toJson()));
+    notifyListeners();
+  }
+
+  Future<void> updateBranches(List<ClinicBranch> newBranches) async {
+    branches = newBranches;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_kBranchesKey, jsonEncode(branches.map((e) => e.toJson()).toList()));
+    notifyListeners();
+  }
+
+  Future<void> addCustomClinicDrug(DrugEntity drug) async {
+    customDrugs = [drug, ...customDrugs];
+    DrugSearchEngine.instance.registerCustomDrug(drug);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_kCustomDrugsKey, jsonEncode(customDrugs.map((e) => e.toJson()).toList()));
+    notifyListeners();
+  }
+
+  // ===== إدارة طابور الاستقبال وحجز الدور (Reception Queue + Daily Cashbox + Harmony) =====
+  List<ReceptionQueueEntry> get todayQueue {
+    final now = DateTime.now();
+    return queueEntries.where((q) =>
+        q.branchId == activeBranchId &&
+        q.createdAt.year == now.year &&
+        q.createdAt.month == now.month &&
+        q.createdAt.day == now.day).toList()
+      ..sort((a, b) => a.queueNumber.compareTo(b.queueNumber));
+  }
+
+  double get todayCashboxTotal => todayQueue.fold(0.0, (sum, q) => sum + q.feeEgp);
+
+  ReceptionQueueEntry? get currentActivePatientInQueue {
+    final inProg = todayQueue.where((q) => q.status == 'IN_PROGRESS');
+    if (inProg.isNotEmpty) return inProg.first;
+    final waiting = todayQueue.where((q) => q.status == 'WAITING');
+    if (waiting.isNotEmpty) return waiting.first;
+    return null;
+  }
+
+  Future<ReceptionQueueEntry> registerPatientInQueue({
+    required PatientVitals patient,
+    required String visitType,
+    required double feeEgp,
+  }) async {
+    final nextNum = todayQueue.isEmpty ? 1 : (todayQueue.map((e) => e.queueNumber).reduce((a, b) => a > b ? a : b) + 1);
+    final entry = ReceptionQueueEntry(
+      id: 'Q-${DateTime.now().millisecondsSinceEpoch}',
+      queueNumber: nextNum,
+      branchId: activeBranchId,
+      visitType: visitType,
+      status: 'WAITING',
+      feeEgp: feeEgp,
+      patient: patient,
+      createdAt: DateTime.now(),
+    );
+    queueEntries = [...queueEntries, entry];
+    await _persistQueueAndPushCloud(entry);
+    notifyListeners();
+    return entry;
+  }
+
+  Future<void> callPatientToDoctorRoom(ReceptionQueueEntry entry) async {
+    queueEntries = queueEntries.map((q) {
+      if (q.id == entry.id) return q.copyWith(status: 'IN_PROGRESS');
+      if (q.status == 'IN_PROGRESS') return q.copyWith(status: 'WAITING');
+      return q;
+    }).toList();
+    activeQueueEntryId = entry.id;
+    draftPatient = entry.patient;
+    draftItems = [];
+    draftGeneralNotes = '';
+    liveInteractionAlerts = [];
+    await _persistQueueAndPushCloud(entry.copyWith(status: 'IN_PROGRESS'));
+    // الانتقال السلس مباشرة لصفحة الروشتة للطبيب
+    currentTabIndex = settings.soloClinicMode ? 1 : 2;
+    notifyListeners();
+  }
+
+  Future<void> updateQueueStatus(String id, String newStatus) async {
+    ReceptionQueueEntry? updated;
+    queueEntries = queueEntries.map((q) {
+      if (q.id == id) {
+        updated = q.copyWith(status: newStatus);
+        return updated!;
+      }
+      return q;
+    }).toList();
+    if (updated != null) {
+      await _persistQueueAndPushCloud(updated!);
+    }
+    notifyListeners();
+  }
+
+  Future<void> _persistQueueAndPushCloud(ReceptionQueueEntry entry) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_kQueueKey, jsonEncode(queueEntries.map((e) => e.toJson()).toList()));
+    try {
+      await http.post(
+        Uri.parse('${AppConfig.cloudBaseUrl}/api/reception/queue'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          ...entry.toJson(),
+          'clinicDeviceId': deviceId,
+        }),
+      ).timeout(const Duration(seconds: 4));
+    } catch (_) {}
+  }
+
+  Future<void> syncQueueFromCloud() async {
+    if (deviceId == 'PRX-LOADING') return;
+    try {
+      final uri = Uri.parse('${AppConfig.cloudBaseUrl}/api/reception/queue').replace(
+        queryParameters: {'clinicDeviceId': deviceId, 'branchId': activeBranchId},
+      );
+      final res = await http.get(uri).timeout(const Duration(seconds: 4));
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body);
+        final list = (data['queue'] as List?) ?? [];
+        if (list.isNotEmpty) {
+          final remote = list.map((e) => ReceptionQueueEntry.fromJson(Map<String, dynamic>.from(e))).toList();
+          final byId = {for (final q in queueEntries) q.id: q};
+          for (final r in remote) {
+            byId[r.id] = r;
+          }
+          queueEntries = byId.values.toList();
+          notifyListeners();
+        }
+      }
+    } catch (_) {}
+  }
+
+  // ===== إدارة الروشتة وفحص التداخلات بالذكاء الاصطناعي =====
+  void updateDraftPatient(PatientVitals patient) {
+    draftPatient = patient;
+    _triggerInteractionAnalysis();
+    notifyListeners();
+  }
+
+  void addDraftItem(PrescribedItem item) {
+    draftItems = [...draftItems, item];
+    _triggerInteractionAnalysis();
+    notifyListeners();
+  }
+
+  void removeDraftItem(String id) {
+    draftItems = draftItems.where((e) => e.id != id).toList();
+    _triggerInteractionAnalysis();
+    notifyListeners();
+  }
+
+  void applyClinicalProtocol(ClinicalProtocol protocol) {
+    for (final it in protocol.items) {
+      draftItems = [
+        ...draftItems,
+        PrescribedItem(
+          id: 'ITEM-${DateTime.now().microsecondsSinceEpoch}-${it.tradeName.hashCode}',
+          tradeName: it.tradeName,
+          arabicName: it.arabicName,
+          genericName: it.genericName,
+          form: it.form,
+          dosage: it.dosage,
+          frequency: it.frequency,
+          duration: it.duration,
+          timing: it.timing,
+          quantity: it.quantity,
+          notes: it.notes,
+        ),
+      ];
+    }
+    if (draftPatient.diagnosis.isEmpty && protocol.diagnosisHint.isNotEmpty) {
+      draftPatient = draftPatient.copyWith(diagnosis: protocol.diagnosisHint);
+    }
+    _triggerInteractionAnalysis();
+    notifyListeners();
+  }
+
+  Future<void> saveDraftAsProtocol(String titleAr) async {
+    if (draftItems.isEmpty || titleAr.trim().isEmpty) return;
+    final proto = ClinicalProtocol(
+      id: 'PROTO-${DateTime.now().millisecondsSinceEpoch}',
+      titleAr: titleAr.trim(),
+      specialty: settings.specialtyAr,
+      diagnosisHint: draftPatient.diagnosis,
+      items: List<PrescribedItem>.from(draftItems),
+    );
+    clinicalProtocols = [proto, ...clinicalProtocols];
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_kProtocolsKey, jsonEncode(clinicalProtocols.map((e) => e.toJson()).toList()));
+    notifyListeners();
+  }
+
+  Future<void> _triggerInteractionAnalysis() async {
+    // 1. فحص فوري أوفلاين
+    liveInteractionAlerts = ClinicalInteractionChecker.analyzeLocal(
+      items: draftItems,
+      patient: draftPatient,
+    );
+    notifyListeners();
+
+    // 2. فحص عميق بالذكاء الاصطناعي عبر API إذا كان هناك دوائين أو أكثر
+    if (draftItems.length >= 2) {
+      isCheckingAiInteractions = true;
+      notifyListeners();
+      final aiMerged = await ClinicalInteractionChecker.analyzeWithAiApi(
+        items: draftItems,
+        patient: draftPatient,
+      );
+      liveInteractionAlerts = aiMerged;
+      isCheckingAiInteractions = false;
+      notifyListeners();
+    }
+  }
+
+  void clearDraftPrescription() {
+    draftPatient = const PatientVitals();
+    draftItems = [];
+    draftGeneralNotes = '';
+    liveInteractionAlerts = [];
+    activeQueueEntryId = null;
+    notifyListeners();
+  }
+
+  Future<SavedPrescription> saveCurrentPrescription() async {
+    final rx = SavedPrescription(
+      id: 'RX-${DateTime.now().millisecondsSinceEpoch}',
+      createdAt: DateTime.now(),
+      patient: draftPatient,
+      items: List<PrescribedItem>.from(draftItems),
+      generalNotes: draftGeneralNotes,
+      branchId: activeBranchId,
+      doctorId: activeStaffId,
+    );
+    prescriptions = [rx, ...prescriptions];
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _kPrescriptionsKey,
+      jsonEncode(prescriptions.map((e) => e.toJson()).toList()),
+    );
+
+    // تحويل حالة المريض في طابور الاستقبال إلى "تم الكشف" تلقائياً
+    if (activeQueueEntryId != null) {
+      await updateQueueStatus(activeQueueEntryId!, 'DONE');
+      activeQueueEntryId = null;
+    }
+
+    notifyListeners();
+    return rx;
+  }
+
+  Future<void> deletePrescription(String id) async {
+    prescriptions = prescriptions.where((e) => e.id != id).toList();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _kPrescriptionsKey,
+      jsonEncode(prescriptions.map((e) => e.toJson()).toList()),
+    );
+    notifyListeners();
+  }
+
+  Future<void> toggleArchivePrescription(String id) async {
+    prescriptions = prescriptions.map((rx) {
+      if (rx.id != id) return rx;
+      return SavedPrescription(
+        id: rx.id,
+        createdAt: rx.createdAt,
+        patient: rx.patient,
+        items: rx.items,
+        generalNotes: rx.generalNotes,
+        branchId: rx.branchId,
+        doctorId: rx.doctorId,
+        isArchived: !rx.isArchived,
+        archivedYear: !rx.isArchived ? rx.createdAt.year : null,
+        syncedToCloud: rx.syncedToCloud,
+      );
+    }).toList();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _kPrescriptionsKey,
+      jsonEncode(prescriptions.map((e) => e.toJson()).toList()),
+    );
+    notifyListeners();
+  }
+
+  /// المرضى الذين يحين موعد استشارتهم اليوم (Smart Follow-Up Reminders)
+  List<SavedPrescription> get followUpsDueToday {
+    final todayStr = DateTime.now().toIso8601String().substring(0, 10);
+    return prescriptions.where((rx) => rx.patient.consultationDate.trim() == todayStr).toList();
+  }
+
+  /// سجل المرضى الموحد مع تاريخ القياسات الحيوية للمقارنة التطورية
+  List<Map<String, dynamic>> get deduplicatedPatients {
+    final map = <String, Map<String, dynamic>>{};
+    for (final rx in prescriptions) {
+      final cleanName = rx.patient.name.trim();
+      if (cleanName.isEmpty) continue;
+      final key = cleanName.toLowerCase();
+      if (!map.containsKey(key)) {
+        map[key] = {
+          'patient': rx.patient,
+          'visitCount': 1,
+          'lastVisit': rx.createdAt,
+          'prescriptions': <SavedPrescription>[rx],
+        };
+      } else {
+        final entry = map[key]!;
+        entry['visitCount'] = (entry['visitCount'] as int) + 1;
+        (entry['prescriptions'] as List<SavedPrescription>).add(rx);
+      }
+    }
+    return map.values.toList();
+  }
+}

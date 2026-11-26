@@ -178,3 +178,116 @@ input[type="number"] {
   appearance: textfield !important;
 }
 
+
+
+/* ============================================================================
+   PENRX+ v2.0 — PROFESSIONAL CLINICAL LIGHT MODE (الوضع النهاري الطبي الاحترافي)
+   Applies high-contrast, glare-free clinical daylight surfaces while keeping
+   #prescription-print-sheet untouched for 100% print fidelity.
+   ============================================================================ */
+html.light {
+  --background: #f1f5f9;
+  --foreground: #0f172a;
+  color-scheme: light;
+}
+
+html.light body {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+
+/* Surfaces & Backgrounds (excluding print sheet) */
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).bg-slate-950,
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).bg-slate-950\/95,
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).bg-slate-950\/90,
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).bg-slate-950\/80 {
+  background-color: rgba(255, 255, 255, 0.96) !important;
+}
+
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).bg-slate-900,
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).bg-slate-900\/95,
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).bg-slate-900\/90,
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).bg-slate-900\/80,
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).bg-slate-900\/70,
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).bg-slate-900\/60,
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).bg-slate-900\/50,
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).bg-slate-900\/40 {
+  background-color: #f8fafc !important;
+}
+
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).bg-slate-800,
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).bg-slate-800\/80,
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).bg-slate-800\/60,
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).bg-slate-800\/50 {
+  background-color: #e2e8f0 !important;
+}
+
+/* Typography & Contrast */
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).text-white,
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).text-slate-50,
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).text-slate-100,
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).text-slate-200 {
+  color: #0f172a !important;
+}
+
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).text-slate-300,
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).text-slate-400 {
+  color: #475569 !important;
+}
+
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).text-slate-500 {
+  color: #64748b !important;
+}
+
+/* Keep White Text on Solid Primary Accent Buttons */
+html.light button.bg-emerald-600,
+html.light button.bg-emerald-500,
+html.light button.bg-rose-600,
+html.light button.bg-cyan-600,
+html.light a.bg-emerald-600,
+html.light .from-emerald-500 {
+  color: #ffffff !important;
+}
+
+/* Readable Accent Text in Daylight */
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).text-emerald-300,
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).text-emerald-400 {
+  color: #047857 !important;
+}
+
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).text-cyan-300,
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).text-cyan-400 {
+  color: #0369a1 !important;
+}
+
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).text-amber-300,
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).text-amber-400 {
+  color: #b45309 !important;
+}
+
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).text-rose-300,
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).text-rose-400 {
+  color: #be123c !important;
+}
+
+/* Crisp Daylight Borders & Dividers */
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).border-slate-800,
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).border-slate-800\/90,
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).border-slate-800\/80,
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).border-slate-800\/70,
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).border-slate-700,
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).border-slate-700\/80 {
+  border-color: #cbd5e1 !important;
+}
+
+/* Light Scrollbars */
+html.light ::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+html.light ::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border: 1px solid #f8fafc;
+}
+html.light ::-webkit-scrollbar-thumb:hover {
+  background: #059669;
+}

@@ -30,59 +30,39 @@ function getAuthenticatedRemoteUrl() {
   return "origin";
 }
 
-// 1. Read command-line arguments
+// Parse command-line arguments
 const args = process.argv.slice(2);
 const shouldPush = !args.includes("--no-push");
 const filteredArgs = args.filter((a) => a !== "--no-push");
 
-const targetVersion = filteredArgs[0] || "minor";
+const targetVersion = filteredArgs[0] || "patch";
 const releaseNotes = filteredArgs[1] || "PenRX+ Official Automated Release";
 
-// Visual Overall Progress Bar Helper
-const TOTAL_STEPS = 6;
+const TOTAL_STEPS = 5;
 const startTime = Date.now();
-
-function updateTitle(text) {
-  try {
-    process.stdout.write(`\x1b]2;${text}\x07`);
-    process.title = text;
-  } catch {}
-}
 
 function renderBar(percent, length = 28) {
   const safePercent = Math.min(100, Math.max(0, percent));
   const filled = Math.round((safePercent / 100) * length);
-  const empty = length - filled;
-  return "█".repeat(filled) + "░".repeat(empty);
+  return "█".repeat(filled) + "░".repeat(length - filled);
 }
 
 function printStep(stepNum, title, description) {
   const currentPercent = Math.round(((stepNum - 1) / TOTAL_STEPS) * 100);
-  const bar = renderBar(currentPercent, 28);
   const elapsed = Math.round((Date.now() - startTime) / 1000);
-
-  updateTitle(`[${currentPercent}%] (Step ${stepNum}/${TOTAL_STEPS}) PenRX+ ${title}`);
-
   console.log("\n" + "=".repeat(70));
-  console.log(`  [OVERALL PIPELINE PROGRESS: ${String(currentPercent).padStart(3, " ")}%] [${bar}]`);
+  console.log(`  [PROGRESS: ${String(currentPercent).padStart(3, " ")}%] [${renderBar(currentPercent)}]`);
   console.log(`  [*] STEP ${stepNum}/${TOTAL_STEPS}: ${title}`);
-  if (description) {
-    console.log(`      Details: ${description}`);
-  }
+  if (description) console.log(`      Details: ${description}`);
   console.log(`      Elapsed: ${elapsed}s`);
   console.log("=".repeat(70) + "\n");
 }
 
 function completeStep(stepNum, title) {
   const completedPercent = Math.round((stepNum / TOTAL_STEPS) * 100);
-  const bar = renderBar(completedPercent, 28);
   const elapsed = Math.round((Date.now() - startTime) / 1000);
-
-  updateTitle(`[${completedPercent}%] (Step ${stepNum}/${TOTAL_STEPS} Done) PenRX+ ${title}`);
-
   console.log("\n" + "-".repeat(70));
-  console.log(`  ✓ STEP ${stepNum}/${TOTAL_STEPS} COMPLETED! (${elapsed}s elapsed)`);
-  console.log(`    Current Progress: [${bar}] ${completedPercent}%`);
+  console.log(`  ✓ STEP ${stepNum}/${TOTAL_STEPS} COMPLETED: ${title} (${elapsed}s elapsed)`);
   console.log("-".repeat(70) + "\n");
 }
 
@@ -92,353 +72,193 @@ function run(command, cwd = rootDir) {
     execSync(command, { cwd, stdio: "inherit", env: process.env });
     return true;
   } catch (err) {
-    console.error(`[!] Warning or error executing: ${command}`);
+    console.error(`[!] Command failed: ${command}`);
     return false;
   }
 }
 
+function findInnoSetup() {
+  const candidates = [
+    "C:\\Program Files (x86)\\Inno Setup 6\\ISCC.exe",
+    "C:\\Program Files\\Inno Setup 6\\ISCC.exe",
+  ];
+  for (const c of candidates) {
+    if (fs.existsSync(c)) return `"${c}"`;
+  }
+  try {
+    execSync("where iscc", { stdio: "ignore" });
+    return "iscc";
+  } catch {}
+  return null;
+}
+
+function copyDirRecursive(src, dest) {
+  if (!fs.existsSync(dest)) fs.mkdirSync(dest, { recursive: true });
+  for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
+    const srcPath = path.join(src, entry.name);
+    const destPath = path.join(dest, entry.name);
+    if (entry.isDirectory()) {
+      copyDirRecursive(srcPath, destPath);
+    } else {
+      fs.copyFileSync(srcPath, destPath);
+    }
+  }
+}
+
 console.log("\n====================================================================");
-console.log("  [PenRX+] Automated Build & Release Pipeline");
+console.log("  [PenRX+] Unified Flutter Build & GitHub Release Pipeline");
 console.log("====================================================================");
 console.log(`[*] Project Path: ${rootDir}`);
-console.log(`[*] Start Time:   ${new Date().toLocaleTimeString("en-US")}`);
 console.log(`[*] Push to Git:  ${shouldPush ? "ENABLED" : "DISABLED (Local build only)"}\n`);
 
-// Ensure releasesDir exists and clean any old version files/subfolders
-if (!fs.existsSync(releasesDir)) {
-  fs.mkdirSync(releasesDir, { recursive: true });
-} else {
-  const items = fs.readdirSync(releasesDir, { withFileTypes: true });
-  for (const item of items) {
-    const fullPath = path.join(releasesDir, item.name);
-    try {
-      if (item.isDirectory()) {
-        fs.rmSync(fullPath, { recursive: true, force: true });
-      } else if (
-        item.name.startsWith("PenRX+-Setup") ||
-        item.name.endsWith(".blockmap") ||
-        item.name === "latest.yml" ||
-        item.name === "PenRX+.exe" ||
-        item.name.endsWith(".txt")
-      ) {
-        fs.unlinkSync(fullPath);
-      }
-    } catch (e) {
-      console.warn(`[!] Note: could not delete old release artifact ${item.name}:`, e.message);
-    }
-  }
-}
-if (!fs.existsSync(publicDownloadsDir)) {
-  fs.mkdirSync(publicDownloadsDir, { recursive: true });
+if (!fs.existsSync(releasesDir)) fs.mkdirSync(releasesDir, { recursive: true });
+if (!fs.existsSync(publicDownloadsDir)) fs.mkdirSync(publicDownloadsDir, { recursive: true });
+
+// Ensure Flutter SDK in PATH
+if (fs.existsSync("D:\\flutter\\bin\\flutter.bat") && !process.env.PATH.includes("D:\\flutter\\bin")) {
+  process.env.PATH = `D:\\flutter\\bin;${process.env.PATH}`;
 }
 
-// ── Auto-Detect Java & Android SDK on Windows ──
-const localAppData = process.env.LOCALAPPDATA || "";
-const javaCandidates = [
-  "C:\\Program Files\\Android\\Android Studio\\jbr",
-  "C:\\Program Files\\Android\\Android Studio\\jre",
-  path.join(localAppData, "Programs", "Android Studio", "jbr"),
-  "C:\\Program Files\\Java\\jdk-17",
-  "C:\\Program Files\\Java\\jdk-21",
-  "C:\\Program Files\\Eclipse Adoptium\\jdk-17",
-  "C:\\Program Files\\Eclipse Adoptium\\jdk-21",
-  "C:\\Program Files\\Microsoft\\jdk-17",
-  "C:\\Program Files\\Microsoft\\jdk-21",
-];
-
-if (!process.env.JAVA_HOME) {
-  for (const jPath of javaCandidates) {
-    if (fs.existsSync(jPath)) {
-      process.env.JAVA_HOME = jPath;
-      process.env.PATH = `${path.join(jPath, "bin")};${process.env.PATH}`;
-      console.log(`[Java] Detected Java environment: ${jPath}`);
-      break;
-    }
-  }
-}
-
-const androidSdkCandidate = path.join(localAppData, "Android", "Sdk");
-if (!process.env.ANDROID_HOME && fs.existsSync(androidSdkCandidate)) {
-  process.env.ANDROID_HOME = androidSdkCandidate;
-}
-
-// ── Pre-Release Git Sync: Ensure clean main branch & no divergence ──
+// Pre-Release Git Sync
 if (shouldPush) {
   try {
     const remoteUrl = getAuthenticatedRemoteUrl();
     const currentBranch = execSync("git rev-parse --abbrev-ref HEAD", { cwd: rootDir }).toString().trim();
     if (currentBranch !== "main") {
-      console.log(`[Git] Switching from branch '${currentBranch}' to 'main' for official release...`);
+      console.log(`[Git] Switching from '${currentBranch}' to 'main'...`);
       execSync("git checkout main", { cwd: rootDir, stdio: "inherit" });
     }
-    console.log("[Git] Pulling latest upstream commits from origin/main to prevent conflicts...");
+    console.log("[Git] Pulling latest changes from origin/main...");
     execSync(`git pull ${remoteUrl} main`, { cwd: rootDir, stdio: "inherit" });
   } catch (err) {
-    console.warn("[Git] Notice during pre-release sync:", err.message);
+    console.warn("[Git] Pre-release pull notice:", err.message);
   }
 }
 
 // ====================================================================
-// STEP 1: Version Bumping
+// STEP 1: Version Bump
 // ====================================================================
-printStep(
-  1,
-  "Version Synchronization & Bump",
-  "Updating package.json, version.json, build.gradle, and landing pages"
-);
-run(`node scripts/bump-version.js ${targetVersion} "${releaseNotes}"`);
-
-// Read newly set version
-const versionConfig = JSON.parse(
-  fs.readFileSync(path.join(rootDir, "src", "config", "version.json"), "utf8")
-);
+printStep(1, "Version Bump & Synchronization", "Updating pubspec.yaml, version.json, app_config.dart, Inno Setup, and CI workflow");
+if (!run(`node scripts/bump-version.js ${targetVersion} "${releaseNotes}"`)) {
+  process.exit(1);
+}
+const versionConfig = JSON.parse(fs.readFileSync(path.join(rootDir, "version.json"), "utf8"));
 const activeVersion = versionConfig.version;
-console.log(`✓ Active version configured: v${activeVersion}`);
-completeStep(1, "Version Configured to v" + activeVersion);
+completeStep(1, `Configured v${activeVersion}`);
 
 // ====================================================================
-// STEP 2: Build Next.js & Supabase
+// STEP 2: Flutter Analyze & Tests
 // ====================================================================
-printStep(
-  2,
-  "Build Core Application Engine (Next.js & Supabase)",
-  "Compiling production pages, server routes, and static assets"
-);
-const buildSuccess = run("npm run build");
-if (!buildSuccess) {
-  console.warn("[!] Warning encountered during Next.js build, proceeding...");
+printStep(2, "Flutter Dependencies, Analyze & Tests", "Verifying Dart dependencies and running unit tests");
+run("flutter pub get");
+run("flutter analyze --no-fatal-infos --no-fatal-warnings");
+if (!run("flutter test")) {
+  console.error("[ERROR] Flutter tests failed. Aborting release.");
+  process.exit(1);
+}
+completeStep(2, "Code Analysis & Tests Passed");
+
+// ====================================================================
+// STEP 3: Build Flutter Android Release APK
+// ====================================================================
+printStep(3, "Build Flutter Android Release APK", "Compiling signed release APK for Android");
+let apkBuilt = false;
+if (run("flutter build apk --release")) {
+  const sourceApk = path.join(rootDir, "build", "app", "outputs", "flutter-apk", "app-release.apk");
+  if (fs.existsSync(sourceApk)) {
+    fs.copyFileSync(sourceApk, path.join(releasesDir, "PenRX+.apk"));
+    fs.copyFileSync(sourceApk, path.join(releasesDir, `PenRX-Plus-v${activeVersion}.apk`));
+    fs.copyFileSync(sourceApk, path.join(publicDownloadsDir, "PenRX+.apk"));
+    console.log(`✓ Saved Android APK -> releases/PenRX+.apk & releases/PenRX-Plus-v${activeVersion}.apk`);
+    apkBuilt = true;
+  }
+}
+if (!apkBuilt) {
+  console.warn("[!] Local Android APK build failed or was skipped.");
+}
+completeStep(3, apkBuilt ? "Android APK Built" : "Android APK Skipped");
+
+// ====================================================================
+// STEP 4: Build Flutter Windows Release EXE (+ Inno Setup)
+// ====================================================================
+printStep(4, "Build Flutter Windows Application (.exe)", "Compiling native Windows x64 executable and installer");
+let exeBuilt = false;
+let setupBuilt = false;
+
+run("flutter config --enable-windows-desktop");
+if (run("flutter build windows --release")) {
+  const winReleaseDir = path.join(rootDir, "build", "windows", "x64", "runner", "Release");
+  const winExe = path.join(winReleaseDir, "penrx_plus.exe");
+  if (fs.existsSync(winExe)) {
+    // Bundle Visual C++ Runtime DLLs
+    for (const dll of ["vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll", "concrt140.dll"]) {
+      const sysDll = path.join("C:\\Windows\\System32", dll);
+      if (fs.existsSync(sysDll)) {
+        try {
+          fs.copyFileSync(sysDll, path.join(winReleaseDir, dll));
+        } catch {}
+      }
+    }
+
+    const portableOut = path.join(releasesDir, "PenRX-Windows-Portable");
+    if (fs.existsSync(portableOut)) fs.rmSync(portableOut, { recursive: true, force: true });
+    copyDirRecursive(winReleaseDir, portableOut);
+    console.log(`✓ Saved Portable Windows App -> releases/PenRX-Windows-Portable/penrx_plus.exe`);
+    exeBuilt = true;
+
+    // Compile Inno Setup Installer if ISCC is available
+    const iscc = findInnoSetup();
+    if (iscc) {
+      if (run(`${iscc} installer\\penrx_windows_setup.iss`)) {
+        const distWinDir = path.join(rootDir, "dist-windows");
+        const setupName = `PenRX-Plus-Setup-v${activeVersion}.exe`;
+        const setupSrc = path.join(distWinDir, setupName);
+        if (fs.existsSync(setupSrc)) {
+          fs.copyFileSync(setupSrc, path.join(releasesDir, setupName));
+          fs.copyFileSync(setupSrc, path.join(releasesDir, "PenRX+-Setup.exe"));
+          console.log(`✓ Saved Windows Setup Installer -> releases/${setupName}`);
+          setupBuilt = true;
+        }
+      }
+    } else {
+      console.log("[i] Inno Setup (ISCC) not installed locally; GitHub Actions will package Setup .exe on tag push.");
+    }
+  }
 } else {
-  console.log("✓ Core application engine compiled successfully.");
+  console.warn("[!] Local Windows build requires Windows Developer Mode enabled (Settings -> For developers).");
+  console.warn("[i] GitHub Actions CI will automatically build the Windows Setup .exe upon tag push.");
 }
-completeStep(2, "Core Application Engine Compiled");
+completeStep(4, exeBuilt ? "Windows EXE Built" : "Windows EXE Delegated to CI");
 
 // ====================================================================
-// STEP 3: Capacitor Android Sync
+// STEP 5: Git Commit, Tag & Push to GitHub
 // ====================================================================
-printStep(
-  3,
-  "Sync Mobile Platform Assets (Capacitor Android)",
-  "Preparing web output assets and syncing native Android workspace"
-);
-const outDir = path.join(rootDir, "out");
-if (!fs.existsSync(outDir)) {
-  fs.mkdirSync(outDir, { recursive: true });
-}
-const outIndex = path.join(outDir, "index.html");
-const mobileSource = path.join(rootDir, "public", "mobile.html");
-const fallbackSource = path.join(rootDir, "public", "portal.html");
-if (fs.existsSync(mobileSource)) {
-  fs.copyFileSync(mobileSource, outIndex);
-} else if (fs.existsSync(fallbackSource)) {
-  fs.copyFileSync(fallbackSource, outIndex);
-}
-const assetsToCopy = ["logo-penrx.jpg", "favicon.ico", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "error.html"];
-for (const a of assetsToCopy) {
-  const srcPub = path.join(rootDir, "public", a);
-  const dst = path.join(outDir, a);
-  if (fs.existsSync(srcPub)) fs.copyFileSync(srcPub, dst);
-}
-const iconScript = path.join(rootDir, "scripts", "generate-android-icons.ps1");
-if (fs.existsSync(iconScript) && process.platform === "win32") {
-  try {
-    run("powershell -ExecutionPolicy Bypass -File scripts/generate-android-icons.ps1");
-  } catch (e) {
-    console.warn("Notice: Android launcher icon update skipped:", e.message);
-  }
-}
-run("npx cap sync android");
-console.log("✓ Native Android files synchronized with android/ folder.");
-completeStep(3, "Mobile Platform Assets Synced");
-
-// ====================================================================
-// STEP 4: Build Android Release APK
-// ====================================================================
-printStep(
-  4,
-  "Build & Verify Android Release APK Installer",
-  "Compiling release signed APK via Gradle with permanent release keystore"
-);
-const androidDir = path.join(rootDir, "android");
-let apkFound = false;
-
-if (fs.existsSync(androidDir)) {
-  const gradlewBat = path.join(androidDir, "gradlew.bat");
-  if (fs.existsSync(gradlewBat) && process.env.JAVA_HOME) {
-    console.log("⚡ Java environment available. Building official release APK via Gradle...");
-    run("gradlew.bat assembleRelease", androidDir);
-    const releaseApk = path.join(
-      androidDir,
-      "app",
-      "build",
-      "outputs",
-      "apk",
-      "release",
-      "app-release.apk"
-    );
-    const debugApk = path.join(
-      androidDir,
-      "app",
-      "build",
-      "outputs",
-      "apk",
-      "debug",
-      "app-debug.apk"
-    );
-    const apkSource = fs.existsSync(releaseApk) ? releaseApk : (fs.existsSync(debugApk) ? debugApk : null);
-    if (apkSource) {
-      fs.copyFileSync(apkSource, path.join(releasesDir, "PenRX+.apk"));
-      fs.copyFileSync(apkSource, path.join(publicDownloadsDir, "PenRX+.apk"));
-      console.log(`✓ Updated official release APK:`);
-      console.log(`   - releases/PenRX+.apk`);
-      console.log(`   - public/downloads/PenRX+.apk`);
-      apkFound = true;
-    }
-  }
-}
-
-if (!apkFound) {
-  const apkInfoFile = path.join(releasesDir, "PenRX+-APK-Build-Info.txt");
-  fs.writeFileSync(
-    apkInfoFile,
-    `PenRX+ Android Release Info v${activeVersion}\n` +
-      `Android assets synchronized in android/ folder.\n` +
-      `Cloud pipeline will build the signed release APK when tag is pushed.\n`,
-    "utf8"
-  );
-  console.log(`ℹ Android workspace synchronized in android/ folder.`);
-  console.log(`⚡ Official release APK will be compiled on cloud pipeline upon tag push.`);
-}
-completeStep(4, "Android Release APK Verified & Ready");
-
-// ====================================================================
-// STEP 5: Build Windows Desktop App
-// ====================================================================
-printStep(
-  5,
-  "Package Windows Desktop Installer (electron-builder NSIS)",
-  "Creating single-click / next-next PenRX+-Setup.exe installer"
-);
-const nextCache = path.join(rootDir, ".next", "cache");
-if (fs.existsSync(nextCache)) {
-  try {
-    fs.rmSync(nextCache, { recursive: true, force: true });
-  } catch {}
-}
-
-const distElectron = path.join(rootDir, "dist-electron");
-if (fs.existsSync(distElectron)) {
-  try {
-    fs.rmSync(distElectron, { recursive: true, force: true });
-  } catch {}
-}
-
-console.log("⚡ Compressing and packaging Windows Setup installer (optimized fast build)...");
-run("npx electron-builder --win --x64 --publish never");
-
-if (fs.existsSync(distElectron)) {
-  // Clear any existing setup executables, manifests, or blockmaps before copying new ones
-  for (const item of fs.readdirSync(releasesDir)) {
-    if (
-      (item.startsWith("PenRX+-Setup") && (item.endsWith(".exe") || item.endsWith(".blockmap"))) ||
-      item === "latest.yml" ||
-      item === "PenRX+.exe"
-    ) {
-      try {
-        fs.unlinkSync(path.join(releasesDir, item));
-      } catch {}
-    }
-  }
-
-  const winUnpacked = path.join(distElectron, "win-unpacked");
-  if (fs.existsSync(winUnpacked)) {
-    const mainExe = path.join(winUnpacked, "PenRX+.exe");
-    if (fs.existsSync(mainExe)) {
-      fs.copyFileSync(mainExe, path.join(releasesDir, "PenRX+.exe"));
-      console.log(`✓ Updated portable desktop app: releases/PenRX+.exe`);
-    }
-  }
-
-  const files = fs.readdirSync(distElectron);
-  const exeInstaller = files.find((f) => f.endsWith(".exe") && !f.includes("win-unpacked"));
-  if (exeInstaller) {
-    const installerSource = path.join(distElectron, exeInstaller);
-    // 1. Versioned installer name requested by owner (e.g. PenRX+-Setup-1.68.0.exe)
-    fs.copyFileSync(installerSource, path.join(releasesDir, exeInstaller));
-    // 2. Canonical unversioned installer for static direct links
-    fs.copyFileSync(installerSource, path.join(releasesDir, "PenRX+-Setup.exe"));
-    console.log(`✓ Updated official Windows Setup installers:`);
-    console.log(`   - releases/${exeInstaller}`);
-    console.log(`   - releases/PenRX+-Setup.exe`);
-  }
-
-  for (const f of files) {
-    if (f.endsWith(".blockmap")) {
-      fs.copyFileSync(path.join(distElectron, f), path.join(releasesDir, f));
-      fs.copyFileSync(path.join(distElectron, f), path.join(releasesDir, "PenRX+-Setup.exe.blockmap"));
-      console.log(`✓ Updated differential blockmap: releases/${f}`);
-    } else if (f === "latest.yml") {
-      let ymlContent = fs.readFileSync(path.join(distElectron, f), "utf8");
-      // Ensure latest.yml points accurately to PenRX+-Setup.exe so electron-updater
-      // reliably fetches the exact blockmap and installer for differential delta updates
-      ymlContent = ymlContent.replace(/(url|path):\s*[^\r\n]+\.exe/gi, "$1: PenRX+-Setup.exe");
-      fs.writeFileSync(path.join(releasesDir, "latest.yml"), ymlContent, "utf8");
-      console.log(`✓ Updated differential manifest (normalized to PenRX+-Setup.exe): releases/latest.yml`);
-    }
-  }
-}
-completeStep(5, "Windows Desktop Installer Packaged");
-
-// ====================================================================
-// STEP 6: Git Commit & Release Handling
-// ====================================================================
-printStep(
-  6,
-  "Git Commit & Release Finalization",
-  shouldPush
-    ? "Staging, committing, and pushing to GitHub (main branch & unified release assets)"
-    : "Staging and committing locally (GitHub Push skipped by user request)"
-);
-
+printStep(5, "Git Commit, Tag & Push to GitHub", `Pushing main branch and tag v${activeVersion}`);
 run("git add -A");
-
-try {
-  run(`git commit -m "Release v${activeVersion}: ${releaseNotes}"`);
-} catch (e) {
-  console.log("ℹ No new changes to commit.");
-}
-
-try {
-  run(`git tag -f -a v${activeVersion} -m "Release v${activeVersion}"`);
-} catch (e) {
-  console.log(`ℹ Tag v${activeVersion} already exists or was created.`);
-}
+run(`git commit -m "Release v${activeVersion}: ${releaseNotes}"`);
+run(`git tag -f -a v${activeVersion} -m "Release v${activeVersion}"`);
 
 if (shouldPush) {
   const remoteUrl = getAuthenticatedRemoteUrl();
-  console.log(`\n🚀 Pushing main branch and release tag v${activeVersion} to GitHub in a single unified operation...`);
-  const pushSuccess = run(`git push ${remoteUrl} main v${activeVersion}`);
-  if (!pushSuccess) {
-    console.warn("[!] Notice: standard push encountered an issue, retrying with force tag sync...");
+  const pushed = run(`git push ${remoteUrl} main v${activeVersion}`);
+  if (!pushed) {
+    console.warn("[!] Retrying push with force tag update...");
     run(`git push -f ${remoteUrl} main v${activeVersion}`);
   }
 
-  // Upload the exact locally-built PenRX+-Setup.exe, PenRX+-Setup.exe.blockmap, latest.yml, and PenRX+.apk
-  // via GitHub CLI (gh) if available so local and GitHub release blockmaps are 100% identical!
+  // Upload local binaries if GitHub CLI (gh) is authenticated
   try {
     execSync("gh auth status", { cwd: rootDir, stdio: "ignore" });
-    console.log(`📦 Uploading unified local release binaries to GitHub Release v${activeVersion}...`);
     const uploadFiles = [
-      path.join(releasesDir, "PenRX+-Setup.exe"),
-      path.join(releasesDir, "PenRX+-Setup.exe.blockmap"),
-      path.join(releasesDir, "latest.yml"),
-      path.join(releasesDir, "PenRX+.apk"),
+      path.join(releasesDir, `PenRX-Plus-v${activeVersion}.apk`),
+      path.join(releasesDir, `PenRX-Plus-Setup-v${activeVersion}.exe`),
     ].filter((f) => fs.existsSync(f));
 
     if (uploadFiles.length > 0) {
       const quoted = uploadFiles.map((f) => `"${f}"`).join(" ");
       try {
         execSync(
-          `gh release create v${activeVersion} ${quoted} --title "PenRX+ Official Release v${activeVersion}" --notes "${releaseNotes}"`,
+          `gh release create v${activeVersion} ${quoted} --title "PenRX+ v${activeVersion}" --notes "${releaseNotes}"`,
           { cwd: rootDir, stdio: "inherit" }
         );
       } catch {
@@ -447,29 +267,20 @@ if (shouldPush) {
           stdio: "inherit",
         });
       }
-      console.log("✓ Unified release assets uploaded directly to GitHub Release!");
     }
   } catch {
-    console.log("ℹ GitHub Actions workflow will compile & publish the cloud release automatically.");
+    console.log("[i] GitHub Actions workflow (.github/workflows/build-and-release.yml) will build & publish the full release.");
   }
-} else {
-  console.log("\n🔒 GitHub push skipped as requested. All release files are ready locally.");
 }
-completeStep(6, "Git & Release Workflow Finalized");
+completeStep(5, `Release v${activeVersion} Finalized`);
 
-const duration = Math.round((Date.now() - startTime) / 1000);
-const minutes = Math.floor(duration / 60);
-const seconds = duration % 60;
-
-updateTitle(`[100%] [DONE] PenRX+ Release v${activeVersion} Completed!`);
-
-console.log("\n" + "=".repeat(70));
-console.log(`  [OVERALL PIPELINE PROGRESS: 100%] [${renderBar(100, 28)}]`);
-console.log(`  🎉 ALL 6 RELEASE PIPELINE STEPS COMPLETED IN ${minutes}m ${seconds}s!`);
-console.log("=".repeat(70));
-console.log(`[*] Releases Folder:   ${releasesDir}`);
-console.log(`[*] Local Setup File:  ${path.join(releasesDir, "PenRX+-Setup.exe")}`);
-console.log(`[*] Official APK File: ${path.join(releasesDir, "PenRX+.apk")}`);
-console.log(`[*] GitHub Repo:       https://github.com/emontal110/PenRx-`);
-console.log(`[*] GitHub Push:       ${shouldPush ? "DONE" : "SKIPPED (Local only)"}`);
-console.log("=".repeat(70) + "\n");
+console.log("\n====================================================================");
+console.log(`  🎉 RELEASE v${activeVersion} COMPLETED!`);
+console.log("====================================================================");
+console.log(`[*] Android APK:   ${apkBuilt ? path.join(releasesDir, "PenRX+.apk") : "Built via CI"}`);
+console.log(`[*] Windows EXE:   ${exeBuilt ? path.join(releasesDir, "PenRX-Windows-Portable", "penrx_plus.exe") : "Built via CI"}`);
+if (setupBuilt) {
+  console.log(`[*] Windows Setup: ${path.join(releasesDir, `PenRX-Plus-Setup-v${activeVersion}.exe`)}`);
+}
+console.log(`[*] GitHub Repo:   https://github.com/emontal110/PenRx-`);
+console.log("====================================================================\n");

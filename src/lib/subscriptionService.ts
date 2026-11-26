@@ -318,7 +318,7 @@ export async function submitSubscription(data: {
     planId: plan.id,
     planName: plan.nameAr,
     price: plan.priceEGP,
-    paymentMethod: data.paymentMethod === "instapay" ? "instapay" : "vodafone",
+    paymentMethod: String(data.paymentMethod || "").toLowerCase().includes("insta") ? "instapay" : "vodafone",
     senderPhone,
     transactionRef: String(data.transactionRef || "").trim().slice(0, 64),
     status: "PENDING",

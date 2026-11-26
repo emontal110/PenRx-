@@ -468,3 +468,54 @@ FROM information_schema.table_privileges
 WHERE grantee IN ('anon', 'authenticated')
   AND table_schema = 'public'
   AND table_name IN ('Subscription', 'CloudPrescription', 'CloudBackup', 'Patient', 'Prescription', 'AdminAuditLog');
+
+
+-- ============================================================================
+-- PenRX+ v2.1: Multi-Specialty Clinic Suite, Real-Time Reception Queue,
+-- Separate User Profiles, Daily Cashbox & One-Tap Clinical Protocols
+-- Compact JSONB & indexed design for minimal storage footprint.
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS "ClinicStaffProfile" (
+  "id" TEXT PRIMARY KEY,
+  "clinicDeviceId" TEXT NOT NULL,
+  "branchId" TEXT NOT NULL DEFAULT 'main',
+  "fullName" TEXT NOT NULL,
+  "role" TEXT NOT NULL DEFAULT 'DOCTOR', -- 'DOCTOR' | 'RECEPTIONIST' | 'ASSISTANT'
+  "specialty" TEXT DEFAULT 'الباطنة العامة',
+  "pinCode" TEXT DEFAULT '0000',
+  "isActive" BOOLEAN DEFAULT TRUE,
+  "updatedAt" TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_staff_clinic_device ON "ClinicStaffProfile" ("clinicDeviceId", "branchId");
+
+CREATE TABLE IF NOT EXISTS "ReceptionQueue" (
+  "id" TEXT PRIMARY KEY,
+  "clinicDeviceId" TEXT NOT NULL,
+  "branchId" TEXT NOT NULL DEFAULT 'main',
+  "queueNumber" INTEGER NOT NULL,
+  "visitType" TEXT NOT NULL DEFAULT 'EXAM', -- 'EXAM' (كشف) | 'RE_EXAM' (إعادة كشف) | 'CONSULTATION' (استشارة طبية)
+  "status" TEXT NOT NULL DEFAULT 'WAITING', -- 'WAITING' | 'IN_PROGRESS' | 'DONE' | 'DEFERRED'
+  "feeEgp" NUMERIC(10,2) DEFAULT 0,
+  "patientJson" JSONB NOT NULL,
+  "assignedDoctorId" TEXT,
+  "createdAt" TIMESTAMPTZ DEFAULT NOW(),
+  "updatedAt" TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_queue_clinic_date ON "ReceptionQueue" ("clinicDeviceId", "branchId", "createdAt" DESC);
+
+CREATE TABLE IF NOT EXISTS "ClinicalProtocol" (
+  "id" TEXT PRIMARY KEY,
+  "clinicDeviceId" TEXT NOT NULL,
+  "specialty" TEXT NOT NULL DEFAULT 'عام',
+  "titleAr" TEXT NOT NULL,
+  "diagnosisHint" TEXT DEFAULT '',
+  "itemsJson" JSONB NOT NULL,
+  "createdAt" TIMESTAMPTZ DEFAULT NOW()
+);
+
+ALTER TABLE "ClinicStaffProfile" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "ReceptionQueue" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "ClinicalProtocol" ENABLE ROW LEVEL SECURITY;

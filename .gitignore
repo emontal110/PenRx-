@@ -98,5 +98,15 @@ public/downloads/*.zip
 *.cert
 *.crt
 *.key
+
+# 13. Flutter & Windows Installer Artifacts
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+dist-windows/
+windows/flutter/ephemeral/
+android/.kotlin/
+android/local.properties
+android/key.properties
 *.p12
 *.pfx

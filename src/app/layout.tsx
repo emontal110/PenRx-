@@ -1,3 +1,4 @@
+import { SmartIosInstallBanner } from "@/components/layout/SmartIosInstallBanner";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Navbar } from "@/components/layout/Navbar";
@@ -7,7 +8,6 @@ import { PaywallGuard } from "@/components/common/PaywallGuard";
 import { AutoUpdateModal } from "@/components/common/AutoUpdateModal";
 import { GlobalToastContainer } from "@/components/common/GlobalToast";
 import { AppHydrationSplash } from "@/components/common/AppHydrationSplash";
-import { CapacitorNativeBridge } from "@/components/common/CapacitorNativeBridge";
 import { MobileBiometricLock } from "@/components/common/MobileBiometricLock";
 
 export const metadata: Metadata = {
@@ -47,6 +47,27 @@ export default function RootLayout({
   return (
     <html lang="ar" dir="rtl" className="dark">
       <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              (function() {
+                try {
+                  var m = localStorage.getItem('penrx_theme_mode') || 'dark';
+                  var d = document.documentElement;
+                  if (m === 'light') {
+                    d.classList.remove('dark');
+                    d.classList.add('light');
+                    d.setAttribute('data-theme', 'light');
+                  } else {
+                    d.classList.remove('light');
+                    d.classList.add('dark');
+                    d.setAttribute('data-theme', 'dark');
+                  }
+                } catch (e) {}
+              })();
+            `,
+          }}
+        />
         <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
         <link rel="preload" as="image" href="/icon-192.png" />
       </head>
@@ -57,13 +78,13 @@ export default function RootLayout({
             <DesktopTitleBar />
             <Navbar />
           </div>
-          <CapacitorNativeBridge />
           <MobileBiometricLock />
           <main className="max-w-7xl 2xl:max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-20 md:pb-8 print:!m-0 print:!p-0 print:!max-w-none print:!w-full">
             <SubscriptionExpiryBanner />
             <PaywallGuard>{children}</PaywallGuard>
           </main>
           <AutoUpdateModal />
+          <SmartIosInstallBanner />
           <GlobalToastContainer />
         </AppHydrationSplash>
       </body>

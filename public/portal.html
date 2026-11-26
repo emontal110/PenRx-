@@ -146,7 +146,7 @@
         <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/30 text-[10px] font-black uppercase tracking-wider">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
           <span>بوابة الإدارة المركزية • MASTER ADMIN</span>
-          <span class="portal-pkg-version font-mono font-bold text-emerald-300 bg-emerald-500/20 px-2 py-0.5 rounded-full border border-emerald-500/40 text-[9px]">v1.81</span>
+          <span class="portal-pkg-version font-mono font-bold text-emerald-300 bg-emerald-500/20 px-2 py-0.5 rounded-full border border-emerald-500/40 text-[9px]">v2.1.4</span>
         </div>
 
         <h1 id="auth-title" class="text-2xl sm:text-3xl font-black text-slate-100 tracking-tight leading-snug">
@@ -295,7 +295,7 @@
                 <span class="hidden xs:inline-block px-1.5 sm:px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 text-[9px] sm:text-[10px] font-black border border-emerald-500/40 whitespace-nowrap">
                   MASTER ADMIN
                 </span>
-                <span class="portal-pkg-version px-1.5 sm:px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 font-mono font-bold text-[9px] sm:text-[10px] border border-emerald-500/40 whitespace-nowrap">v1.81</span>
+                <span class="portal-pkg-version px-1.5 sm:px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 font-mono font-bold text-[9px] sm:text-[10px] border border-emerald-500/40 whitespace-nowrap">v2.1.4</span>
               </div>
               <p class="text-[10px] sm:text-[11px] text-slate-400 font-bold truncate">لوحة إدارة تراخيص الأطباء وتعدد الأجهزة</p>
             </div>
@@ -2188,5 +2188,53 @@
     lucide.createIcons();
     checkAuth();
   </script>
+
+<!-- PenRX+ v2.0 Day / Night Mode Toggle for Standalone Pages -->
+<style>
+  html.light body { background: #f1f5f9 !important; color: #0f172a !important; }
+  html.light .bg-slate-950, html.light .bg-slate-900, html.light card, html.light .card, html.light .glass-card {
+    background: #ffffff !important; color: #0f172a !important; border-color: #cbd5e1 !important;
+  }
+  html.light .text-white, html.light .text-slate-100, html.light .text-slate-200 { color: #0f172a !important; }
+  html.light .text-slate-300, html.light .text-slate-400 { color: #475569 !important; }
+  #penrx-standalone-theme-toggle {
+    position: fixed; bottom: 18px; left: 18px; z-index: 9999;
+    padding: 9px 14px; border-radius: 14px; font-family: 'Cairo', sans-serif;
+    font-weight: 800; font-size: 12px; cursor: pointer;
+    background: #0f172a; color: #f8fafc; border: 1px solid rgba(16, 185, 129, 0.5);
+    box-shadow: 0 10px 25px rgba(0,0,0,0.35); transition: all 0.2s ease;
+  }
+  html.light #penrx-standalone-theme-toggle {
+    background: #ffffff; color: #0f172a; border-color: #059669;
+    box-shadow: 0 10px 25px rgba(15,23,42,0.12);
+  }
+</style>
+<button id="penrx-standalone-theme-toggle" type="button" onclick="window.__togglePenRxTheme()">
+  ☀️ الوضع النهاري / 🌙 الليلي
+</button>
+<script>
+  (function() {
+    function applyTheme(m) {
+      var d = document.documentElement;
+      var btn = document.getElementById('penrx-standalone-theme-toggle');
+      if (m === 'light') {
+        d.classList.add('light');
+        d.classList.remove('dark');
+        if (btn) btn.innerHTML = '🌙 التبديل للوضع الليلي';
+      } else {
+        d.classList.remove('light');
+        d.classList.add('dark');
+        if (btn) btn.innerHTML = '☀️ التبديل للوضع النهاري';
+      }
+    }
+    window.__togglePenRxTheme = function() {
+      var cur = localStorage.getItem('penrx_theme_mode') || 'dark';
+      var next = cur === 'dark' ? 'light' : 'dark';
+      localStorage.setItem('penrx_theme_mode', next);
+      applyTheme(next);
+    };
+    applyTheme(localStorage.getItem('penrx_theme_mode') || 'dark');
+  })();
+</script>
 </body>
 </html>

@@ -112,7 +112,7 @@
               <span class="font-black text-lg sm:text-2xl text-white tracking-tight font-outfit inline-flex items-center select-none" dir="ltr">
                 PenRX<span class="text-emerald-400 font-extrabold leading-none">+</span>
               </span>
-              <span class="app-pkg-version text-[9px] sm:text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-outfit">v1.81</span>
+              <span class="app-pkg-version text-[9px] sm:text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-outfit">v2.1.4</span>
             </div>
             <p class="text-[10px] sm:text-[11px] text-slate-400 font-semibold hidden md:block truncate">منظومة الروشتة الطبية الذكية وإدارة العيادات</p>
           </div>
@@ -140,7 +140,7 @@
         <!-- Live Status Pill (Linked to package.json version) -->
         <div class="inline-flex items-center gap-2 px-3.5 sm:px-4 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-[11px] sm:text-xs font-bold mb-5 sm:mb-6 max-w-full">
           <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0 animate-ping"></span>
-          <span class="truncate">الإصدار الرسمي <span class="app-pkg-version font-mono font-bold">v1.81</span> متاح الآن للتحميل المباشر</span>
+          <span class="truncate">الإصدار الرسمي <span class="app-pkg-version font-mono font-bold">v2.1.4</span> متاح الآن للتحميل المباشر</span>
         </div>
 
         <!-- Main Title -->
@@ -798,5 +798,53 @@
     }
     syncVersionWithPackage();
   </script>
+
+<!-- PenRX+ v2.0 Day / Night Mode Toggle for Standalone Pages -->
+<style>
+  html.light body { background: #f1f5f9 !important; color: #0f172a !important; }
+  html.light .bg-slate-950, html.light .bg-slate-900, html.light card, html.light .card, html.light .glass-card {
+    background: #ffffff !important; color: #0f172a !important; border-color: #cbd5e1 !important;
+  }
+  html.light .text-white, html.light .text-slate-100, html.light .text-slate-200 { color: #0f172a !important; }
+  html.light .text-slate-300, html.light .text-slate-400 { color: #475569 !important; }
+  #penrx-standalone-theme-toggle {
+    position: fixed; bottom: 18px; left: 18px; z-index: 9999;
+    padding: 9px 14px; border-radius: 14px; font-family: 'Cairo', sans-serif;
+    font-weight: 800; font-size: 12px; cursor: pointer;
+    background: #0f172a; color: #f8fafc; border: 1px solid rgba(16, 185, 129, 0.5);
+    box-shadow: 0 10px 25px rgba(0,0,0,0.35); transition: all 0.2s ease;
+  }
+  html.light #penrx-standalone-theme-toggle {
+    background: #ffffff; color: #0f172a; border-color: #059669;
+    box-shadow: 0 10px 25px rgba(15,23,42,0.12);
+  }
+</style>
+<button id="penrx-standalone-theme-toggle" type="button" onclick="window.__togglePenRxTheme()">
+  ☀️ الوضع النهاري / 🌙 الليلي
+</button>
+<script>
+  (function() {
+    function applyTheme(m) {
+      var d = document.documentElement;
+      var btn = document.getElementById('penrx-standalone-theme-toggle');
+      if (m === 'light') {
+        d.classList.add('light');
+        d.classList.remove('dark');
+        if (btn) btn.innerHTML = '🌙 التبديل للوضع الليلي';
+      } else {
+        d.classList.remove('light');
+        d.classList.add('dark');
+        if (btn) btn.innerHTML = '☀️ التبديل للوضع النهاري';
+      }
+    }
+    window.__togglePenRxTheme = function() {
+      var cur = localStorage.getItem('penrx_theme_mode') || 'dark';
+      var next = cur === 'dark' ? 'light' : 'dark';
+      localStorage.setItem('penrx_theme_mode', next);
+      applyTheme(next);
+    };
+    applyTheme(localStorage.getItem('penrx_theme_mode') || 'dark');
+  })();
+</script>
 </body>
 </html>

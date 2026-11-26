@@ -265,25 +265,6 @@ export async function getOrCreateMachineIdAsync(): Promise<string> {
     }
   }
 
-  // 3. CAPACITOR MOBILE (Android APK): Request native device hardware ID (SSAID)
-  try {
-    const { Capacitor } = await import("@capacitor/core");
-    if (Capacitor && typeof Capacitor.isNativePlatform === "function" && Capacitor.isNativePlatform()) {
-      const { Device } = await import("@capacitor/device");
-      const idInfo = await Device.getId();
-      if (idInfo && idInfo.identifier) {
-        const androidId = formatAndroidHardwareId(idInfo.identifier);
-        if (existing && existing.startsWith("PRX-") && existing !== androidId) {
-          localStorage.setItem(INITIAL_STORAGE_KEY, existing);
-        }
-        localStorage.setItem(PRIMARY_STORAGE_KEY, androidId);
-        localStorage.setItem(LEGACY_MOBILE_KEY, androidId);
-        writeCookieMachineId(androidId);
-        return androidId;
-      }
-    }
-  } catch {}
-
   if (existing && existing.startsWith("PRX-")) {
     localStorage.setItem(PRIMARY_STORAGE_KEY, existing);
     localStorage.setItem(LEGACY_MOBILE_KEY, existing);
@@ -390,20 +371,6 @@ export async function initializeHardwareMachineId(
       console.warn("[DeviceSecurity] Electron hardware ID error:", err);
     }
   }
-
-  // 2. Capacitor Mobile (Android APK) Native Hardware ID (SSAID)
-  try {
-    const { Capacitor } = await import("@capacitor/core");
-    if (Capacitor && typeof Capacitor.isNativePlatform === "function" && Capacitor.isNativePlatform()) {
-      const { Device } = await import("@capacitor/device");
-      const idInfo = await Device.getId();
-      if (idInfo && idInfo.identifier) {
-        const androidId = formatAndroidHardwareId(idInfo.identifier);
-        applyResolvedId(androidId);
-        return;
-      }
-    }
-  } catch {}
 
   const fallbackStored =
     localStorage.getItem(PRIMARY_STORAGE_KEY) ||
@@ -573,34 +540,6 @@ export async function isBiometricAvailable(): Promise<boolean> {
 
   _biometricCheckInFlight = (async () => {
     try {
-      try {
-        const { Capacitor } = await import("@capacitor/core");
-        if (Capacitor && typeof Capacitor.isNativePlatform === "function" && Capacitor.isNativePlatform()) {
-          const { BiometricAuth } = await import("@aparajita/capacitor-biometric-auth");
-          const checkPromise = BiometricAuth.checkBiometry().catch(() => null);
-          const timeoutPromise = new Promise<any>((resolve) =>
-            setTimeout(() => resolve(null), 2500)
-          );
-          const check = await Promise.race([checkPromise, timeoutPromise]);
-          const result = Boolean(
-            check &&
-              (check.isAvailable ||
-                check.strongBiometryIsAvailable ||
-                check.weakBiometryIsAvailable ||
-                check.deviceIsSecure ||
-                (Array.isArray(check.biometryTypes) && check.biometryTypes.length > 0))
-          );
-          if (result) {
-            _cachedBiometricAvailable = true;
-            return true;
-          }
-          // On native Android APK, allow biometric prompt attempt even if checkBiometry reports weak/custom OEM sensor
-          return true;
-        }
-      } catch (err) {
-        console.warn("[Biometrics] Native checkBiometry notice:", err);
-      }
-
       if (!isMobileDevice() || !window.PublicKeyCredential) {
         return isNativeAndroidApk();
       }
@@ -694,93 +633,7 @@ export async function authenticateWithBiometrics(
     return { success: false, error: "البصمة غير مدعومة على أجهزة الكمبيوتر" };
   }
 
-  // 1. Native Android Capacitor BiometricPrompt (supports both Class 2 WEAK and Class 3 STRONG sensors + Device Credential across all Android OEMs)
-  try {
-    const { Capacitor } = await import("@capacitor/core");
-    if (Capacitor && typeof Capacitor.isNativePlatform === "function" && Capacitor.isNativePlatform()) {
-      const { BiometricAuth, AndroidBiometryStrength } = await import("@aparajita/capacitor-biometric-auth");
-
-      const weakStrength = AndroidBiometryStrength?.weak ?? 0;
-      const strongStrength = AndroidBiometryStrength?.strong ?? 1;
-
-      const authAction = async (): Promise<BiometricAuthResult> => {
-        try {
-          // Tier 1: Weak + Strong Biometry with Device Credential fallback (widest compatibility across Samsung, Xiaomi, Oppo, Vivo, Realme, Huawei, Infinix)
-          await BiometricAuth.authenticate({
-            reason,
-            cancelTitle: "إلغاء",
-            allowDeviceCredential: true,
-            androidTitle: "PenRX+",
-            androidSubtitle: "المس مستشعر البصمة للدخول",
-            androidConfirmationRequired: false,
-            androidBiometryStrength: weakStrength,
-          });
-          return { success: true };
-        } catch (firstErr: any) {
-          const code = String(firstErr?.code || "");
-          if (code === "userCancel" || code === "appCancel" || code === "biometryLockout") {
-            throw firstErr;
-          }
-
-          try {
-            // Tier 2: Weak + Strong Biometry without Device Credential (for Android 9/10 ROMs that disallow negative button + device credential together)
-            await BiometricAuth.authenticate({
-              reason,
-              cancelTitle: "إلغاء",
-              allowDeviceCredential: false,
-              androidTitle: "PenRX+",
-              androidSubtitle: "المس مستشعر البصمة للدخول",
-              androidConfirmationRequired: false,
-              androidBiometryStrength: weakStrength,
-            });
-            return { success: true };
-          } catch (secondErr: any) {
-            const code2 = String(secondErr?.code || "");
-            if (code2 === "userCancel" || code2 === "appCancel" || code2 === "biometryLockout") {
-              throw secondErr;
-            }
-
-            // Tier 3: Strong Biometry only
-            await BiometricAuth.authenticate({
-              reason,
-              cancelTitle: "إلغاء",
-              allowDeviceCredential: false,
-              androidTitle: "PenRX+",
-              androidSubtitle: "المس مستشعر البصمة للدخول",
-              androidConfirmationRequired: false,
-              androidBiometryStrength: strongStrength,
-            });
-            return { success: true };
-          }
-        }
-      };
-
-      const timeoutPromise = new Promise<BiometricAuthResult>((_, reject) => {
-        setTimeout(() => {
-          reject(new Error("انتهت مهلة قراءة البصمة"));
-        }, 30000);
-      });
-
-      return await Promise.race([authAction(), timeoutPromise]);
-    }
-  } catch (err: any) {
-    const code = String(err?.code || "");
-    if (code === "userCancel" || code === "appCancel") {
-      return { success: false, error: "تم إلغاء عملية البصمة" };
-    }
-    if (code === "biometryLockout") {
-      return { success: false, error: "تم إيقاف البصمة مؤقتاً. استخدم رمز العيادة." };
-    }
-    if (code === "biometryNotEnrolled") {
-      return { success: false, error: "لا توجد بصمة مسجلة في إعدادات الهاتف" };
-    }
-    // If not cancelled by user, fall through to WebAuthn platform authenticator if available
-    if (!window.PublicKeyCredential) {
-      return { success: false, error: err?.message || "تعذر التحقق من البصمة" };
-    }
-  }
-
-  // 2. WebAuthn Platform Authenticator (for PWA / Mobile Browsers & WebView fallback)
+  // WebAuthn Platform Authenticator (for PWA / Mobile Browsers & WebView)
   if ((isMobileDevice() || isNativeAndroidApk()) && window.PublicKeyCredential) {
     try {
       const existingCredId = localStorage.getItem("penrx_biometric_credential_id");

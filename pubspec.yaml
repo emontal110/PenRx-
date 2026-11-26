@@ -1,0 +1,44 @@
+name: penrx_plus
+description: "PenRX+ v2.0 — المنظومة الطبية التجارية الموحدة لإدارة العيادات والروشتات الذكية (Windows EXE, Android APK, Smart iOS & Cloud)"
+publish_to: 'none'
+version: 2.1.4+25
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+  flutter: '>=3.22.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  http: ^1.2.2
+  shared_preferences: ^2.3.2
+  path_provider: ^2.1.4
+  local_auth: ^2.3.0
+  crypto: ^3.0.5
+  encrypt: ^5.0.3
+  archive: ^3.6.1
+  pdf: ^3.11.1
+  printing: ^5.13.3
+  url_launcher: ^6.3.1
+  share_plus: ^10.0.2
+  intl: ^0.20.3
+  uuid: ^4.5.1
+  connectivity_plus: ^6.0.5
+  window_manager: ^0.4.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/data/comprehensive-drugs.json
+    - assets/data/extended-specialty-drugs.json
+    - assets/icons/icon-512.png
+    - assets/icons/icon-192.png
+    - version.json

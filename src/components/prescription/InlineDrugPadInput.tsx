@@ -92,6 +92,7 @@ export function InlineDrugPadInput({
   const [results, setResults] = useState<DrugRecord[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [isTopSpotlightOpen, setIsTopSpotlightOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(0);
 
   // Search mode toggles
@@ -410,8 +411,45 @@ export function InlineDrugPadInput({
             </button>
           </div>
 
-          {/* Search Input Box */}
-          <div className="relative">
+          {/* Backdrop when Drug Search Engine is docked at the TOP of the page */}
+          {isTopSpotlightOpen && (
+            <div
+              onClick={() => {
+                setIsTopSpotlightOpen(false);
+                setIsDropdownOpen(false);
+              }}
+              className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[9990] transition-opacity"
+            />
+          )}
+
+          {/* Search Input Box — Elevates to the TOP OF THE PAGE (أعلى الصفحة) on Click/Focus */}
+          <div
+            className={
+              isTopSpotlightOpen
+                ? "fixed top-3 inset-x-3 md:inset-x-auto md:left-1/2 md:-translate-x-1/2 md:w-[880px] z-[9999] p-3.5 rounded-3xl bg-slate-900/95 border-2 border-emerald-500/70 shadow-[0_25px_70px_rgba(0,0,0,0.85)] transition-all duration-200"
+                : "relative transition-all duration-200"
+            }
+          >
+            {isTopSpotlightOpen && (
+              <div className="flex items-center justify-between gap-2 mb-2.5 pb-2 border-b border-slate-800">
+                <div className="flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
+                  <span className="text-xs font-black text-emerald-300">
+                    محرك البحث الدوائي الذكي — مثبت بأعلى الصفحة (43,713+ دواء مصري وعالمي)
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsTopSpotlightOpen(false);
+                    setIsDropdownOpen(false);
+                  }}
+                  className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-slate-300 hover:text-rose-300 text-[11px] font-bold cursor-pointer"
+                >
+                  إغلاق المحرك ✕
+                </button>
+              </div>
+            )}
             <div className="relative flex items-center">
               {isSearching ? (
                 <Loader2 className="w-4 h-4 absolute right-3.5 text-emerald-400 animate-spin pointer-events-none" />
@@ -434,7 +472,12 @@ export function InlineDrugPadInput({
                     if (abortControllerRef.current) abortControllerRef.current.abort();
                   }
                 }}
+                onClick={() => {
+                  setIsTopSpotlightOpen(true);
+                  if (query.trim()) setIsDropdownOpen(true);
+                }}
                 onFocus={() => {
+                  setIsTopSpotlightOpen(true);
                   if (query.trim()) setIsDropdownOpen(true);
                 }}
                 onKeyDown={handleKeyDown}
@@ -485,7 +528,7 @@ export function InlineDrugPadInput({
             {isDropdownOpen && query.trim() && (
               <div
                 ref={dropdownRef}
-                className="mt-2 w-full bg-slate-950 border border-emerald-500/40 rounded-2xl shadow-2xl overflow-hidden max-h-64 overflow-y-auto overscroll-contain divide-y divide-slate-800/70 text-right z-40"
+                className="mt-2 w-full bg-slate-950 border border-emerald-500/40 rounded-2xl shadow-2xl overflow-hidden max-h-[62vh] overflow-y-auto overscroll-contain divide-y divide-slate-800/70 text-right z-40"
                 dir="rtl"
               >
                 {results.length > 0 ? (

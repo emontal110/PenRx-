@@ -1,14 +1,14 @@
 @echo off
 chcp 65001 >nul
 set "PYTHONIOENCODING=utf-8"
-title PenRX+ - Automated Master Release and Build Manager
+title PenRX+ - Release Manager (Version Bump, Build APK/EXE and GitHub Push)
 color 0B
 
-if exist "%~dp0package.json" (
+if exist "%~dp0pubspec.yaml" (
     set "PROJECT_ROOT=%~dp0"
-) else if exist "%~dp0..\package.json" (
+) else if exist "%~dp0..\pubspec.yaml" (
     set "PROJECT_ROOT=%~dp0..\"
-) else if exist "%CD%\package.json" (
+) else if exist "%CD%\pubspec.yaml" (
     set "PROJECT_ROOT=%CD%\"
 ) else (
     set "PROJECT_ROOT=C:\Users\Ayman\Desktop\PenRX+\"
@@ -16,54 +16,74 @@ if exist "%~dp0package.json" (
 
 cd /d "%PROJECT_ROOT%"
 
+REM Ensure Flutter SDK in PATH
+if exist "D:\flutter\bin\flutter.bat" (
+    set "PATH=D:\flutter\bin;%PATH%"
+)
+
+REM Auto-detect ANDROID_HOME
+if "%ANDROID_HOME%"=="" (
+    if exist "%LOCALAPPDATA%\Android\Sdk" set "ANDROID_HOME=%LOCALAPPDATA%\Android\Sdk"
+)
+
+REM Auto-detect JAVA_HOME
+if "%JAVA_HOME%"=="" (
+    if exist "C:\Program Files\Android\Android Studio\jbr" (
+        set "JAVA_HOME=C:\Program Files\Android\Android Studio\jbr"
+    ) else if exist "%LOCALAPPDATA%\Programs\Android Studio\jbr" (
+        set "JAVA_HOME=%LOCALAPPDATA%\Programs\Android Studio\jbr"
+    ) else if exist "C:\Program Files\Eclipse Adoptium\jdk-21" (
+        set "JAVA_HOME=C:\Program Files\Eclipse Adoptium\jdk-21"
+    ) else if exist "C:\Program Files\Eclipse Adoptium\jdk-17" (
+        set "JAVA_HOME=C:\Program Files\Eclipse Adoptium\jdk-17"
+    ) else if exist "C:\Program Files\Java\jdk-21" (
+        set "JAVA_HOME=C:\Program Files\Java\jdk-21"
+    ) else if exist "C:\Program Files\Java\jdk-17" (
+        set "JAVA_HOME=C:\Program Files\Java\jdk-17"
+    )
+)
+if not "%JAVA_HOME%"=="" (
+    set "PATH=%JAVA_HOME%\bin;%PATH%"
+)
+
 cls
+echo ===============================================================================
+echo   PenRX+ ^| 1-Click Automated Release (Version Bump, Build, Tag & GitHub Push)
+echo ===============================================================================
 echo.
-echo  ==================================================================
-echo   [PenRX+] Automated Build, Packaging ^& GitHub Release Pipeline
-echo  ==================================================================
-echo   [*] Project Path: %CD%
-echo   [*] Mode: Full Automated Build ^& Direct GitHub Push
-echo  ==================================================================
-echo.
+echo [i] Project Root: %CD%
 
 set "TARGET_VER=%~1"
-if "%TARGET_VER%"=="" (
-    set "TARGET_VER=minor"
-)
+if "%TARGET_VER%"=="" set "TARGET_VER=patch"
 
 set "NOTES=%~2"
-if "%NOTES%"=="" (
-    set "NOTES=PenRX+ Official Automated Release"
-)
+if "%NOTES%"=="" set "NOTES=PenRX+ Official Automated Release"
 
-REM Ensure running desktop instances are closed so file locks do not block packaging
+echo [i] Release Mode: %TARGET_VER%
+echo [i] Notes:        %NOTES%
+echo.
+echo [*] Closing any running PenRX+ instances...
+taskkill /F /IM "penrx_plus.exe" /T >nul 2>&1
 taskkill /F /IM "PenRX+.exe" /T >nul 2>&1
 
-if exist "dist-electron" rd /s /q "dist-electron" 2>nul
-
-echo   [*] Starting automated build and direct GitHub release now...
+echo [*] Starting full automated release pipeline...
 echo.
 node scripts/release-builder.js %TARGET_VER% "%NOTES%"
 
 if %errorlevel% neq 0 (
     echo.
-    echo  ==================================================================
-    echo   [!] Build stopped or failed with error code: %errorlevel%
-    echo  ==================================================================
-    echo.
+    echo ===============================================================================
+    echo [ERROR] Release pipeline stopped with error code: %errorlevel%
+    echo ===============================================================================
     pause
     exit /b %errorlevel%
 )
 
-echo.
-echo  ==================================================================
-echo   [OK] Build, packaging, and GitHub release completed successfully!
-echo  ==================================================================
-echo.
-
 if exist "releases" (
-    start "" explorer "releases"
+    start "" explorer "%CD%\releases"
 )
 
-pause
+echo.
+echo [OK] Release pipeline finished successfully!
+ping 127.0.0.1 -n 4 >nul
 exit /b 0

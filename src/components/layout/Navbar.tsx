@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
+import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import {
   FileText,
   Clock,
@@ -268,6 +269,9 @@ export function Navbar() {
                   )}
                 </span>
               </Link>
+
+              {/* Day / Night Theme Toggle Button */}
+              <ThemeToggle />
 
               {/* Ultra-Modern Quick Reload Button */}
               <button

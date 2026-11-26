@@ -1,0 +1,490 @@
+import 'dart:typed_data';
+import 'package:flutter/material.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
+import '../../core/models/models.dart';
+
+class PrescriptionTemplateCatalog {
+  static const List<Map<String, String>> templates = [
+    {'id': 'classic', 'nameAr': 'الكلاسيكي الملكي (Classic)', 'accent': '#10B981'},
+    {'id': 'nordic_pastel', 'nameAr': 'نورديك باستيل (Nordic Pastel)', 'accent': '#0EA5E9'},
+    {'id': 'geometric_frame', 'nameAr': 'الإطار الهندسي (Geometric)', 'accent': '#6366F1'},
+    {'id': 'soft_curves', 'nameAr': 'المنحنيات الانسيابية (Soft Curves)', 'accent': '#14B8A6'},
+    {'id': 'academic_crest', 'nameAr': 'الشعار الأكاديمي (Academic Crest)', 'accent': '#1D4ED8'},
+    {'id': 'modern_wave', 'nameAr': 'الموجة الطبية (Modern Wave)', 'accent': '#0284C7'},
+    {'id': 'tech_hex', 'nameAr': 'السداسي التقني (Tech Hex)', 'accent': '#0891B2'},
+    {'id': 'luxury_gold', 'nameAr': 'الذهبي الفاخر (Luxury Gold)', 'accent': '#B45309'},
+    {'id': 'minimal_clean', 'nameAr': 'البسيط النقي (Minimal Clean)', 'accent': '#334155'},
+    {'id': 'clinical_sidebar', 'nameAr': 'الشريط الإكلينيكي (Clinical Sidebar)', 'accent': '#059669'},
+  ];
+
+  static const List<Map<String, String>> colorPresets = [
+    {'name': 'زمردي طبي', 'hex': '#10B981'},
+    {'name': 'أزرق استشاري', 'hex': '#0284C7'},
+    {'name': 'نيلي أكاديمي', 'hex': '#4F46E5'},
+    {'name': 'ذهبي فاخر', 'hex': '#B45309'},
+    {'name': 'فيروزي هادئ', 'hex': '#0D9488'},
+    {'name': 'كحلي رسمي', 'hex': '#1E293B'},
+  ];
+}
+
+/// رسام فيكتور مخصص للقوالب العشرة (الموجة، المنحنيات، الزوايا الهندسية، السداسي التقني، الإطار الذهبي)
+class _TemplateDecorationPainter extends CustomPainter {
+  final String templateId;
+  final Color primary;
+
+  _TemplateDecorationPainter({required this.templateId, required this.primary});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final fillPaint = Paint()
+      ..color = primary.withOpacity(0.11)
+      ..style = PaintingStyle.fill;
+    final strokePaint = Paint()
+      ..color = primary.withOpacity(0.45)
+      ..strokeWidth = 2.0
+      ..style = PaintingStyle.stroke;
+
+    switch (templateId) {
+      case 'modern_wave':
+        final path = Path()
+          ..moveTo(0, 0)
+          ..lineTo(size.width, 0)
+          ..lineTo(size.width, 62)
+          ..quadraticBezierTo(size.width * 0.72, 92, size.width * 0.45, 62)
+          ..quadraticBezierTo(size.width * 0.2, 34, 0, 74)
+          ..close();
+        canvas.drawPath(path, fillPaint);
+        break;
+      case 'soft_curves':
+        canvas.drawCircle(Offset(size.width - 28, 22), 75, fillPaint);
+        canvas.drawCircle(Offset(26, size.height - 24), 55, fillPaint);
+        break;
+      case 'geometric_frame':
+        final r = Rect.fromLTWH(8, 8, size.width - 16, size.height - 16);
+        canvas.drawRect(r, strokePaint);
+        final corner = Paint()..color = primary..strokeWidth = 4..style = PaintingStyle.stroke;
+        canvas.drawLine(const Offset(8, 8), const Offset(36, 8), corner);
+        canvas.drawLine(const Offset(8, 8), const Offset(8, 36), corner);
+        canvas.drawLine(Offset(size.width - 8, size.height - 8), Offset(size.width - 36, size.height - 8), corner);
+        canvas.drawLine(Offset(size.width - 8, size.height - 8), Offset(size.width - 8, size.height - 36), corner);
+        break;
+      case 'luxury_gold':
+        final gold = const Color(0xFFB45309);
+        final outer = Paint()..color = gold..strokeWidth = 2.5..style = PaintingStyle.stroke;
+        final inner = Paint()..color = gold.withOpacity(0.45)..strokeWidth = 1.0..style = PaintingStyle.stroke;
+        canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(6, 6, size.width - 12, size.height - 12), const Radius.circular(14)), outer);
+        canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(11, 11, size.width - 22, size.height - 22), const Radius.circular(10)), inner);
+        break;
+      case 'tech_hex':
+        for (int i = 0; i < 4; i++) {
+          final cx = size.width - 26 - (i * 26);
+          final cy = 22.0 + (i.isOdd ? 14 : 0);
+          canvas.drawCircle(Offset(cx, cy), 10, strokePaint);
+        }
+        break;
+      case 'nordic_pastel':
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(Rect.fromLTWH(0, 0, size.width, 84), const Radius.circular(18)),
+          Paint()..color = primary.withOpacity(0.08),
+        );
+        break;
+      case 'academic_crest':
+        canvas.drawLine(const Offset(18, 92), Offset(size.width - 18, 92), Paint()..color = primary..strokeWidth = 3);
+        canvas.drawLine(const Offset(18, 96), Offset(size.width - 18, 96), Paint()..color = primary.withOpacity(0.35)..strokeWidth = 1);
+        break;
+      default:
+        break;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _TemplateDecorationPainter oldDelegate) =>
+      oldDelegate.templateId != templateId || oldDelegate.primary != primary;
+}
+
+class LivePrescriptionPreviewCard extends StatelessWidget {
+  final ClinicIdentitySettings settings;
+  final PatientVitals patient;
+  final List<PrescribedItem> items;
+  final String generalNotes;
+
+  const LivePrescriptionPreviewCard({
+    super.key,
+    required this.settings,
+    required this.patient,
+    required this.items,
+    required this.generalNotes,
+  });
+
+  Color _parsePrimaryColor() {
+    if (settings.templateId == 'luxury_gold') return const Color(0xFFB45309);
+    try {
+      final hex = settings.primaryColorHex.replaceAll('#', '');
+      return Color(int.parse('FF$hex', radix: 16));
+    } catch (_) {
+      return const Color(0xFF10B981);
+    }
+  }
+
+  static Future<Uint8List> generatePdfBytes({
+    required ClinicIdentitySettings settings,
+    required PatientVitals patient,
+    required List<PrescribedItem> items,
+    required String generalNotes,
+  }) async {
+    final doc = pw.Document();
+    final pageFormat = settings.paperSize == 'A4'
+        ? PdfPageFormat.a4
+        : settings.paperSize == 'A6'
+            ? PdfPageFormat.a6
+            : settings.paperSize == 'B5'
+                ? const PdfPageFormat(176 * PdfPageFormat.mm, 250 * PdfPageFormat.mm)
+                : PdfPageFormat.a5;
+
+    final accent = settings.templateId == 'luxury_gold'
+        ? PdfColors.amber800
+        : PdfColors.teal700;
+
+    doc.addPage(
+      pw.Page(
+        pageFormat: pageFormat,
+        margin: const pw.EdgeInsets.all(18),
+        build: (pw.Context ctx) {
+          return pw.Container(
+            decoration: settings.templateId == 'geometric_frame' || settings.templateId == 'luxury_gold'
+                ? pw.BoxDecoration(
+                    border: pw.Border.all(color: accent, width: 1.8),
+                    borderRadius: pw.BorderRadius.circular(8),
+                  )
+                : null,
+            padding: const pw.EdgeInsets.all(10),
+            child: pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                if (settings.showHeader) ...[
+                  pw.Container(
+                    padding: const pw.EdgeInsets.all(8),
+                    decoration: pw.BoxDecoration(
+                      color: PdfColors.grey100,
+                      border: pw.Border(left: pw.BorderSide(color: accent, width: 3.5)),
+                    ),
+                    child: pw.Row(
+                      mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                      children: [
+                        pw.Column(
+                          crossAxisAlignment: pw.CrossAxisAlignment.start,
+                          children: [
+                            pw.Text(settings.clinicNameEn, style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold, color: accent)),
+                            pw.Text('Tel: ${settings.phone}  |  Template: ${settings.templateId}', style: const pw.TextStyle(fontSize: 8.5)),
+                          ],
+                        ),
+                        pw.Text('PenRX+ Rx', style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold, color: accent)),
+                      ],
+                    ),
+                  ),
+                  pw.SizedBox(height: 8),
+                ],
+                pw.Text(
+                  'Patient: ${patient.name.isEmpty ? "Clinic Patient" : patient.name} | Age: ${patient.age} | BP: ${patient.bloodPressure} | Sugar: ${patient.bloodSugarMgDl} | Date: ${DateTime.now().toString().substring(0, 10)}',
+                  style: const pw.TextStyle(fontSize: 9),
+                ),
+                pw.Divider(color: accent),
+                pw.Expanded(
+                  child: pw.ListView.builder(
+                    itemCount: items.length,
+                    itemBuilder: (c, idx) {
+                      final it = items[idx];
+                      return pw.Padding(
+                        padding: const pw.EdgeInsets.symmetric(vertical: 4),
+                        child: pw.Column(
+                          crossAxisAlignment: pw.CrossAxisAlignment.start,
+                          children: [
+                            pw.Text(
+                              '${idx + 1}. ${it.tradeName} (${it.form}) — ${it.quantity}',
+                              style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold),
+                            ),
+                            pw.Text(
+                              '    Sig: ${it.dosage} | ${it.frequency} | ${it.timing} | ${it.duration}',
+                              style: const pw.TextStyle(fontSize: 9.5),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                if (settings.showFooter) ...[
+                  pw.Divider(color: PdfColors.grey400),
+                  pw.Text('${settings.address} | Tel: ${settings.phone}', style: const pw.TextStyle(fontSize: 8.5)),
+                ],
+              ],
+            ),
+          );
+        },
+      ),
+    );
+    return doc.save();
+  }
+
+  static Future<void> printPrescription({
+    required ClinicIdentitySettings settings,
+    required PatientVitals patient,
+    required List<PrescribedItem> items,
+    required String generalNotes,
+  }) async {
+    final bytes = await generatePdfBytes(
+      settings: settings,
+      patient: patient,
+      items: items,
+      generalNotes: generalNotes,
+    );
+    await Printing.layoutPdf(onLayout: (_) async => bytes);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = _parsePrimaryColor();
+    final isSidebar = settings.templateId == 'clinical_sidebar';
+
+    final bodyContent = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (settings.showHeader) _buildHeaderByTemplate(primary),
+        const SizedBox(height: 10),
+
+        // شريط بيانات المريض والقياسات الحيوية
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: primary.withOpacity(0.25)),
+          ),
+          child: Wrap(
+            spacing: 14,
+            runSpacing: 5,
+            children: [
+              Text('المريض: ${patient.name.isEmpty ? "—" : patient.name}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+              if (patient.age.isNotEmpty) Text('السن: ${patient.age}', style: const TextStyle(fontSize: 11.5)),
+              if (patient.bloodType.isNotEmpty) Text('الفصيلة: ${patient.bloodType}', style: TextStyle(fontSize: 11.5, color: primary, fontWeight: FontWeight.w800)),
+              if (patient.bloodPressure.isNotEmpty) Text('الضغط: ${patient.bloodPressure}', style: const TextStyle(fontSize: 11.5)),
+              if (patient.bloodSugarMgDl.isNotEmpty) Text('السكر: ${patient.bloodSugarMgDl}', style: const TextStyle(fontSize: 11.5)),
+              if (patient.bmi != null) Text('BMI: ${patient.bmi}', style: TextStyle(fontSize: 11.5, color: primary, fontWeight: FontWeight.w700)),
+              if (patient.diagnosis.isNotEmpty) Text('التشخيص: ${patient.diagnosis}', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800)),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        Row(
+          children: [
+            Text('R/', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: primary, fontStyle: FontStyle.italic)),
+            const SizedBox(width: 8),
+            Expanded(child: Divider(color: primary.withOpacity(0.35), thickness: 1.2)),
+            Text(DateTime.now().toString().substring(0, 10), style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+          ],
+        ),
+        const SizedBox(height: 8),
+
+        if (items.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 34),
+            child: Center(
+              child: Text(
+                'معاينة حية للروشتة — أضف الأدوية أو اختر بروتوكولاً جاهزاً لتظهر هنا فوراً',
+                style: TextStyle(color: Color(0xFF94A3B8), fontSize: 12.5),
+              ),
+            ),
+          )
+        else
+          ...items.asMap().entries.map((entry) {
+            final idx = entry.key + 1;
+            final it = entry.value;
+            return Container(
+              margin: const EdgeInsets.only(bottom: 9),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              decoration: BoxDecoration(
+                color: settings.templateId == 'minimal_clean' ? Colors.transparent : const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(10),
+                border: Border(
+                  right: BorderSide(color: primary, width: 3),
+                  bottom: const BorderSide(color: Color(0xFFE2E8F0)),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '$idx. ${it.tradeName} (${it.form})',
+                          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5),
+                        ),
+                      ),
+                      Text(it.quantity, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 11.5, color: primary)),
+                    ],
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    '• ${it.dosage} — ${it.frequency} — ${it.timing} — ${it.duration}',
+                    style: const TextStyle(fontSize: 12, color: Color(0xFF334155), fontWeight: FontWeight.w600),
+                  ),
+                  if (it.notes.isNotEmpty)
+                    Text('ملاحظة: ${it.notes}', style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                ],
+              ),
+            );
+          }),
+
+        if (generalNotes.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFFBEB),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: const Color(0xFFFDE68A)),
+            ),
+            child: Text('تعليمات الطبيب: $generalNotes', style: const TextStyle(fontSize: 11.5, color: Color(0xFF92400E), fontWeight: FontWeight.w600)),
+          ),
+        ],
+
+        if (settings.showFooter) ...[
+          const SizedBox(height: 14),
+          Divider(color: primary.withOpacity(0.3)),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('📍 ${settings.address}  |  📞 ${settings.phone}', style: const TextStyle(fontSize: 10.5, color: Color(0xFF334155))),
+                    Text('🕒 ${settings.workingHours}', style: const TextStyle(fontSize: 10, color: Color(0xFF64748B))),
+                    if (settings.footerNotes.isNotEmpty)
+                      Text(settings.footerNotes, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: primary)),
+                  ],
+                ),
+              ),
+              if (settings.showQrCode)
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    border: Border.all(color: primary, width: 1.4),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Icon(Icons.qr_code_2_rounded, color: primary, size: 34),
+                ),
+            ],
+          ),
+        ],
+      ],
+    );
+
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: primary.withOpacity(0.55), width: 1.8),
+        boxShadow: [
+          BoxShadow(color: Colors.black.withOpacity(0.22), blurRadius: 18, offset: const Offset(0, 8)),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(17),
+        child: CustomPaint(
+          painter: _TemplateDecorationPainter(templateId: settings.templateId, primary: primary),
+          child: Stack(
+            children: [
+              if (settings.showWatermark)
+                Positioned.fill(
+                  child: Center(
+                    child: Transform.rotate(
+                      angle: -0.35,
+                      child: Text(
+                        settings.clinicNameEn.toUpperCase(),
+                        style: TextStyle(
+                          fontSize: 32,
+                          fontWeight: FontWeight.w900,
+                          color: primary.withOpacity(0.05),
+                          letterSpacing: 3,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              DefaultTextStyle(
+                style: const TextStyle(color: Color(0xFF0F172A), fontFamily: 'Cairo'),
+                child: isSidebar
+                    ? Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Container(
+                            width: 14,
+                            color: primary,
+                          ),
+                          Expanded(child: Padding(padding: const EdgeInsets.all(18), child: bodyContent)),
+                        ],
+                      )
+                    : Padding(padding: const EdgeInsets.all(20), child: bodyContent),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeaderByTemplate(Color primary) {
+    final isCentered = settings.templateId == 'academic_crest' || settings.templateId == 'luxury_gold';
+    if (isCentered) {
+      return Column(
+        children: [
+          Icon(
+            settings.templateId == 'luxury_gold' ? Icons.workspace_premium_rounded : Icons.school_rounded,
+            color: primary,
+            size: 28,
+          ),
+          Text(settings.clinicNameAr, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: primary)),
+          Text('${settings.doctorNameAr} — ${settings.doctorTitleAr}', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+          Text('${settings.specialtyAr} • مقاس ${settings.paperSize}', style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B))),
+        ],
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: settings.templateId == 'minimal_clean' ? Colors.transparent : primary.withOpacity(0.08),
+        borderRadius: BorderRadius.circular(12),
+        border: Border(right: BorderSide(color: primary, width: 4)),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(settings.clinicNameAr, style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900, color: primary)),
+                Text(settings.doctorNameAr, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+                Text('${settings.doctorTitleAr} • ${settings.specialtyAr}', style: const TextStyle(fontSize: 11, color: Color(0xFF475569))),
+              ],
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(settings.clinicNameEn, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: primary)),
+              Text('مقاس ${settings.paperSize} • ${settings.templateId}', style: const TextStyle(fontSize: 10, color: Color(0xFF64748B))),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

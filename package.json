@@ -1,32 +1,20 @@
 {
   "name": "penrx-plus",
-  "version": "1.81.0",
+  "version": "2.1.4",
   "private": true,
   "author": "PenRX+ Medical Systems",
   "description": "PenRX+ - The Ultimate Next-Gen Medical Prescription & Clinic Management Suite",
-  "main": "electron/main.js",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test": "node --test __tests__/*.test.js",
-    "electron:dev": "concurrently -k \"next dev\" \"wait-on http://localhost:3000 && electron .\"",
-    "electron:build": "npm run build && electron-builder --win --x64",
-    "cap:add:android": "cap add android",
-    "cap:sync": "cap sync android",
-    "cap:open:android": "cap open android"
+    "test": "node --test __tests__/*.test.js"
   },
   "dependencies": {
-    "@aparajita/capacitor-biometric-auth": "^8.0.2",
-    "@capacitor/app": "^6.0.3",
-    "@capacitor/core": "^6.1.2",
-    "@capacitor/device": "^6.0.2",
-    "@capacitor/share": "^6.0.2",
     "@tanstack/react-query": "^5.56.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "electron-updater": "^6.8.9",
     "html-to-image": "^1.11.13",
     "jspdf": "^2.5.2",
     "lucide-react": "^0.439.0",
@@ -38,77 +26,14 @@
     "zustand": "^4.5.5"
   },
   "devDependencies": {
-    "@capacitor/android": "^6.1.2",
-    "@capacitor/cli": "^6.1.2",
     "@types/node": "^20.16.5",
     "@types/react": "^18.3.5",
     "@types/react-dom": "^18.3.0",
     "autoprefixer": "^10.4.20",
-    "concurrently": "^8.2.2",
-    "electron": "^31.3.1",
-    "electron-builder": "^24.13.3",
     "eslint": "^8.57.1",
     "eslint-config-next": "^14.2.35",
-    "png-to-ico": "^3.0.2",
     "postcss": "^8.4.45",
     "tailwindcss": "^3.4.11",
-    "tweetsodium": "^0.0.4",
-    "typescript": "^5.6.2",
-    "wait-on": "^7.2.0"
-  },
-  "build": {
-    "appId": "com.penrxplus.app",
-    "productName": "PenRX+",
-    "compression": "normal",
-    "asar": false,
-    "publish": [
-      {
-        "provider": "github",
-        "owner": "emontal110",
-        "repo": "PenRx-",
-        "releaseType": "release",
-        "private": false
-      }
-    ],
-    "files": [
-      ".next/**/*",
-      "!**/.next/cache/**",
-      "!**/*.map",
-      "electron/**/*",
-      "public/**/*",
-      "!public/downloads/**",
-      "src/config/version.json",
-      "next.config.mjs",
-      "package.json"
-    ],
-    "directories": {
-      "output": "dist-electron"
-    },
-    "win": {
-      "target": [
-        {
-          "target": "nsis",
-          "arch": [
-            "x64"
-          ]
-        }
-      ],
-      "icon": "public/icon.ico",
-      "artifactName": "PenRX+-Setup.${ext}",
-      "legalTrademarks": "PenRX+ Medical Systems"
-    },
-    "nsis": {
-      "differentialPackage": true,
-      "oneClick": true,
-      "perMachine": false,
-      "allowElevation": true,
-      "createDesktopShortcut": "always",
-      "createStartMenuShortcut": true,
-      "runAfterFinish": true,
-      "shortcutName": "PenRX+",
-      "artifactName": "PenRX+-Setup.${ext}",
-      "installerIcon": "public/icon.ico",
-      "uninstallerIcon": "public/icon.ico"
-    }
+    "typescript": "^5.6.2"
   }
 }
