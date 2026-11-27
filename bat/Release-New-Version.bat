@@ -90,9 +90,9 @@ echo [*] Closing any running PenRX+ instances...
 taskkill /F /IM "penrx_plus.exe" /T >nul 2>&1
 taskkill /F /IM "PenRX+.exe" /T >nul 2>&1
 
-echo [*] Starting full automated release pipeline...
+echo [*] Starting full automated release pipeline (with local APK & EXE build)...
 echo.
-node scripts/release-builder.js %TARGET_VER% "%NOTES%"
+node scripts/release-builder.js %TARGET_VER% "%NOTES%" --local-build
 
 if !errorlevel! neq 0 (
     echo.
