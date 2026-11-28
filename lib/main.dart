@@ -234,10 +234,16 @@ class _MainResponsiveShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final width = MediaQuery.of(context).size.width;
     final isDesktop = width >= 920;
-    final isDark = controller.themeMode == ThemeMode.dark;
     final palette = AppPalette.of(context);
     final tabs = _destinations;
     final safeIdx = controller.currentTabIndex.clamp(0, tabs.length - 1);
+    final clinicTitle = controller.settings.clinicNameAr.trim().isNotEmpty
+        ? '${AppConfig.appName} — ${controller.settings.clinicNameAr}'
+        : AppConfig.appName;
+    final modeLabel = controller.settings.soloClinicMode ? 'وضع الطبيب المنفرد' : 'العيادة المتكاملة';
+    final subTitle = controller.activeStaff.fullName.trim().isNotEmpty
+        ? '${controller.activeStaff.fullName} • $modeLabel'
+        : modeLabel;
 
     return Scaffold(
       appBar: PreferredSize(
@@ -284,7 +290,7 @@ class _MainResponsiveShell extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '${AppConfig.appName} — ${controller.settings.clinicNameAr}',
+                        clinicTitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -293,7 +299,7 @@ class _MainResponsiveShell extends StatelessWidget {
                             color: palette.textPrimary),
                       ),
                       Text(
-                        '${controller.activeStaff.fullName} • ${controller.settings.soloClinicMode ? "وضع الطبيب المنفرد" : "العيادة المتكاملة"}',
+                        subTitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -301,25 +307,6 @@ class _MainResponsiveShell extends StatelessWidget {
                       ),
                     ],
                   ),
-                ),
-                const SizedBox(width: 6),
-                IconButton(
-                  tooltip: isDark ? 'الوضع النهاري' : 'الوضع الليلي',
-                  onPressed: controller.toggleThemeMode,
-                  icon: Icon(
-                    isDark ? Icons.wb_sunny_rounded : Icons.nightlight_round,
-                    size: 20,
-                    color: isDark ? AppColors.vipGold : palette.primaryEmerald,
-                  ),
-                ),
-                ActionChip(
-                  visualDensity: VisualDensity.compact,
-                  avatar: const Icon(Icons.verified_user_rounded,
-                      size: 14, color: AppColors.vipGold),
-                  label: Text('${controller.daysRemaining}ي',
-                      style: const TextStyle(
-                          fontWeight: FontWeight.w800, fontSize: 11.5)),
-                  onPressed: () => controller.setTabIndex(tabs.length - 1),
                 ),
               ],
             ),

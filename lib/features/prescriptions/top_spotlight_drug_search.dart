@@ -342,25 +342,25 @@ class _TopSpotlightDrugSearchModalState extends State<TopSpotlightDrugSearchModa
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              d.tradeName,
-                              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5),
-                            ),
-                          ),
-                          if (d.arabicName.isNotEmpty)
-                            Text(
-                              d.arabicName,
-                              style: const TextStyle(
-                                color: AppColors.accentCyan,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 13,
-                              ),
-                            ),
-                        ],
+                      Text(
+                        d.tradeName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5),
                       ),
+                      if (d.arabicName.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          d.arabicName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppColors.accentCyan,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12.5,
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 4),
                       Wrap(
                         spacing: 8,

@@ -1,9 +1,9 @@
 {
-  "version": "2.1.7",
-  "releaseDate": "2026-11-26",
+  "version": "2.1.9",
+  "releaseDate": "2026-11-28",
   "githubRepo": "emontal110/PenRx-",
-  "desktopDownloadUrl": "https://github.com/emontal110/PenRx-/releases/download/v2.1.7/PenRX-Plus-Setup-v2.1.7.exe",
-  "androidDownloadUrl": "https://github.com/emontal110/PenRx-/releases/download/v2.1.7/PenRX+.apk",
+  "desktopDownloadUrl": "https://github.com/emontal110/PenRx-/releases/download/v2.1.9/PenRX-Plus-Setup-v2.1.9.exe",
+  "androidDownloadUrl": "https://github.com/emontal110/PenRx-/releases/download/v2.1.9/PenRX+.apk",
   "releaseNotes": "PenRX+ Official Automated Release",
-  "versionCode": 28
+  "versionCode": 30
 }

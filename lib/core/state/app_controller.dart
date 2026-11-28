@@ -42,9 +42,9 @@ class AppController extends ChangeNotifier {
   List<ClinicBranch> branches = const [
     ClinicBranch(
       id: 'main',
-      name: 'الفرع الرئيسي — دمياط',
-      address: 'دمياط — شارع الجلاء — برج الأطباء',
-      phone: '01094085228',
+      name: 'الفرع الرئيسي',
+      address: '',
+      phone: '',
       isDefault: true,
     ),
   ];
@@ -54,14 +54,14 @@ class AppController extends ChangeNotifier {
   List<ClinicStaffProfile> staffProfiles = const [
     ClinicStaffProfile(
       id: 'doc_1',
-      fullName: 'د. محمد أحمد الشناوي',
+      fullName: 'الطبيب',
       role: 'DOCTOR',
-      specialty: 'الباطنة العامة والجهاز الهضمي',
+      specialty: '',
       branchId: 'main',
     ),
     ClinicStaffProfile(
       id: 'rec_1',
-      fullName: 'مكتب الاستقبال وحجز الأدوار',
+      fullName: 'الاستقبال',
       role: 'RECEPTIONIST',
       specialty: 'الاستقبال',
       branchId: 'main',
@@ -161,9 +161,6 @@ class AppController extends ChangeNotifier {
         clinicalProtocols = list.map((e) => ClinicalProtocol.fromJson(Map<String, dynamic>.from(e))).toList();
       } catch (_) {}
     }
-    if (clinicalProtocols.isEmpty) {
-      clinicalProtocols = _defaultStarterProtocols();
-    }
 
     await DrugSearchEngine.instance.ensureInitialized(customClinicDrugs: customDrugs);
 
@@ -184,65 +181,6 @@ class AppController extends ChangeNotifier {
     isInitialized = true;
     notifyListeners();
   }
-
-  List<ClinicalProtocol> _defaultStarterProtocols() => const [
-        ClinicalProtocol(
-          id: 'proto_flu',
-          titleAr: 'بروتوكول نزلات البرد والإنفلونزا',
-          specialty: 'الباطنة العامة',
-          diagnosisHint: 'Acute Upper Respiratory Tract Infection',
-          items: [
-            PrescribedItem(
-              id: 'p1',
-              tradeName: 'Congestal Tab',
-              genericName: 'Paracetamol + Chlorpheniramine + Pseudoephedrine',
-              form: 'أقراص',
-              dosage: 'قرص واحد',
-              frequency: 'كل 8 ساعات',
-              timing: 'بعد الأكل',
-              duration: 'لمدة 5 أيام',
-            ),
-            PrescribedItem(
-              id: 'p2',
-              tradeName: 'Vitamin C 1000mg Eff',
-              genericName: 'Ascorbic Acid',
-              form: 'فوار',
-              dosage: 'قرص فوار على نصف كوب ماء',
-              frequency: 'مرة واحدة يومياً',
-              timing: 'بعد الأكل',
-              duration: 'لمدة 7 أيام',
-            ),
-          ],
-        ),
-        ClinicalProtocol(
-          id: 'proto_gerd',
-          titleAr: 'بروتوكول ارتجاع المريء والحموضة',
-          specialty: 'الجهاز الهضمي',
-          diagnosisHint: 'GERD / Gastritis',
-          items: [
-            PrescribedItem(
-              id: 'p3',
-              tradeName: 'Controloc 40mg Tab',
-              genericName: 'Pantoprazole',
-              form: 'أقراص',
-              dosage: 'قرص واحد',
-              frequency: 'مرة واحدة يومياً',
-              timing: 'قبل الأكل بنصف ساعة',
-              duration: 'لمدة شهر',
-            ),
-            PrescribedItem(
-              id: 'p4',
-              tradeName: 'Gaviscon Advance Susp',
-              genericName: 'Sodium Alginate',
-              form: 'شراب',
-              dosage: '10 مل',
-              frequency: 'عند اللزوم',
-              timing: 'بعد الأكل وقبل النوم',
-              duration: 'لمدة أسبوعين',
-            ),
-          ],
-        ),
-      ];
 
   Future<void> _loadAndVerifySubscription(SharedPreferences prefs) async {
     final rawSub = prefs.getString(_kSubStateKey);
@@ -523,6 +461,30 @@ class AppController extends ChangeNotifier {
       items: List<PrescribedItem>.from(draftItems),
     );
     clinicalProtocols = [proto, ...clinicalProtocols];
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_kProtocolsKey, jsonEncode(clinicalProtocols.map((e) => e.toJson()).toList()));
+    notifyListeners();
+  }
+
+  Future<void> renameClinicalProtocol(String id, String newTitle) async {
+    if (newTitle.trim().isEmpty) return;
+    clinicalProtocols = clinicalProtocols.map((p) {
+      if (p.id != id) return p;
+      return ClinicalProtocol(
+        id: p.id,
+        titleAr: newTitle.trim(),
+        specialty: p.specialty,
+        diagnosisHint: p.diagnosisHint,
+        items: p.items,
+      );
+    }).toList();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_kProtocolsKey, jsonEncode(clinicalProtocols.map((e) => e.toJson()).toList()));
+    notifyListeners();
+  }
+
+  Future<void> deleteClinicalProtocol(String id) async {
+    clinicalProtocols = clinicalProtocols.where((p) => p.id != id).toList();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_kProtocolsKey, jsonEncode(clinicalProtocols.map((e) => e.toJson()).toList()));
     notifyListeners();

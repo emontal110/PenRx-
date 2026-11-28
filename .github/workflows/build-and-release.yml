@@ -14,7 +14,7 @@ on:
       release_tag:
         description: "Release tag (e.g. v2.1.0)"
         required: false
-        default: "v2.1.7"
+        default: "v2.1.9"
 
 permissions:
   contents: write
@@ -109,6 +109,8 @@ jobs:
 
       - name: Generate Windows Runner & Build Native Release EXE
         shell: pwsh
+        env:
+          CL: /D_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS
         run: |
           flutter config --enable-windows-desktop
           if (-not (Test-Path "windows\CMakeLists.txt")) {

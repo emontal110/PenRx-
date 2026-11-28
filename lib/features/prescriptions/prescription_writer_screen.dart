@@ -15,7 +15,6 @@ class PrescriptionWriterScreen extends StatefulWidget {
 
 class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
   late TextEditingController _nameCtrl;
-  late TextEditingController _ageCtrl;
   late TextEditingController _phoneCtrl;
   late TextEditingController _weightCtrl;
   late TextEditingController _heightCtrl;
@@ -24,10 +23,10 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
   late TextEditingController _allergiesCtrl;
   late TextEditingController _historyCtrl;
   late TextEditingController _diagnosisCtrl;
-  late TextEditingController _consultDateCtrl;
   late TextEditingController _generalNotesCtrl;
 
   bool _expandExtraVitals = false;
+  bool _expandClinicalExam = false;
 
   @override
   void initState() {
@@ -38,7 +37,6 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
   void _initControllersFromDraft() {
     final p = widget.controller.draftPatient;
     _nameCtrl = TextEditingController(text: p.name);
-    _ageCtrl = TextEditingController(text: p.age);
     _phoneCtrl = TextEditingController(text: p.phone);
     _weightCtrl = TextEditingController(text: p.weightKg);
     _heightCtrl = TextEditingController(text: p.heightCm);
@@ -47,7 +45,6 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
     _allergiesCtrl = TextEditingController(text: p.drugAllergies);
     _historyCtrl = TextEditingController(text: p.medicalHistory);
     _diagnosisCtrl = TextEditingController(text: p.diagnosis);
-    _consultDateCtrl = TextEditingController(text: p.consultationDate);
     _generalNotesCtrl = TextEditingController(text: widget.controller.draftGeneralNotes);
   }
 
@@ -57,7 +54,6 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
     final p = widget.controller.draftPatient;
     if (_nameCtrl.text != p.name && p.name.isNotEmpty) {
       _nameCtrl.text = p.name;
-      _ageCtrl.text = p.age;
       _phoneCtrl.text = p.phone;
       _weightCtrl.text = p.weightKg;
       _heightCtrl.text = p.heightCm;
@@ -70,7 +66,6 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
     widget.controller.updateDraftPatient(
       widget.controller.draftPatient.copyWith(
         name: _nameCtrl.text.trim(),
-        age: _ageCtrl.text.trim(),
         phone: _phoneCtrl.text.trim(),
         weightKg: _weightCtrl.text.trim(),
         heightCm: _heightCtrl.text.trim(),
@@ -79,7 +74,6 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
         drugAllergies: _allergiesCtrl.text.trim(),
         medicalHistory: _historyCtrl.text.trim(),
         diagnosis: _diagnosisCtrl.text.trim(),
-        consultationDate: _consultDateCtrl.text.trim(),
       ),
     );
   }
@@ -88,6 +82,145 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
     TopSpotlightDrugSearchModal.openTopDocked(
       context,
       onDrugConfirmed: (item) => widget.controller.addDraftItem(item),
+    );
+  }
+
+  Future<void> _showCreateProtocolDialog() async {
+    final ctrl = widget.controller;
+    if (ctrl.draftItems.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('أضف أدوية للروشتة أولاً لحفظها كبروتوكول')),
+      );
+      return;
+    }
+    final titleCtrl = TextEditingController();
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('حفظ كبروتوكول جديد', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+        content: TextField(
+          controller: titleCtrl,
+          autofocus: true,
+          decoration: const InputDecoration(labelText: 'اسم البروتوكول'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+          ElevatedButton(
+            onPressed: () {
+              if (titleCtrl.text.trim().isNotEmpty) Navigator.pop(ctx, true);
+            },
+            child: const Text('حفظ'),
+          ),
+        ],
+      ),
+    );
+    if (saved == true && titleCtrl.text.trim().isNotEmpty) {
+      await ctrl.saveDraftAsProtocol(titleCtrl.text.trim());
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تم حفظ "${titleCtrl.text.trim()}"')),
+        );
+      }
+    }
+  }
+
+  Future<void> _showManageProtocolsSheet() async {
+    final ctrl = widget.controller;
+    final palette = AppPalette.of(context);
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          final list = ctrl.clinicalProtocols;
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text('إدارة البروتوكولات', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900)),
+                      ),
+                      IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close_rounded)),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  if (list.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 24),
+                      child: Center(child: Text('لا توجد بروتوكولات محفوظة', style: TextStyle(color: palette.textSecondary))),
+                    )
+                  else
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.5),
+                      child: ListView.separated(
+                        shrinkWrap: true,
+                        itemCount: list.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 8),
+                        itemBuilder: (_, i) {
+                          final p = list[i];
+                          return Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                            decoration: BoxDecoration(
+                              color: palette.bgElevated,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: palette.borderSubtle),
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(p.titleAr, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+                                      Text('${p.items.length} أدوية', style: TextStyle(fontSize: 11.5, color: palette.textSecondary)),
+                                    ],
+                                  ),
+                                ),
+                                IconButton(
+                                  icon: Icon(Icons.edit_outlined, size: 20, color: palette.primaryEmerald),
+                                  onPressed: () async {
+                                    final renameCtrl = TextEditingController(text: p.titleAr);
+                                    final ok = await showDialog<bool>(
+                                      context: ctx,
+                                      builder: (dCtx) => AlertDialog(
+                                        title: const Text('تعديل اسم البروتوكول', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900)),
+                                        content: TextField(controller: renameCtrl, autofocus: true, decoration: const InputDecoration(labelText: 'الاسم الجديد')),
+                                        actions: [
+                                          TextButton(onPressed: () => Navigator.pop(dCtx, false), child: const Text('إلغاء')),
+                                          ElevatedButton(onPressed: () => Navigator.pop(dCtx, true), child: const Text('حفظ')),
+                                        ],
+                                      ),
+                                    );
+                                    if (ok == true && renameCtrl.text.trim().isNotEmpty) {
+                                      await ctrl.renameClinicalProtocol(p.id, renameCtrl.text.trim());
+                                      setSheetState(() {});
+                                    }
+                                  },
+                                ),
+                                IconButton(
+                                  icon: const Icon(Icons.delete_outline_rounded, size: 20, color: AppColors.dangerRose),
+                                  onPressed: () async {
+                                    await ctrl.deleteClinicalProtocol(p.id);
+                                    setSheetState(() {});
+                                  },
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 
@@ -213,23 +346,38 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
           ),
           const SizedBox(height: 12),
 
-          // شريط البروتوكولات السريعة
+          // شريط البروتوكولات السريعة (إنشاء، تطبيق، وإدارة كاملة)
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
-              children: ctrl.clinicalProtocols.map((proto) => Padding(
-                    padding: const EdgeInsets.only(left: 8),
-                    child: ActionChip(
-                      avatar: Icon(Icons.bolt_rounded, size: 16, color: palette.primaryEmerald),
-                      label: Text(proto.titleAr, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
-                      onPressed: () {
-                        ctrl.applyClinicalProtocol(proto);
-                        if (_diagnosisCtrl.text.isEmpty && proto.diagnosisHint.isNotEmpty) {
-                          _diagnosisCtrl.text = proto.diagnosisHint;
-                        }
-                      },
-                    ),
-                  )).toList(),
+              children: [
+                ActionChip(
+                  avatar: Icon(Icons.add_circle_outline_rounded, size: 16, color: palette.primaryEmerald),
+                  label: Text('بروتوكول جديد', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: palette.primaryEmerald)),
+                  onPressed: _showCreateProtocolDialog,
+                ),
+                if (ctrl.clinicalProtocols.isNotEmpty) ...[
+                  const SizedBox(width: 8),
+                  ActionChip(
+                    avatar: Icon(Icons.tune_rounded, size: 16, color: palette.textSecondary),
+                    label: const Text('إدارة', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                    onPressed: _showManageProtocolsSheet,
+                  ),
+                ],
+                ...ctrl.clinicalProtocols.map((proto) => Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ActionChip(
+                        avatar: Icon(Icons.bolt_rounded, size: 16, color: palette.primaryEmerald),
+                        label: Text(proto.titleAr, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                        onPressed: () {
+                          ctrl.applyClinicalProtocol(proto);
+                          if (_diagnosisCtrl.text.isEmpty && proto.diagnosisHint.isNotEmpty) {
+                            _diagnosisCtrl.text = proto.diagnosisHint;
+                          }
+                        },
+                      ),
+                    )),
+              ],
             ),
           ),
           const SizedBox(height: 12),
@@ -354,15 +502,10 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
           keyboardType: TextInputType.phone,
           onChanged: (_) => _syncPatientToController(),
           decoration: const InputDecoration(
-            labelText: 'رقم الواتساب *',
+            labelText: 'رقم الهاتف *',
             hintText: '010xxxxxxxx',
-            prefixIcon: Icon(Icons.chat_rounded, color: AppColors.primaryEmerald),
+            prefixIcon: Icon(Icons.phone_rounded, color: AppColors.primaryEmerald),
           ),
-        );
-        final ageField = TextField(
-          controller: _ageCtrl,
-          onChanged: (_) => _syncPatientToController(),
-          decoration: const InputDecoration(labelText: 'السن'),
         );
 
         final weightField = TextField(controller: _weightCtrl, onChanged: (_) => _syncPatientToController(), decoration: const InputDecoration(labelText: 'الوزن (كجم)'));
@@ -374,11 +517,6 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
           controller: _diagnosisCtrl,
           onChanged: (_) => _syncPatientToController(),
           decoration: const InputDecoration(labelText: 'التشخيص الطبي'),
-        );
-        final consultDateField = TextField(
-          controller: _consultDateCtrl,
-          onChanged: (_) => _syncPatientToController(),
-          decoration: const InputDecoration(labelText: 'موعد الاستشارة'),
         );
         final historyField = TextField(
           controller: _historyCtrl,
@@ -418,18 +556,12 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
                 if (isNarrow) ...[
                   nameField,
                   const SizedBox(height: 10),
-                  Row(children: [
-                    Expanded(flex: 2, child: phoneField),
-                    const SizedBox(width: 8),
-                    Expanded(flex: 1, child: ageField),
-                  ]),
+                  phoneField,
                 ] else
                   Row(children: [
                     Expanded(flex: 3, child: nameField),
                     const SizedBox(width: 10),
                     Expanded(flex: 2, child: phoneField),
-                    const SizedBox(width: 10),
-                    Expanded(flex: 1, child: ageField),
                   ]),
 
                 if (_expandExtraVitals) ...[
@@ -459,9 +591,8 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
                 ],
 
                 if (ctrl.isDoctorRole) ...[
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 12),
                   Container(
-                    padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
                       color: palette.bgElevated,
                       borderRadius: BorderRadius.circular(14),
@@ -470,51 +601,60 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('بيانات الكشف السريري', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, color: palette.primaryEmerald)),
-                        const SizedBox(height: 10),
-                        if (isNarrow) ...[
-                          diagnosisField,
-                          const SizedBox(height: 8),
-                          consultDateField,
-                          const SizedBox(height: 8),
-                          historyField,
-                          const SizedBox(height: 8),
-                          allergiesField,
-                        ] else ...[
-                          Row(children: [
-                            Expanded(flex: 2, child: diagnosisField),
-                            const SizedBox(width: 10),
-                            Expanded(child: consultDateField),
-                          ]),
-                          const SizedBox(height: 10),
-                          Row(children: [
-                            Expanded(child: historyField),
-                            const SizedBox(width: 10),
-                            Expanded(child: allergiesField),
-                          ]),
-                        ],
+                        InkWell(
+                          borderRadius: BorderRadius.circular(14),
+                          onTap: () => setState(() => _expandClinicalExam = !_expandClinicalExam),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                            child: Row(
+                              children: [
+                                Icon(Icons.medical_information_outlined, size: 18, color: palette.primaryEmerald),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    'بيانات كشف المريض',
+                                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: palette.primaryEmerald),
+                                  ),
+                                ),
+                                Icon(
+                                  _expandClinicalExam ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
+                                  color: palette.primaryEmerald,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        if (_expandClinicalExam)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                            child: Column(
+                              children: [
+                                diagnosisField,
+                                const SizedBox(height: 8),
+                                if (isNarrow) ...[
+                                  historyField,
+                                  const SizedBox(height: 8),
+                                  allergiesField,
+                                ] else
+                                  Row(children: [
+                                    Expanded(child: historyField),
+                                    const SizedBox(width: 10),
+                                    Expanded(child: allergiesField),
+                                  ]),
+                              ],
+                            ),
+                          ),
                       ],
                     ),
                   ),
                 ],
 
                 const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'الأدوية الموصوفة (${ctrl.draftItems.length})',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900, color: palette.textPrimary),
-                      ),
-                    ),
-                    ElevatedButton.icon(
-                      onPressed: _openTopDrugSearch,
-                      icon: const Icon(Icons.add_rounded, size: 18),
-                      label: const Text('إضافة دواء'),
-                    ),
-                  ],
+                Text(
+                  'الأدوية الموصوفة (${ctrl.draftItems.length})',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900, color: palette.textPrimary),
                 ),
                 const SizedBox(height: 10),
                 if (ctrl.draftItems.isEmpty)
