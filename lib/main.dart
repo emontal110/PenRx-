@@ -6,7 +6,6 @@ import 'core/state/app_controller.dart';
 import 'core/theme/app_theme.dart';
 import 'features/dashboard/dashboard_screen.dart';
 import 'features/history/history_screen.dart';
-import 'features/patients/patients_screen.dart';
 import 'features/prescriptions/prescription_writer_screen.dart';
 import 'features/reception/reception_screen.dart';
 import 'features/settings/settings_screen.dart';
@@ -18,12 +17,47 @@ void main() async {
   runApp(PenRxPlusUnifiedApp(controller: controller));
 }
 
-class PenRxPlusUnifiedApp extends StatelessWidget {
+class PenRxPlusUnifiedApp extends StatefulWidget {
   final AppController controller;
   const PenRxPlusUnifiedApp({super.key, required this.controller});
 
   @override
+  State<PenRxPlusUnifiedApp> createState() => _PenRxPlusUnifiedAppState();
+}
+
+class _PenRxPlusUnifiedAppState extends State<PenRxPlusUnifiedApp> with WidgetsBindingObserver {
+  DateTime? _pausedAt;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final ctrl = widget.controller;
+    if (!ctrl.settings.biometricLockEnabled) return;
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+      _pausedAt ??= DateTime.now();
+    } else if (state == AppLifecycleState.resumed && _pausedAt != null) {
+      final elapsed = DateTime.now().difference(_pausedAt!).inSeconds;
+      _pausedAt = null;
+      if (elapsed >= ctrl.settings.biometricTimeoutSeconds) {
+        ctrl.lockApp();
+      }
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final controller = widget.controller;
     return AnimatedBuilder(
       animation: controller,
       builder: (ctx, _) {
@@ -118,18 +152,21 @@ class _BiometricLockScreenState extends State<_BiometricLockScreen> {
                     style: TextStyle(fontSize: 18.5, fontWeight: FontWeight.w900),
                   ),
                   const SizedBox(height: 16),
-                  TextField(
-                    controller: _pinCtrl,
-                    obscureText: true,
-                    textAlign: TextAlign.center,
-                    decoration: const InputDecoration(hintText: 'رمز العيادة السري (PIN)'),
-                    onSubmitted: (v) {
-                      if (v.trim() == widget.controller.settings.clinicPin) {
-                        widget.controller.unlockApp();
-                      }
-                    },
-                  ),
-                  const SizedBox(height: 14),
+                  if (widget.controller.settings.clinicPin.trim().isNotEmpty) ...[
+                    TextField(
+                      controller: _pinCtrl,
+                      obscureText: true,
+                      keyboardType: TextInputType.number,
+                      textAlign: TextAlign.center,
+                      decoration: const InputDecoration(hintText: 'رمز العيادة السري (PIN)'),
+                      onSubmitted: (v) {
+                        if (DeviceSecurityService.verifyPin(v, widget.controller.settings.clinicPin)) {
+                          widget.controller.unlockApp();
+                        }
+                      },
+                    ),
+                    const SizedBox(height: 14),
+                  ],
                   Row(
                     children: [
                       Expanded(
@@ -139,17 +176,19 @@ class _BiometricLockScreenState extends State<_BiometricLockScreen> {
                           label: const Text('فتح بالبصمة'),
                         ),
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: () {
-                            if (_pinCtrl.text.trim() == widget.controller.settings.clinicPin) {
-                              widget.controller.unlockApp();
-                            }
-                          },
-                          child: const Text('تأكيد'),
+                      if (widget.controller.settings.clinicPin.trim().isNotEmpty) ...[
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: () {
+                              if (DeviceSecurityService.verifyPin(_pinCtrl.text, widget.controller.settings.clinicPin)) {
+                                widget.controller.unlockApp();
+                              }
+                            },
+                            child: const Text('تأكيد'),
+                          ),
                         ),
-                      ),
+                      ],
                     ],
                   ),
                 ],
@@ -180,11 +219,6 @@ class _MainResponsiveShell extends StatelessWidget {
           'page': PrescriptionWriterScreen(controller: controller)
         },
         {
-          'label': 'المرضى',
-          'icon': Icons.people_alt_rounded,
-          'page': PatientsScreen(controller: controller)
-        },
-        {
           'label': 'السجل',
           'icon': Icons.inventory_2_rounded,
           'page': HistoryScreen(controller: controller)
@@ -211,11 +245,6 @@ class _MainResponsiveShell extends StatelessWidget {
         'label': 'الروشتة',
         'icon': Icons.edit_document,
         'page': PrescriptionWriterScreen(controller: controller)
-      },
-      {
-        'label': 'المرضى',
-        'icon': Icons.people_alt_rounded,
-        'page': PatientsScreen(controller: controller)
       },
       {
         'label': 'السجل',

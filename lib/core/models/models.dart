@@ -739,11 +739,13 @@ class ClinicIdentitySettings {
   final bool showWatermark;
   final bool showQrCode;
   final bool biometricLockEnabled;
+  final int biometricTimeoutSeconds;
   final bool soloClinicMode; // وضع العيادة الصغيرة بدون موظف استقبال
   final double defaultExamFee;
   final double defaultReExamFee;
   final double defaultConsultationFee;
   final String clinicPin;
+  final String clinicSubtitleAr;
   final Map<String, bool> visiblePatientFields;
 
   const ClinicIdentitySettings({
@@ -757,6 +759,7 @@ class ClinicIdentitySettings {
     this.address = '',
     this.workingHours = '',
     this.footerNotes = '',
+    this.clinicSubtitleAr = '',
     this.logoBase64,
     this.primaryColorHex = '#10B981',
     this.fontFamily = 'Cairo',
@@ -767,11 +770,12 @@ class ClinicIdentitySettings {
     this.showWatermark = true,
     this.showQrCode = true,
     this.biometricLockEnabled = false,
+    this.biometricTimeoutSeconds = 120,
     this.soloClinicMode = false,
     this.defaultExamFee = 250,
     this.defaultReExamFee = 100,
     this.defaultConsultationFee = 0,
-    this.clinicPin = '0000',
+    this.clinicPin = '',
     this.visiblePatientFields = const {
       'age': true,
       'gender': true,
@@ -799,6 +803,9 @@ class ClinicIdentitySettings {
     String? address,
     String? workingHours,
     String? footerNotes,
+    String? clinicSubtitleAr,
+    String? logoBase64,
+    bool clearLogo = false,
     String? primaryColorHex,
     String? paperSize,
     String? templateId,
@@ -807,6 +814,7 @@ class ClinicIdentitySettings {
     bool? showWatermark,
     bool? showQrCode,
     bool? biometricLockEnabled,
+    int? biometricTimeoutSeconds,
     bool? soloClinicMode,
     double? defaultExamFee,
     double? defaultReExamFee,
@@ -824,7 +832,8 @@ class ClinicIdentitySettings {
       address: address ?? this.address,
       workingHours: workingHours ?? this.workingHours,
       footerNotes: footerNotes ?? this.footerNotes,
-      logoBase64: logoBase64,
+      clinicSubtitleAr: clinicSubtitleAr ?? this.clinicSubtitleAr,
+      logoBase64: clearLogo ? null : (logoBase64 ?? this.logoBase64),
       primaryColorHex: primaryColorHex ?? this.primaryColorHex,
       fontFamily: fontFamily,
       paperSize: paperSize ?? this.paperSize,
@@ -834,6 +843,7 @@ class ClinicIdentitySettings {
       showWatermark: showWatermark ?? this.showWatermark,
       showQrCode: showQrCode ?? this.showQrCode,
       biometricLockEnabled: biometricLockEnabled ?? this.biometricLockEnabled,
+      biometricTimeoutSeconds: biometricTimeoutSeconds ?? this.biometricTimeoutSeconds,
       soloClinicMode: soloClinicMode ?? this.soloClinicMode,
       defaultExamFee: defaultExamFee ?? this.defaultExamFee,
       defaultReExamFee: defaultReExamFee ?? this.defaultReExamFee,
@@ -854,6 +864,7 @@ class ClinicIdentitySettings {
     'address': address,
     'workingHours': workingHours,
     'footerNotes': footerNotes,
+    'clinicSubtitleAr': clinicSubtitleAr,
     'logoBase64': logoBase64,
     'primaryColorHex': primaryColorHex,
     'fontFamily': fontFamily,
@@ -864,6 +875,7 @@ class ClinicIdentitySettings {
     'showWatermark': showWatermark,
     'showQrCode': showQrCode,
     'biometricLockEnabled': biometricLockEnabled,
+    'biometricTimeoutSeconds': biometricTimeoutSeconds,
     'soloClinicMode': soloClinicMode,
     'defaultExamFee': defaultExamFee,
     'defaultReExamFee': defaultReExamFee,
@@ -902,6 +914,7 @@ class ClinicIdentitySettings {
       address: (j['address'] ?? '').toString(),
       workingHours: (j['workingHours'] ?? '').toString(),
       footerNotes: (j['footerNotes'] ?? '').toString(),
+      clinicSubtitleAr: (j['clinicSubtitleAr'] ?? '').toString(),
       logoBase64: j['logoBase64']?.toString(),
       primaryColorHex: (j['primaryColorHex'] ?? '#10B981').toString(),
       fontFamily: (j['fontFamily'] ?? 'Cairo').toString(),
@@ -912,11 +925,12 @@ class ClinicIdentitySettings {
       showWatermark: j['showWatermark'] != false,
       showQrCode: j['showQrCode'] != false,
       biometricLockEnabled: j['biometricLockEnabled'] == true,
+      biometricTimeoutSeconds: (j['biometricTimeoutSeconds'] as num?)?.toInt() ?? 120,
       soloClinicMode: j['soloClinicMode'] == true,
       defaultExamFee: (j['defaultExamFee'] as num?)?.toDouble() ?? 250,
       defaultReExamFee: (j['defaultReExamFee'] as num?)?.toDouble() ?? 100,
       defaultConsultationFee: (j['defaultConsultationFee'] as num?)?.toDouble() ?? 0,
-      clinicPin: (j['clinicPin'] ?? '0000').toString(),
+      clinicPin: (j['clinicPin'] ?? '').toString(),
       visiblePatientFields: parsedFields,
     );
   }

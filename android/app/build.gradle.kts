@@ -26,15 +26,14 @@ android {
     signingConfigs {
         create("release") {
             val keystoreFile = file("penrx-release.keystore")
-            if (keystoreFile.exists()) {
+            val envStorePass = System.getenv("KEYSTORE_PASSWORD")?.trim()
+            val envKeyAlias = System.getenv("KEY_ALIAS")?.trim()
+            val envKeyPass = System.getenv("KEY_PASSWORD")?.trim()
+            if (keystoreFile.exists() && !envStorePass.isNullOrEmpty() && !envKeyAlias.isNullOrEmpty() && !envKeyPass.isNullOrEmpty()) {
                 storeFile = keystoreFile
-                val envStorePass = System.getenv("KEYSTORE_PASSWORD")
-                val envKeyAlias = System.getenv("KEY_ALIAS")
-                val envKeyPass = System.getenv("KEY_PASSWORD")
-
-                storePassword = if (!envStorePass.isNullOrBlank()) envStorePass.trim() else "penrx123456"
-                keyAlias = if (!envKeyAlias.isNullOrBlank()) envKeyAlias.trim() else "penrx"
-                keyPassword = if (!envKeyPass.isNullOrBlank()) envKeyPass.trim() else "penrx123456"
+                storePassword = envStorePass
+                keyAlias = envKeyAlias
+                keyPassword = envKeyPass
             }
         }
     }
@@ -42,7 +41,8 @@ android {
     buildTypes {
         release {
             val keystoreFile = file("penrx-release.keystore")
-            signingConfig = if (keystoreFile.exists()) {
+            val hasEnvCreds = !System.getenv("KEYSTORE_PASSWORD").isNullOrBlank()
+            signingConfig = if (keystoreFile.exists() && hasEnvCreds) {
                 signingConfigs.getByName("release")
             } else {
                 signingConfigs.getByName("debug")

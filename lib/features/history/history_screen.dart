@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/services/whatsapp_share_service.dart';
 import '../../core/state/app_controller.dart';
 import '../../core/theme/app_theme.dart';
+import '../patients/patients_screen.dart';
 
 class HistoryScreen extends StatefulWidget {
   final AppController controller;
@@ -12,11 +13,81 @@ class HistoryScreen extends StatefulWidget {
 }
 
 class _HistoryScreenState extends State<HistoryScreen> {
+  int _innerTab = 0; // 0: سجل المرضى | 1: سجل الروشتات والأرشيف
   bool _showArchiveTab = false;
   final TextEditingController _searchCtrl = TextEditingController();
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final isMobile = MediaQuery.of(context).size.width < 600;
+
+    return Column(
+      children: [
+        Padding(
+          padding: EdgeInsets.fromLTRB(isMobile ? 12 : 20, isMobile ? 12 : 16, isMobile ? 12 : 20, 0),
+          child: Container(
+            decoration: BoxDecoration(
+              color: palette.bgSurface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: palette.borderSubtle),
+            ),
+            child: Row(
+              children: [
+                _tabButton(palette, 0, 'سجل المرضى', Icons.people_alt_rounded),
+                _tabButton(palette, 1, 'سجل الروشتات والأرشيف', Icons.inventory_2_rounded),
+              ],
+            ),
+          ),
+        ),
+        Expanded(
+          child: _innerTab == 0
+              ? PatientsScreen(controller: widget.controller)
+              : _buildPrescriptionsHistory(palette, isMobile),
+        ),
+      ],
+    );
+  }
+
+  Widget _tabButton(AppPalette palette, int idx, String label, IconData icon) {
+    final active = _innerTab == idx;
+    return Expanded(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => setState(() => _innerTab = idx),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                color: active ? palette.primaryEmerald : Colors.transparent,
+                width: 2.5,
+              ),
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 20, color: active ? palette.primaryEmerald : palette.textSecondary),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: active ? FontWeight.w900 : FontWeight.w600,
+                  color: active ? palette.textPrimary : palette.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPrescriptionsHistory(AppPalette palette, bool isMobile) {
     final ctrl = widget.controller;
     final query = _searchCtrl.text.trim().toLowerCase();
 
@@ -27,8 +98,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
           rx.patient.phone.contains(query) ||
           rx.items.any((it) => it.tradeName.toLowerCase().contains(query));
     }).toList();
-
-    final isMobile = MediaQuery.of(context).size.width < 600;
 
     return Padding(
       padding: EdgeInsets.all(isMobile ? 12 : 20),
@@ -76,7 +145,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
           Expanded(
             child: list.isEmpty
                 ? Center(
-                    child: Text('لا توجد روشتات في هذا القسم حالياً.', style: TextStyle(color: AppPalette.of(context).textSecondary)),
+                    child: Text('لا توجد روشتات في هذا القسم حالياً.', style: TextStyle(color: palette.textSecondary)),
                   )
                 : ListView.separated(
                     itemCount: list.length,
@@ -86,9 +155,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       return Container(
                         padding: EdgeInsets.all(isMobile ? 12 : 16),
                         decoration: BoxDecoration(
-                          color: AppPalette.of(context).bgSurface,
+                          color: palette.bgSurface,
                           borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: AppPalette.of(context).borderSubtle),
+                          border: Border.all(color: palette.borderSubtle),
                         ),
                         child: Row(
                           children: [
@@ -107,7 +176,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                     '${rx.createdAt.toString().substring(0, 16)} • ${rx.items.map((e) => e.tradeName).join("، ")}',
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(color: AppPalette.of(context).textSecondary, fontSize: 12),
+                                    style: TextStyle(color: palette.textSecondary, fontSize: 12),
                                   ),
                                 ],
                               ),
@@ -116,7 +185,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
                               visualDensity: VisualDensity.compact,
                               tooltip: 'إرسال واتساب',
                               icon: const Icon(Icons.send_rounded, color: AppColors.primaryEmerald, size: 20),
-                              onPressed: () => WhatsAppShareService.sharePrescriptionViaWhatsApp(
+                              onPressed: () => WhatsAppShareService.promptAndSharePrescription(
+                                context: context,
                                 rx: rx,
                                 clinic: ctrl.settings,
                               ),

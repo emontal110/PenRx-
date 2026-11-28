@@ -1,5 +1,7 @@
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
@@ -128,12 +130,85 @@ class LivePrescriptionPreviewCard extends StatelessWidget {
     }
   }
 
-  static Future<Uint8List> generatePdfBytes({
+  /// التقاط الروشتة كصورة PNG عالية الدقة مطابقة 100% للمعاينة
+  static Future<Uint8List?> capturePngBytes({
+    required BuildContext context,
     required ClinicIdentitySettings settings,
     required PatientVitals patient,
     required List<PrescribedItem> items,
     required String generalNotes,
   }) async {
+    final boundaryKey = GlobalKey();
+    final overlay = Overlay.of(context, rootOverlay: true);
+    late OverlayEntry entry;
+
+    entry = OverlayEntry(
+      builder: (_) => Positioned(
+        left: -10000,
+        top: -10000,
+        child: Material(
+          color: Colors.transparent,
+          child: Directionality(
+            textDirection: TextDirection.rtl,
+            child: SizedBox(
+              width: 520,
+              child: RepaintBoundary(
+                key: boundaryKey,
+                child: LivePrescriptionPreviewCard(
+                  settings: settings,
+                  patient: patient,
+                  items: items,
+                  generalNotes: generalNotes,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    overlay.insert(entry);
+    try {
+      await Future.delayed(const Duration(milliseconds: 90));
+      if (WidgetsBinding.instance.hasScheduledFrame) {
+        await WidgetsBinding.instance.endOfFrame;
+      }
+      final renderObj = boundaryKey.currentContext?.findRenderObject();
+      if (renderObj is! RenderRepaintBoundary) return null;
+      if (renderObj.debugNeedsPaint) {
+        await Future.delayed(const Duration(milliseconds: 90));
+      }
+      final uiImage = await renderObj.toImage(pixelRatio: 2.5);
+      try {
+        final byteData = await uiImage.toByteData(format: ui.ImageByteFormat.png);
+        return byteData?.buffer.asUint8List();
+      } finally {
+        uiImage.dispose();
+      }
+    } finally {
+      entry.remove();
+    }
+  }
+
+  static Future<Uint8List> generatePdfBytes({
+    required ClinicIdentitySettings settings,
+    required PatientVitals patient,
+    required List<PrescribedItem> items,
+    required String generalNotes,
+    BuildContext? context,
+    Uint8List? preCapturedPng,
+  }) async {
+    Uint8List? pngBytes = preCapturedPng;
+    if (pngBytes == null && context != null) {
+      pngBytes = await capturePngBytes(
+        context: context,
+        settings: settings,
+        patient: patient,
+        items: items,
+        generalNotes: generalNotes,
+      );
+    }
+
     final doc = pw.Document();
     final pageFormat = settings.paperSize == 'A4'
         ? PdfPageFormat.a4
@@ -142,6 +217,20 @@ class LivePrescriptionPreviewCard extends StatelessWidget {
             : settings.paperSize == 'B5'
                 ? const PdfPageFormat(176 * PdfPageFormat.mm, 250 * PdfPageFormat.mm)
                 : PdfPageFormat.a5;
+
+    if (pngBytes != null && pngBytes.isNotEmpty) {
+      final pwImage = pw.MemoryImage(pngBytes);
+      doc.addPage(
+        pw.Page(
+          pageFormat: pageFormat,
+          margin: const pw.EdgeInsets.all(14),
+          build: (_) => pw.Center(
+            child: pw.Image(pwImage, fit: pw.BoxFit.contain),
+          ),
+        ),
+      );
+      return doc.save();
+    }
 
     final accent = settings.templateId == 'luxury_gold'
         ? PdfColors.amber800
@@ -187,7 +276,7 @@ class LivePrescriptionPreviewCard extends StatelessWidget {
                   pw.SizedBox(height: 8),
                 ],
                 pw.Text(
-                  'Patient: ${patient.name.isEmpty ? "Clinic Patient" : patient.name} | Age: ${patient.age} | BP: ${patient.bloodPressure} | Sugar: ${patient.bloodSugarMgDl} | Date: ${DateTime.now().toString().substring(0, 10)}',
+                  'Patient: ${patient.name.isEmpty ? "Clinic Patient" : patient.name} | Date: ${DateTime.now().toString().substring(0, 10)}',
                   style: const pw.TextStyle(fontSize: 9),
                 ),
                 pw.Divider(color: accent),
@@ -233,12 +322,14 @@ class LivePrescriptionPreviewCard extends StatelessWidget {
     required PatientVitals patient,
     required List<PrescribedItem> items,
     required String generalNotes,
+    BuildContext? context,
   }) async {
     final bytes = await generatePdfBytes(
       settings: settings,
       patient: patient,
       items: items,
       generalNotes: generalNotes,
+      context: context,
     );
     await Printing.layoutPdf(onLayout: (_) async => bytes);
   }

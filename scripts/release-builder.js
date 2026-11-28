@@ -288,7 +288,44 @@ if (shouldPush) {
   } catch {
     console.log("[i] GitHub Actions workflow (.github/workflows/build-and-release.yml) will build & publish the full release.");
   }
+
+  // Cleanup old local & remote tags (keep latest 2)
+  try {
+    const allTags = execSync("git tag --sort=-creatordate", { cwd: rootDir })
+      .toString()
+      .split(/\r?\n/)
+      .map((t) => t.trim())
+      .filter(Boolean);
+    const keep = new Set([`v${activeVersion}`, ...allTags.slice(0, 2)]);
+    const toDelete = allTags.filter((t) => !keep.has(t));
+    if (toDelete.length > 0) {
+      console.log(`[Cleanup] Removing ${toDelete.length} old tag(s)...`);
+      for (const oldTag of toDelete) {
+        try {
+          execSync(`git tag -d ${oldTag}`, { cwd: rootDir, stdio: "ignore" });
+        } catch {}
+      }
+      // Batch delete from origin (20 at a time)
+      for (let i = 0; i < toDelete.length; i += 20) {
+        const batch = toDelete.slice(i, i + 20).join(" ");
+        try {
+          execSync(`git push ${remoteUrl} --delete ${batch}`, { cwd: rootDir, stdio: "ignore" });
+        } catch {}
+      }
+    }
+  } catch {}
 }
+
+// Cleanup old versioned binaries in releases/ (keep latest + unversioned)
+try {
+  for (const f of fs.readdirSync(releasesDir)) {
+    if (
+      (f.startsWith("PenRX-Plus-v") && f !== `PenRX-Plus-v${activeVersion}.apk` && f !== `PenRX-Plus-Setup-v${activeVersion}.exe`)
+    ) {
+      fs.unlinkSync(path.join(releasesDir, f));
+    }
+  }
+} catch {}
 completeStep(5, `Release v${activeVersion} Finalized`);
 
 console.log("\n====================================================================");

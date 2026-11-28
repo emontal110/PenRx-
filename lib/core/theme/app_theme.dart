@@ -64,16 +64,16 @@ class AppPalette {
 
   static const AppPalette light = AppPalette(
     isDark: false,
-    bgDeep: Color(0xFFF1F5F9),
+    bgDeep: Color(0xFFF6F8FB),
     bgSurface: Color(0xFFFFFFFF),
-    bgElevated: Color(0xFFF8FAFC),
-    textPrimary: Color(0xFF0F172A),
-    textSecondary: Color(0xFF475569),
+    bgElevated: Color(0xFFF1F5F9),
+    textPrimary: Color(0xFF1E3A5F),
+    textSecondary: Color(0xFF52627A),
     textMuted: Color(0xFF64748B),
-    borderSubtle: Color(0xFFCBD5E1),
-    primaryEmerald: Color(0xFF059669),
-    accentCyan: Color(0xFF0284C7),
-    heroBannerGradient: [Color(0xFFECFDF5), Color(0xFFE0F2FE)],
+    borderSubtle: Color(0xFFDCE3EE),
+    primaryEmerald: Color(0xFF1E3A5F),
+    accentCyan: Color(0xFFD4AF37),
+    heroBannerGradient: [Color(0xFFEEF3FA), Color(0xFFFCF6E3)],
   );
 
   static AppPalette of(BuildContext context) {
@@ -191,7 +191,7 @@ class AppTheme {
     );
   }
 
-  /// 2. الوضع النهاري الطبي الاحترافي (Professional Clinical Light Mode)
+  /// 2. الوضع النهاري الملكي (Royal Navy & Gold Light Mode - FurniFlow)
   static ThemeData get lightClinicalTheme {
     const p = AppPalette.light;
     return ThemeData(
@@ -203,11 +203,11 @@ class AppTheme {
       colorScheme: ColorScheme.light(
         primary: p.primaryEmerald,
         secondary: p.accentCyan,
-        tertiary: const Color(0xFFD97706),
+        tertiary: const Color(0xFFD4AF37),
         surface: p.bgSurface,
         error: AppColors.dangerRose,
         onPrimary: Colors.white,
-        onSecondary: Colors.white,
+        onSecondary: const Color(0xFF0F2038),
         onSurface: p.textPrimary,
       ),
       cardTheme: CardThemeData(

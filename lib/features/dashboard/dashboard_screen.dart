@@ -307,7 +307,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   ),
                                   IconButton(
                                     icon: Icon(Icons.send_rounded, color: palette.primaryEmerald),
-                                    onPressed: () => WhatsAppShareService.sharePrescriptionViaWhatsApp(rx: rx, clinic: ctrl.settings),
+                                    onPressed: () => WhatsAppShareService.promptAndSharePrescription(
+                                      context: context,
+                                      rx: rx,
+                                      clinic: ctrl.settings,
+                                    ),
                                   ),
                                 ],
                               ),

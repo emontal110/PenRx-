@@ -1,13 +1,9 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:http/http.dart' as http;
-import '../../core/config/app_config.dart';
 import '../../core/models/models.dart';
-import '../../core/services/sync_and_backup_service.dart';
 import '../../core/state/app_controller.dart';
 import '../../core/theme/app_theme.dart';
 import '../prescriptions/live_prescription_preview.dart';
+import 'other_settings_tab.dart';
 
 class SettingsScreen extends StatefulWidget {
   final AppController controller;
@@ -18,21 +14,9 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  int _subTab = 0; // 0: الاشتراك وربط الأجهزة | 1: هوية الروشتة والقوالب | 2: الفروع والمستخدمين ووضع العيادة | 3: النسخ والأمان
+  int _subTab = 0; // 0: هوية الروشتة | 1: العيادة والفروع | 2: إعدادات أخرى
 
-  // حالة كارد الاشتراك المبسط
-  bool _showAvailablePlans = false;
-  SubscriptionPlanSpec? _selectedPlanForPayment;
-  String _paymentMethod = 'VODAFONE_CASH'; // VODAFONE_CASH | INSTAPAY
-  bool _submittingPayment = false;
-
-  // حقول الدفع الأربعة المطلوبة بالضبط
-  late TextEditingController _payDoctorCtrl;
-  late TextEditingController _payClinicCtrl;
-  final TextEditingController _paySenderPhoneCtrl = TextEditingController();
-  final TextEditingController _payReceiptRefCtrl = TextEditingController();
-
-  // حقول هوية العيادة
+  // حقول هوية الروشتة
   late TextEditingController _clinicArCtrl;
   late TextEditingController _clinicEnCtrl;
   late TextEditingController _docArCtrl;
@@ -55,8 +39,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void initState() {
     super.initState();
     final s = widget.controller.settings;
-    _payDoctorCtrl = TextEditingController(text: s.doctorNameAr);
-    _payClinicCtrl = TextEditingController(text: s.clinicNameAr);
     _clinicArCtrl = TextEditingController(text: s.clinicNameAr);
     _clinicEnCtrl = TextEditingController(text: s.clinicNameEn);
     _docArCtrl = TextEditingController(text: s.doctorNameAr);
@@ -70,121 +52,38 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _consultFeeCtrl = TextEditingController(text: s.defaultConsultationFee.toStringAsFixed(0));
   }
 
-  Future<void> _submitSubscriptionPayment() async {
-    final plan = _selectedPlanForPayment;
-    if (plan == null) return;
-    if (_payDoctorCtrl.text.trim().isEmpty ||
-        _payClinicCtrl.text.trim().isEmpty ||
-        _paySenderPhoneCtrl.text.trim().isEmpty ||
-        _payReceiptRefCtrl.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('يرجى استكمال جميع حقول الدفع الأربعة قبل الإرسال')),
-      );
-      return;
-    }
-
-    setState(() => _submittingPayment = true);
-    try {
-      final res = await http.post(
-        Uri.parse('${AppConfig.cloudBaseUrl}/api/subscriptions'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'machineId': widget.controller.deviceId,
-          'doctorName': _payDoctorCtrl.text.trim(),
-          'clinicName': _payClinicCtrl.text.trim(),
-          'senderPhone': _paySenderPhoneCtrl.text.trim(),
-          'transactionRef': _payReceiptRefCtrl.text.trim(),
-          'paymentMethod': _paymentMethod == 'INSTAPAY' ? 'instapay' : 'vodafone',
-          'planId': plan.id,
-          'planName': plan.nameAr,
-          'amountEgp': plan.priceEgp,
-          'durationDays': plan.durationDays,
-        }),
-      ).timeout(const Duration(seconds: 10));
-
-      if (mounted) {
-        final ok = res.statusCode >= 200 && res.statusCode < 300;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              ok
-                  ? 'تم إرسال طلب الاشتراك وتوثيقه في قاعدة البيانات بنجاح! سيتم التفعيل فوراً.'
-                  : 'تم استلام الطلب وسيتم التحقق منه وتفعيله تلقائياً.',
-            ),
-          ),
-        );
-        setState(() {
-          _selectedPlanForPayment = null;
-          _showAvailablePlans = false;
-          _paySenderPhoneCtrl.clear();
-          _payReceiptRefCtrl.clear();
-        });
-      }
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تعذر الاتصال بالخادم حالياً — تأكد من الإنترنت وأعد المحاولة.')),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _submittingPayment = false);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
-    final isDark = widget.controller.themeMode == ThemeMode.dark;
     final isMobile = MediaQuery.of(context).size.width < 600;
     return SingleChildScrollView(
       padding: EdgeInsets.all(isMobile ? 12 : 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'الإعدادات والاشتراك',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: isMobile ? 18 : 21, fontWeight: FontWeight.w900, color: palette.textPrimary),
-                ),
-              ),
-              ActionChip(
-                avatar: Icon(
-                  isDark ? Icons.wb_sunny_rounded : Icons.nightlight_round,
-                  size: 16,
-                  color: isDark ? AppColors.vipGold : palette.primaryEmerald,
-                ),
-                label: Text(
-                  isDark ? 'النهاري' : 'الليلي',
-                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
-                ),
-                onPressed: widget.controller.toggleThemeMode,
-              ),
-            ],
+          Text(
+            'الإعدادات',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: isMobile ? 18 : 21, fontWeight: FontWeight.w900, color: palette.textPrimary),
           ),
           const SizedBox(height: 12),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
-                _tabBtn(palette, 0, 'الاشتراك والأجهزة', Icons.workspace_premium_rounded),
+                _tabBtn(palette, 0, 'هوية الروشتة', Icons.palette_outlined),
                 const SizedBox(width: 8),
-                _tabBtn(palette, 1, 'هوية الروشتة والقوالب', Icons.palette_outlined),
+                _tabBtn(palette, 1, 'العيادة والفروع', Icons.account_tree_outlined),
                 const SizedBox(width: 8),
-                _tabBtn(palette, 2, 'العيادة والفروع', Icons.account_tree_outlined),
-                const SizedBox(width: 8),
-                _tabBtn(palette, 3, 'النسخ والأمان', Icons.security_rounded),
+                _tabBtn(palette, 2, 'إعدادات أخرى', Icons.tune_rounded),
               ],
             ),
           ),
           const SizedBox(height: 16),
-          if (_subTab == 0) _buildUltraSimpleSubscriptionTab(palette),
-          if (_subTab == 1) _buildIdentityAndTemplatesTab(palette),
-          if (_subTab == 2) _buildClinicModeBranchesStaffTab(palette),
-          if (_subTab == 3) _buildBackupAndSecurityTab(palette),
+          if (_subTab == 0) _buildIdentityAndTemplatesTab(palette),
+          if (_subTab == 1) _buildClinicModeBranchesStaffTab(palette),
+          if (_subTab == 2) OtherSettingsTab(controller: widget.controller),
         ],
       ),
     );
@@ -208,249 +107,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
       side: BorderSide(color: active ? palette.primaryEmerald : palette.borderSubtle),
       showCheckmark: false,
       onSelected: (_) => setState(() => _subTab = idx),
-    );
-  }
-
-  /// نظام الاشتراكات المبسط للغاية داخل الإعدادات:
-  /// 1) كارد واحد فقط عليه: معرف الجهاز، نوع الباقة، تاريخ الصلاحية، والمدة المتبقية بشكل مميز
-  /// 2) عند الضغط على الكارد: تنسدل كروت بسيطة أسفل بعض (نوع الاشتراك + السعر + عدد الأيام فقط بدون مميزات)
-  /// 3) عند اختيار باقة: شاشة الدفع (فودافون كاش / إنستاباي — 01094085228 — 4 حقول فقط)
-  Widget _buildUltraSimpleSubscriptionTab(AppPalette palette) {
-    final ctrl = widget.controller;
-    final expiryFormatted = ctrl.subscriptionExpiresAt.toIso8601String().substring(0, 10);
-
-    // المرحلة 3: شاشة الدفع المباشر بعد اختيار باقة محددة
-    if (_selectedPlanForPayment != null) {
-      final plan = _selectedPlanForPayment!;
-      return Card(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'تفعيل: ${plan.nameAr} (${plan.priceEgp} ج.م / ${plan.durationDays} يوم)',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900, color: palette.primaryEmerald),
-                    ),
-                  ),
-                  TextButton.icon(
-                    onPressed: () => setState(() => _selectedPlanForPayment = null),
-                    icon: const Icon(Icons.arrow_forward_rounded, size: 16),
-                    label: const Text('تغيير'),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-
-              // خيارا الدفع فقط: فودافون كاش / إنستاباي
-              Row(
-                children: [
-                  Expanded(
-                    child: ChoiceChip(
-                      label: const Center(child: Text('فودافون كاش', style: TextStyle(fontWeight: FontWeight.w800))),
-                      selected: _paymentMethod == 'VODAFONE_CASH',
-                      onSelected: (_) => setState(() => _paymentMethod = 'VODAFONE_CASH'),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: ChoiceChip(
-                      label: const Center(child: Text('إنستا باي (InstaPay)', style: TextStyle(fontWeight: FontWeight.w800))),
-                      selected: _paymentMethod == 'INSTAPAY',
-                      onSelected: (_) => setState(() => _paymentMethod = 'INSTAPAY'),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-
-              // رقم التحويل المعتمد 01094085228
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: AppColors.vipGold.withOpacity(0.14),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.vipGold.withOpacity(0.6)),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('رقم التحويل (${_paymentMethod == "VODAFONE_CASH" ? "فودافون كاش" : "إنستا باي"}):', style: TextStyle(fontSize: 12, color: palette.textSecondary)),
-                          const Text(AppConfig.officialTransferNumber, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: AppColors.vipGold, letterSpacing: 1)),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    OutlinedButton.icon(
-                      onPressed: () {
-                        Clipboard.setData(const ClipboardData(text: AppConfig.officialTransferNumber));
-                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم نسخ رقم التحويل 01094085228')));
-                      },
-                      icon: const Icon(Icons.copy_rounded, size: 16),
-                      label: const Text('نسخ'),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 14),
-
-              // حقول الدفع الأربعة بالضبط
-              TextField(controller: _payDoctorCtrl, decoration: const InputDecoration(labelText: 'اسم الطبيب *')),
-              const SizedBox(height: 10),
-              TextField(controller: _payClinicCtrl, decoration: const InputDecoration(labelText: 'اسم العيادة *')),
-              const SizedBox(height: 10),
-              TextField(controller: _paySenderPhoneCtrl, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'رقم الهاتف المحول منه *')),
-              const SizedBox(height: 10),
-              TextField(controller: _payReceiptRefCtrl, decoration: const InputDecoration(labelText: 'رقم العملية / المرجعي *')),
-              const SizedBox(height: 16),
-
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: _submittingPayment ? null : _submitSubscriptionPayment,
-                  icon: const Icon(Icons.verified_rounded),
-                  label: Text(_submittingPayment ? 'جاري التوثيق في قاعدة البيانات...' : 'تأكيد وإرسال بيانات التحويل'),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    // المرحلة 1 + 2: كارد الاشتراك الواحد + الكروت البسيطة المنسدلة أسفله عند الضغط
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        InkWell(
-          borderRadius: BorderRadius.circular(22),
-          onTap: () => setState(() => _showAvailablePlans = !_showAvailablePlans),
-          child: Container(
-            padding: const EdgeInsets.all(22),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(colors: palette.heroBannerGradient),
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: palette.primaryEmerald, width: 1.6),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('معرف الجهاز', style: TextStyle(fontSize: 11.5, color: palette.textSecondary)),
-                          SelectableText(ctrl.deviceId, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w900, color: palette.textPrimary, letterSpacing: 0.8)),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(colors: [Color(0xFF10B981), Color(0xFF06B6D4)]),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Column(
-                        children: [
-                          const Text('المتبقي', style: TextStyle(color: Colors.white70, fontSize: 10.5)),
-                          Text('${ctrl.daysRemaining} يوم', style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Divider(color: palette.borderSubtle),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('الباقة الحالية', style: TextStyle(fontSize: 11.5, color: palette.textSecondary)),
-                          Text(ctrl.subscriptionPlanName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: palette.textPrimary)),
-                        ],
-                      ),
-                    ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text('تاريخ الانتهاء', style: TextStyle(fontSize: 11.5, color: palette.textSecondary)),
-                        Text(expiryFormatted, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: palette.primaryEmerald)),
-                      ],
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(_showAvailablePlans ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded, size: 18, color: palette.primaryEmerald),
-                    const SizedBox(width: 4),
-                    Text(
-                      _showAvailablePlans ? 'إخفاء الباقات' : 'عرض باقات التجديد',
-                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: palette.primaryEmerald),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-
-        // كروت بسيطة أسفل بعض بدون ذكر أي مميزات (نوع الاشتراك + السعر + عدد الأيام فقط)
-        if (_showAvailablePlans) ...[
-          const SizedBox(height: 14),
-          ...AppConfig.plans.values.where((p) => !p.isTrial).map((plan) {
-            return Container(
-              margin: const EdgeInsets.only(bottom: 10),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(16),
-                onTap: () => setState(() => _selectedPlanForPayment = plan),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-                  decoration: BoxDecoration(
-                    color: palette.bgSurface,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: palette.borderSubtle),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(plan.nameAr, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900, color: palette.textPrimary)),
-                          Text('${plan.durationDays} يوم', style: TextStyle(fontSize: 12.5, color: palette.textSecondary, fontWeight: FontWeight.w700)),
-                        ],
-                      ),
-                      Row(
-                        children: [
-                          Text('${plan.priceEgp} ج.م', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: palette.primaryEmerald)),
-                          const SizedBox(width: 10),
-                          Icon(Icons.arrow_back_ios_new_rounded, size: 16, color: palette.textSecondary),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          }),
-        ],
-      ],
     );
   }
 
@@ -894,59 +550,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ),
       ],
-    );
-  }
-
-  Widget _buildBackupAndSecurityTab(AppPalette palette) {
-    final ctrl = widget.controller;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SwitchListTile(
-              title: const Text('تفعيل قفل البصمة الحيوية (Fingerprint / Windows Hello / FaceID)'),
-              value: ctrl.settings.biometricLockEnabled,
-              onChanged: (v) => ctrl.updateSettings(ctrl.settings.copyWith(biometricLockEnabled: v)),
-            ),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              children: [
-                ElevatedButton.icon(
-                  onPressed: () async {
-                    final res = await SyncAndBackupService.instance.cleanSmartCache();
-                    if (mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تم تنظيف الكاش (${res["freedKb"]} KB)')));
-                    }
-                  },
-                  icon: const Icon(Icons.cleaning_services_rounded),
-                  label: const Text('تنظيف الكاش الذكي'),
-                ),
-                OutlinedButton.icon(
-                  onPressed: () async {
-                    final ok = await SyncAndBackupService.instance.syncCloudBackup(
-                      settings: ctrl.settings,
-                      branches: ctrl.branches,
-                      prescriptions: ctrl.prescriptions,
-                      customDrugs: ctrl.customDrugs,
-                    );
-                    if (mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(ok ? 'تمت المزامنة السحابية مع Supabase بنجاح' : 'تم الحفظ محلياً بنجاح')),
-                      );
-                    }
-                  },
-                  icon: const Icon(Icons.cloud_upload_outlined),
-                  label: const Text('نسخ احتياطي سحابي فوري'),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

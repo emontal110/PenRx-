@@ -748,17 +748,21 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
               style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF059669)),
               onPressed: () async {
                 _syncPatientToController();
+                if (WhatsAppShareService.normalizeEgyptianPhone(_phoneCtrl.text).isEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('يرجى إدخال رقم هاتف المريض أولاً لإرسال الروشتة عبر واتساب'),
+                      backgroundColor: AppColors.dangerRose,
+                    ),
+                  );
+                  return;
+                }
                 final saved = await ctrl.saveCurrentPrescription();
-                final pdfBytes = await LivePrescriptionPreviewCard.generatePdfBytes(
-                  settings: ctrl.settings,
-                  patient: saved.patient,
-                  items: saved.items,
-                  generalNotes: saved.generalNotes,
-                );
-                await WhatsAppShareService.sharePrescriptionViaWhatsApp(
+                if (!mounted) return;
+                await WhatsAppShareService.promptAndSharePrescription(
+                  context: context,
                   rx: saved,
                   clinic: ctrl.settings,
-                  attachmentBytes: pdfBytes,
                 );
               },
               icon: const Icon(Icons.send_rounded),
@@ -772,6 +776,7 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
                   patient: ctrl.draftPatient,
                   items: ctrl.draftItems,
                   generalNotes: _generalNotesCtrl.text,
+                  context: context,
                 );
               },
               icon: const Icon(Icons.print_rounded),

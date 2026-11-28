@@ -14,7 +14,7 @@ on:
       release_tag:
         description: "Release tag (e.g. v2.1.0)"
         required: false
-        default: "v2.1.9"
+        default: "v2.1.10"
 
 permissions:
   contents: write
@@ -60,13 +60,15 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if [ -n "$KEYSTORE_BASE64" ]; then
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
             echo "$KEYSTORE_BASE64" | base64 --decode > android/app/penrx-release.keystore
+            echo "storeFile=penrx-release.keystore" > android/key.properties
+            echo "storePassword=${KEYSTORE_PASSWORD}" >> android/key.properties
+            echo "keyAlias=${KEY_ALIAS}" >> android/key.properties
+            echo "keyPassword=${KEY_PASSWORD}" >> android/key.properties
+          else
+            echo "[i] Release keystore secrets not configured — using debug signing fallback."
           fi
-          echo "storeFile=penrx-release.keystore" > android/key.properties
-          echo "storePassword=${KEYSTORE_PASSWORD:-penrx123456}" >> android/key.properties
-          echo "keyAlias=${KEY_ALIAS:-penrx}" >> android/key.properties
-          echo "keyPassword=${KEY_PASSWORD:-penrx123456}" >> android/key.properties
 
       - name: Extract version from pubspec.yaml
         id: version
@@ -199,3 +201,18 @@ jobs:
             final-release/*.apk
             final-release/*.exe
             final-release/SHA256SUMS.txt
+
+      - name: Cleanup Old Releases & Tags (Keep Latest 2)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          CURRENT_TAG="${{ github.event.inputs.release_tag || github.ref_name }}"
+          TAGS=$(gh release list --repo "${{ github.repository }}" --limit 100 --json tagName --jq '.[].tagName')
+          COUNT=0
+          for TAG in $TAGS; do
+            COUNT=$((COUNT + 1))
+            if [ "$TAG" != "$CURRENT_TAG" ] && [ "$COUNT" -gt 2 ]; then
+              echo "Deleting old release & tag: $TAG"
+              gh release delete "$TAG" --repo "${{ github.repository }}" --yes --cleanup-tag || true
+            fi
+          done

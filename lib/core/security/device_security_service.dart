@@ -163,6 +163,23 @@ class DeviceSecurityService {
     }
   }
 
+  /// تجزئة وتأكيد رمز القفل السري للعيادة (SHA-256)
+  static String hashPin(String pin) {
+    final clean = pin.trim();
+    if (clean.isEmpty) return '';
+    return sha256.convert(utf8.encode('penrx-pin-v1:$clean')).toString();
+  }
+
+  static bool verifyPin(String input, String stored) {
+    final cleanInput = input.trim();
+    final cleanStored = stored.trim();
+    if (cleanInput.isEmpty || cleanStored.isEmpty) return false;
+    if (cleanStored.length == 64 && RegExp(r'^[a-f0-9]{64}$').hasMatch(cleanStored)) {
+      return hashPin(cleanInput) == cleanStored;
+    }
+    return cleanInput == cleanStored;
+  }
+
   static Future<bool> authenticateWithBiometrics({
     String reason = 'يرجى تأكيد هويتك لفتح منظومة PenRX+ الطبية',
   }) async {

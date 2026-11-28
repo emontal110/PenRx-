@@ -31,12 +31,14 @@ class AppController extends ChangeNotifier {
 
   // بيانات الاشتراك المبسطة
   String deviceId = 'PRX-LOADING';
-  String subscriptionStatus = 'TRIAL'; // 'TRIAL' | 'ACTIVE' | 'PENDING' | 'EXPIRED'
+  String subscriptionStatus =
+      'TRIAL'; // 'TRIAL' | 'ACTIVE' | 'PENDING' | 'EXPIRED'
   String subscriptionPlanId = 'trial';
   String subscriptionPlanName = 'الفترة التجريبية المجانية';
   DateTime subscriptionExpiresAt = DateTime.now().add(const Duration(days: 30));
   int daysRemaining = 30;
   List<String> linkedDevices = [];
+  String deviceToken = '';
 
   ClinicIdentitySettings settings = const ClinicIdentitySettings();
   List<ClinicBranch> branches = const [
@@ -74,8 +76,12 @@ class AppController extends ChangeNotifier {
         orElse: () => staffProfiles.first,
       );
 
-  bool get isDoctorRole => activeStaff.role == 'DOCTOR' || activeStaff.role == 'ASSISTANT' || settings.soloClinicMode;
-  bool get isReceptionistRole => activeStaff.role == 'RECEPTIONIST' && !settings.soloClinicMode;
+  bool get isDoctorRole =>
+      activeStaff.role == 'DOCTOR' ||
+      activeStaff.role == 'ASSISTANT' ||
+      settings.soloClinicMode;
+  bool get isReceptionistRole =>
+      activeStaff.role == 'RECEPTIONIST' && !settings.soloClinicMode;
 
   // طابور الاستقبال وحجز الدور
   List<ReceptionQueueEntry> queueEntries = [];
@@ -114,27 +120,38 @@ class AppController extends ChangeNotifier {
     if (rawBranches != null) {
       try {
         final list = jsonDecode(rawBranches) as List;
-        branches = list.map((e) => ClinicBranch.fromJson(Map<String, dynamic>.from(e))).toList();
+        branches = list
+            .map((e) => ClinicBranch.fromJson(Map<String, dynamic>.from(e)))
+            .toList();
       } catch (_) {}
     }
-    activeBranchId = branches.firstWhere((b) => b.isDefault, orElse: () => branches.first).id;
+    activeBranchId = branches
+        .firstWhere((b) => b.isDefault, orElse: () => branches.first)
+        .id;
 
     final rawStaff = prefs.getString(_kStaffProfilesKey);
     if (rawStaff != null) {
       try {
         final list = jsonDecode(rawStaff) as List;
         if (list.isNotEmpty) {
-          staffProfiles = list.map((e) => ClinicStaffProfile.fromJson(Map<String, dynamic>.from(e))).toList();
+          staffProfiles = list
+              .map((e) =>
+                  ClinicStaffProfile.fromJson(Map<String, dynamic>.from(e)))
+              .toList();
         }
       } catch (_) {}
     }
-    activeStaffId = prefs.getString(_kActiveStaffIdKey) ?? staffProfiles.first.id;
+    activeStaffId =
+        prefs.getString(_kActiveStaffIdKey) ?? staffProfiles.first.id;
 
     final rawRx = prefs.getString(_kPrescriptionsKey);
     if (rawRx != null) {
       try {
         final list = jsonDecode(rawRx) as List;
-        prescriptions = list.map((e) => SavedPrescription.fromJson(Map<String, dynamic>.from(e))).toList();
+        prescriptions = list
+            .map(
+                (e) => SavedPrescription.fromJson(Map<String, dynamic>.from(e)))
+            .toList();
       } catch (_) {}
     }
 
@@ -142,7 +159,9 @@ class AppController extends ChangeNotifier {
     if (rawCustomDrugs != null) {
       try {
         final list = jsonDecode(rawCustomDrugs) as List;
-        customDrugs = list.map((e) => DrugEntity.fromJson(Map<String, dynamic>.from(e))).toList();
+        customDrugs = list
+            .map((e) => DrugEntity.fromJson(Map<String, dynamic>.from(e)))
+            .toList();
       } catch (_) {}
     }
 
@@ -150,7 +169,10 @@ class AppController extends ChangeNotifier {
     if (rawQueue != null) {
       try {
         final list = jsonDecode(rawQueue) as List;
-        queueEntries = list.map((e) => ReceptionQueueEntry.fromJson(Map<String, dynamic>.from(e))).toList();
+        queueEntries = list
+            .map((e) =>
+                ReceptionQueueEntry.fromJson(Map<String, dynamic>.from(e)))
+            .toList();
       } catch (_) {}
     }
 
@@ -158,11 +180,14 @@ class AppController extends ChangeNotifier {
     if (rawProtocols != null) {
       try {
         final list = jsonDecode(rawProtocols) as List;
-        clinicalProtocols = list.map((e) => ClinicalProtocol.fromJson(Map<String, dynamic>.from(e))).toList();
+        clinicalProtocols = list
+            .map((e) => ClinicalProtocol.fromJson(Map<String, dynamic>.from(e)))
+            .toList();
       } catch (_) {}
     }
 
-    await DrugSearchEngine.instance.ensureInitialized(customClinicDrugs: customDrugs);
+    await DrugSearchEngine.instance
+        .ensureInitialized(customClinicDrugs: customDrugs);
 
     if (settings.biometricLockEnabled) {
       isLockedByBiometrics = true;
@@ -189,10 +214,15 @@ class AppController extends ChangeNotifier {
         final map = jsonDecode(rawSub) as Map<String, dynamic>;
         subscriptionStatus = (map['status'] ?? 'TRIAL').toString();
         subscriptionPlanId = (map['planId'] ?? 'trial').toString();
-        subscriptionPlanName = (map['planName'] ?? AppConfig.plans[subscriptionPlanId]?.nameAr ?? 'الفترة التجريبية المجانية').toString();
+        subscriptionPlanName = (map['planName'] ??
+                AppConfig.plans[subscriptionPlanId]?.nameAr ??
+                'الفترة التجريبية المجانية')
+            .toString();
         daysRemaining = (map['daysRemaining'] as num?)?.toInt() ?? 30;
         if (map['expiresAt'] != null) {
-          subscriptionExpiresAt = DateTime.tryParse(map['expiresAt'].toString()) ?? DateTime.now().add(Duration(days: daysRemaining));
+          subscriptionExpiresAt =
+              DateTime.tryParse(map['expiresAt'].toString()) ??
+                  DateTime.now().add(Duration(days: daysRemaining));
         }
       } catch (_) {}
     } else {
@@ -210,30 +240,58 @@ class AppController extends ChangeNotifier {
       );
     }
 
+    deviceToken = prefs.getString('penrx_device_token') ?? '';
     try {
-      final uri = Uri.parse('${AppConfig.cloudBaseUrl}/api/subscriptions').replace(
+      final verifyUri =
+          Uri.parse('${AppConfig.cloudBaseUrl}/api/system/verify').replace(
         queryParameters: {'machineId': deviceId},
       );
-      final res = await http.get(uri).timeout(const Duration(seconds: 5));
+      final res = await http.get(verifyUri).timeout(const Duration(seconds: 6));
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body);
-        if (data is Map<String, dynamic> && data['subscription'] is Map) {
-          final sub = data['subscription'] as Map<String, dynamic>;
-          subscriptionStatus = (sub['status'] ?? subscriptionStatus).toString();
-          subscriptionPlanId = (sub['planId'] ?? subscriptionPlanId).toString();
-          subscriptionPlanName = (sub['planName'] ?? AppConfig.plans[subscriptionPlanId]?.nameAr ?? subscriptionPlanName).toString();
-          if (sub['expiresAt'] != null) {
-            subscriptionExpiresAt = DateTime.tryParse(sub['expiresAt'].toString()) ?? subscriptionExpiresAt;
+        if (data is Map<String, dynamic>) {
+          if (data['token'] != null && data['token'].toString().isNotEmpty) {
+            deviceToken = data['token'].toString();
+            await prefs.setString('penrx_device_token', deviceToken);
           }
-          if (sub['daysRemaining'] is num) {
-            daysRemaining = (sub['daysRemaining'] as num).toInt();
-          } else {
-            final diff = subscriptionExpiresAt.difference(DateTime.now()).inDays;
-            daysRemaining = diff < 0 ? 0 : diff;
-          }
-          final devicesList = sub['allowedMachineIds'] ?? sub['deviceIds'];
-          if (devicesList is List) {
-            linkedDevices = devicesList.map((e) => e.toString()).toList();
+          if (data['subscription'] is Map) {
+            final sub = data['subscription'] as Map<String, dynamic>;
+            subscriptionStatus =
+                (sub['status'] ?? subscriptionStatus).toString();
+            subscriptionPlanId =
+                (sub['planId'] ?? subscriptionPlanId).toString();
+            subscriptionPlanName = (sub['planName'] ??
+                    AppConfig.plans[subscriptionPlanId]?.nameAr ??
+                    subscriptionPlanName)
+                .toString();
+            if (sub['expiresAt'] != null) {
+              subscriptionExpiresAt =
+                  DateTime.tryParse(sub['expiresAt'].toString()) ??
+                      subscriptionExpiresAt;
+            }
+            if (data['daysRemaining'] is num) {
+              daysRemaining = (data['daysRemaining'] as num).toInt();
+            } else if (sub['daysRemaining'] is num) {
+              daysRemaining = (sub['daysRemaining'] as num).toInt();
+            } else {
+              final diff =
+                  subscriptionExpiresAt.difference(DateTime.now()).inDays;
+              daysRemaining = diff < 0 ? 0 : diff;
+            }
+            final devicesList = sub['allowedMachineIds'] ?? sub['deviceIds'];
+            if (devicesList is List) {
+              linkedDevices = devicesList.map((e) => e.toString()).toList();
+            }
+            await prefs.setString(
+              _kSubStateKey,
+              jsonEncode({
+                'status': subscriptionStatus,
+                'planId': subscriptionPlanId,
+                'planName': subscriptionPlanName,
+                'daysRemaining': daysRemaining,
+                'expiresAt': subscriptionExpiresAt.toIso8601String(),
+              }),
+            );
           }
         }
       }
@@ -243,7 +301,8 @@ class AppController extends ChangeNotifier {
   Future<void> toggleThemeMode() async {
     themeMode = themeMode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_kThemeModeKey, themeMode == ThemeMode.light ? 'light' : 'dark');
+    await prefs.setString(
+        _kThemeModeKey, themeMode == ThemeMode.light ? 'light' : 'dark');
     notifyListeners();
   }
 
@@ -267,7 +326,8 @@ class AppController extends ChangeNotifier {
   Future<void> addStaffProfile(ClinicStaffProfile profile) async {
     staffProfiles = [...staffProfiles, profile];
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_kStaffProfilesKey, jsonEncode(staffProfiles.map((e) => e.toJson()).toList()));
+    await prefs.setString(_kStaffProfilesKey,
+        jsonEncode(staffProfiles.map((e) => e.toJson()).toList()));
     notifyListeners();
   }
 
@@ -281,7 +341,8 @@ class AppController extends ChangeNotifier {
   Future<void> updateBranches(List<ClinicBranch> newBranches) async {
     branches = newBranches;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_kBranchesKey, jsonEncode(branches.map((e) => e.toJson()).toList()));
+    await prefs.setString(
+        _kBranchesKey, jsonEncode(branches.map((e) => e.toJson()).toList()));
     notifyListeners();
   }
 
@@ -289,22 +350,26 @@ class AppController extends ChangeNotifier {
     customDrugs = [drug, ...customDrugs];
     DrugSearchEngine.instance.registerCustomDrug(drug);
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_kCustomDrugsKey, jsonEncode(customDrugs.map((e) => e.toJson()).toList()));
+    await prefs.setString(_kCustomDrugsKey,
+        jsonEncode(customDrugs.map((e) => e.toJson()).toList()));
     notifyListeners();
   }
 
   // ===== إدارة طابور الاستقبال وحجز الدور (Reception Queue + Daily Cashbox + Harmony) =====
   List<ReceptionQueueEntry> get todayQueue {
     final now = DateTime.now();
-    return queueEntries.where((q) =>
-        q.branchId == activeBranchId &&
-        q.createdAt.year == now.year &&
-        q.createdAt.month == now.month &&
-        q.createdAt.day == now.day).toList()
+    return queueEntries
+        .where((q) =>
+            q.branchId == activeBranchId &&
+            q.createdAt.year == now.year &&
+            q.createdAt.month == now.month &&
+            q.createdAt.day == now.day)
+        .toList()
       ..sort((a, b) => a.queueNumber.compareTo(b.queueNumber));
   }
 
-  double get todayCashboxTotal => todayQueue.fold(0.0, (sum, q) => sum + q.feeEgp);
+  double get todayCashboxTotal =>
+      todayQueue.fold(0.0, (sum, q) => sum + q.feeEgp);
 
   ReceptionQueueEntry? get currentActivePatientInQueue {
     final inProg = todayQueue.where((q) => q.status == 'IN_PROGRESS');
@@ -319,7 +384,12 @@ class AppController extends ChangeNotifier {
     required String visitType,
     required double feeEgp,
   }) async {
-    final nextNum = todayQueue.isEmpty ? 1 : (todayQueue.map((e) => e.queueNumber).reduce((a, b) => a > b ? a : b) + 1);
+    final nextNum = todayQueue.isEmpty
+        ? 1
+        : (todayQueue
+                .map((e) => e.queueNumber)
+                .reduce((a, b) => a > b ? a : b) +
+            1);
     final entry = ReceptionQueueEntry(
       id: 'Q-${DateTime.now().millisecondsSinceEpoch}',
       queueNumber: nextNum,
@@ -370,31 +440,41 @@ class AppController extends ChangeNotifier {
 
   Future<void> _persistQueueAndPushCloud(ReceptionQueueEntry entry) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_kQueueKey, jsonEncode(queueEntries.map((e) => e.toJson()).toList()));
+    await prefs.setString(
+        _kQueueKey, jsonEncode(queueEntries.map((e) => e.toJson()).toList()));
     try {
-      await http.post(
-        Uri.parse('${AppConfig.cloudBaseUrl}/api/reception/queue'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          ...entry.toJson(),
-          'clinicDeviceId': deviceId,
-        }),
-      ).timeout(const Duration(seconds: 4));
+      await http
+          .post(
+            Uri.parse('${AppConfig.cloudBaseUrl}/api/reception/queue'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              ...entry.toJson(),
+              'clinicDeviceId': deviceId,
+            }),
+          )
+          .timeout(const Duration(seconds: 4));
     } catch (_) {}
   }
 
   Future<void> syncQueueFromCloud() async {
     if (deviceId == 'PRX-LOADING') return;
     try {
-      final uri = Uri.parse('${AppConfig.cloudBaseUrl}/api/reception/queue').replace(
-        queryParameters: {'clinicDeviceId': deviceId, 'branchId': activeBranchId},
+      final uri =
+          Uri.parse('${AppConfig.cloudBaseUrl}/api/reception/queue').replace(
+        queryParameters: {
+          'clinicDeviceId': deviceId,
+          'branchId': activeBranchId
+        },
       );
       final res = await http.get(uri).timeout(const Duration(seconds: 4));
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body);
         final list = (data['queue'] as List?) ?? [];
         if (list.isNotEmpty) {
-          final remote = list.map((e) => ReceptionQueueEntry.fromJson(Map<String, dynamic>.from(e))).toList();
+          final remote = list
+              .map((e) =>
+                  ReceptionQueueEntry.fromJson(Map<String, dynamic>.from(e)))
+              .toList();
           final byId = {for (final q in queueEntries) q.id: q};
           for (final r in remote) {
             byId[r.id] = r;
@@ -462,7 +542,8 @@ class AppController extends ChangeNotifier {
     );
     clinicalProtocols = [proto, ...clinicalProtocols];
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_kProtocolsKey, jsonEncode(clinicalProtocols.map((e) => e.toJson()).toList()));
+    await prefs.setString(_kProtocolsKey,
+        jsonEncode(clinicalProtocols.map((e) => e.toJson()).toList()));
     notifyListeners();
   }
 
@@ -479,14 +560,16 @@ class AppController extends ChangeNotifier {
       );
     }).toList();
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_kProtocolsKey, jsonEncode(clinicalProtocols.map((e) => e.toJson()).toList()));
+    await prefs.setString(_kProtocolsKey,
+        jsonEncode(clinicalProtocols.map((e) => e.toJson()).toList()));
     notifyListeners();
   }
 
   Future<void> deleteClinicalProtocol(String id) async {
     clinicalProtocols = clinicalProtocols.where((p) => p.id != id).toList();
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_kProtocolsKey, jsonEncode(clinicalProtocols.map((e) => e.toJson()).toList()));
+    await prefs.setString(_kProtocolsKey,
+        jsonEncode(clinicalProtocols.map((e) => e.toJson()).toList()));
     notifyListeners();
   }
 
@@ -585,7 +668,109 @@ class AppController extends ChangeNotifier {
   /// المرضى الذين يحين موعد استشارتهم اليوم (Smart Follow-Up Reminders)
   List<SavedPrescription> get followUpsDueToday {
     final todayStr = DateTime.now().toIso8601String().substring(0, 10);
-    return prescriptions.where((rx) => rx.patient.consultationDate.trim() == todayStr).toList();
+    return prescriptions
+        .where((rx) => rx.patient.consultationDate.trim() == todayStr)
+        .toList();
+  }
+
+  void lockApp() {
+    if (settings.biometricLockEnabled && !isLockedByBiometrics) {
+      isLockedByBiometrics = true;
+      notifyListeners();
+    }
+  }
+
+  int countArchivablePrescriptions(int months) {
+    final cutoff = DateTime.now().subtract(Duration(days: months * 30));
+    return prescriptions
+        .where((rx) => !rx.isArchived && rx.createdAt.isBefore(cutoff))
+        .length;
+  }
+
+  Future<int> archiveOldPrescriptions(int months) async {
+    final cutoff = DateTime.now().subtract(Duration(days: months * 30));
+    int count = 0;
+    prescriptions = prescriptions.map((rx) {
+      if (!rx.isArchived && rx.createdAt.isBefore(cutoff)) {
+        count++;
+        return SavedPrescription(
+          id: rx.id,
+          createdAt: rx.createdAt,
+          patient: rx.patient,
+          items: rx.items,
+          generalNotes: rx.generalNotes,
+          branchId: rx.branchId,
+          doctorId: rx.doctorId,
+          isArchived: true,
+          archivedYear: rx.createdAt.year,
+          syncedToCloud: rx.syncedToCloud,
+        );
+      }
+      return rx;
+    }).toList();
+    if (count > 0) {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        _kPrescriptionsKey,
+        jsonEncode(prescriptions.map((e) => e.toJson()).toList()),
+      );
+      notifyListeners();
+    }
+    return count;
+  }
+
+  Future<void> restoreFromBackupPayload(Map<String, dynamic> data) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (data['settings'] is Map) {
+      settings = ClinicIdentitySettings.fromJson(
+          Map<String, dynamic>.from(data['settings']));
+      await prefs.setString(_kSettingsKey, jsonEncode(settings.toJson()));
+    }
+    if (data['branches'] is List) {
+      branches = (data['branches'] as List)
+          .map((e) => ClinicBranch.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+      await prefs.setString(
+          _kBranchesKey, jsonEncode(branches.map((e) => e.toJson()).toList()));
+    }
+    if (data['prescriptions'] is List) {
+      prescriptions = (data['prescriptions'] as List)
+          .map((e) => SavedPrescription.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+      await prefs.setString(_kPrescriptionsKey,
+          jsonEncode(prescriptions.map((e) => e.toJson()).toList()));
+    }
+    if (data['customDrugs'] is List) {
+      customDrugs = (data['customDrugs'] as List)
+          .map((e) => DrugEntity.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+      await prefs.setString(_kCustomDrugsKey,
+          jsonEncode(customDrugs.map((e) => e.toJson()).toList()));
+    }
+    notifyListeners();
+  }
+
+  Future<void> factoryResetData() async {
+    final prefs = await SharedPreferences.getInstance();
+    prescriptions = [];
+    queueEntries = [];
+    customDrugs = [];
+    clinicalProtocols = [];
+    draftItems = [];
+    draftPatient = const PatientVitals();
+    draftGeneralNotes = '';
+    liveInteractionAlerts = [];
+    await prefs.remove(_kPrescriptionsKey);
+    await prefs.remove(_kQueueKey);
+    await prefs.remove(_kCustomDrugsKey);
+    await prefs.remove(_kProtocolsKey);
+    notifyListeners();
+  }
+
+  Future<void> refreshSubscriptionStatus() async {
+    final prefs = await SharedPreferences.getInstance();
+    await _loadAndVerifySubscription(prefs);
+    notifyListeners();
   }
 
   /// سجل المرضى الموحد مع تاريخ القياسات الحيوية للمقارنة التطورية
