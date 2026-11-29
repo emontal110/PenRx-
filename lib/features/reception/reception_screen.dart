@@ -26,10 +26,10 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
   final _feeCtrl = TextEditingController();
 
   String _gender = 'MALE';
-  String _bloodType = 'O+';
+  String _bloodType = 'غير محدد';
   String _sugarType = 'RANDOM'; // FASTING | POST_MEAL | RANDOM
   String _visitType =
-      'EXAM'; // EXAM كشف | RE_EXAM إعادة كشف | CONSULTATION استشارة طبية
+      'EXAM'; // EXAM كشف | RE_EXAM إعادة كشف | CONSULTATION استشارة
   Timer? _syncTimer;
 
   @override
@@ -104,7 +104,9 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
     _weightCtrl.clear();
     _bpCtrl.clear();
     _sugarCtrl.clear();
-    setState(() {});
+    setState(() {
+      _bloodType = 'غير محدد';
+    });
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -221,54 +223,119 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
         children: [
           // 1. شريط الاستقبال وصندوق الحسابات اليومي + شاشة الانتظار
           Container(
-            padding: const EdgeInsets.all(18),
+            padding: EdgeInsets.symmetric(
+              horizontal: isMobile ? 12 : 16,
+              vertical: isMobile ? 10 : 12,
+            ),
             decoration: BoxDecoration(
               gradient: LinearGradient(colors: palette.heroBannerGradient),
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(16),
               border: Border.all(
                   color: palette.primaryEmerald.withValues(alpha: 0.4)),
             ),
-            child: Wrap(
-              spacing: 16,
-              runSpacing: 12,
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                Row(
                   children: [
-                    Text('منظومة الاستقبال وحجز الأدوار الذكية',
-                        style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w900,
-                            color: palette.textPrimary)),
-                    Text(
-                      'إجمالي أدوار اليوم: ${queue.length} • صندوق الحسابات اليومي: ${ctrl.todayCashboxTotal.toStringAsFixed(0)} ج.م',
-                      style:
-                          TextStyle(color: palette.textSecondary, fontSize: 13),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'منظومة الاستقبال وحجز الأدوار',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: isMobile ? 14.5 : 16.5,
+                              fontWeight: FontWeight.w900,
+                              color: palette.textPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'الأدوار: ${queue.length} • الصندوق: ${ctrl.todayCashboxTotal.toStringAsFixed(0)} ج.م',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: palette.textSecondary,
+                              fontSize: isMobile ? 11.5 : 12.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
+                    if (!isMobile) ...[
+                      const SizedBox(width: 12),
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        onPressed: () => ctrl.syncQueueFromCloud(),
+                        icon: const Icon(Icons.sync_rounded, size: 15),
+                        label: const Text('مزامنة', style: TextStyle(fontSize: 12)),
+                      ),
+                      const SizedBox(width: 8),
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        onPressed: _openWaitingRoomTvMode,
+                        icon: const Icon(Icons.tv_rounded, size: 15),
+                        label: const Text('شاشة الانتظار', style: TextStyle(fontSize: 12)),
+                      ),
+                    ],
                   ],
                 ),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    OutlinedButton.icon(
-                      onPressed: () => ctrl.syncQueueFromCloud(),
-                      icon: const Icon(Icons.sync_rounded, size: 18),
-                      label: const Text('مزامنة فورية'),
-                    ),
-                    ElevatedButton.icon(
-                      onPressed: _openWaitingRoomTvMode,
-                      icon: const Icon(Icons.tv_rounded, size: 18),
-                      label: const Text('شاشة انتظار المرضى TV'),
-                    ),
-                  ],
-                ),
+                if (isMobile) ...[
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                            minimumSize: const Size(0, 34),
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          onPressed: () => ctrl.syncQueueFromCloud(),
+                          icon: const Icon(Icons.sync_rounded, size: 14),
+                          label: const Text(
+                            'مزامنة',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 11.5),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                            minimumSize: const Size(0, 34),
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          onPressed: _openWaitingRoomTvMode,
+                          icon: const Icon(Icons.tv_rounded, size: 14),
+                          label: const Text(
+                            'شاشة الانتظار',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 11.5),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
 
           // 2. تنبيه مواعيد الاستشارة المستحقة اليوم (Smart Follow-Up Reminders)
           if (followUps.isNotEmpty) ...[
@@ -381,9 +448,9 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
       isExpanded: true,
       decoration: const InputDecoration(labelText: 'الفصيلة'),
       items: BloodTypeCatalog.allTypes
-          .map((bt) => DropdownMenuItem(value: bt, child: Text(bt)))
+          .map((bt) => DropdownMenuItem(value: bt, child: Text(bt, overflow: TextOverflow.ellipsis)))
           .toList(),
-      onChanged: (v) => setState(() => _bloodType = v ?? 'O+'),
+      onChanged: (v) => setState(() => _bloodType = v ?? 'غير محدد'),
     );
     final heightField = TextField(
       controller: _heightCtrl,
@@ -399,8 +466,13 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
     );
     final bpField = TextField(
       controller: _bpCtrl,
+      keyboardType: TextInputType.number,
+      inputFormatters: [BloodPressureSlashFormatter()],
       onChanged: (_) => setState(() {}),
-      decoration: const InputDecoration(labelText: 'الضغط (120/80)'),
+      decoration: const InputDecoration(
+        labelText: 'الضغط (120/80)',
+        hintText: '120/80',
+      ),
     );
     final sugarField = TextField(
       controller: _sugarCtrl,
@@ -419,11 +491,91 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
       ],
       onChanged: (v) => setState(() => _sugarType = v ?? 'RANDOM'),
     );
-    final feeField = TextField(
-      controller: _feeCtrl,
-      keyboardType: TextInputType.number,
-      decoration: const InputDecoration(labelText: 'الرسوم (ج.م)'),
+    final feeField = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: palette.royalGold.withValues(alpha: palette.isDark ? 0.10 : 0.12),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: palette.royalGold.withValues(alpha: 0.55),
+          width: 1.3,
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: palette.royalGold.withValues(alpha: 0.18),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(Icons.payments_outlined, color: palette.royalGold, size: 19),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: TextField(
+              controller: _feeCtrl,
+              keyboardType: TextInputType.number,
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w900,
+                color: palette.textPrimary,
+              ),
+              decoration: InputDecoration(
+                labelText: 'الرسوم المستحقة',
+                labelStyle: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: palette.isDark ? palette.royalGold : AppColors.royalNavy,
+                ),
+                suffixText: 'ج.م',
+                isDense: true,
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                filled: false,
+                contentPadding: EdgeInsets.zero,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
+
+    Widget buildVisitBtn(String type, String label) {
+      final selected = _visitType == type;
+      return Expanded(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => _onVisitTypeChanged(type),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 9),
+            decoration: BoxDecoration(
+              color: selected
+                  ? palette.primaryEmerald.withValues(alpha: 0.18)
+                  : palette.bgElevated,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: selected ? palette.primaryEmerald : palette.borderSubtle,
+                width: selected ? 1.4 : 1,
+              ),
+            ),
+            child: Text(
+              label,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: isMobile ? 11.5 : 12.5,
+                fontWeight: selected ? FontWeight.w900 : FontWeight.w700,
+                color: selected ? palette.primaryEmerald : palette.textSecondary,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
 
     return Card(
       child: Padding(
@@ -438,25 +590,13 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
                     color: palette.textPrimary)),
             const SizedBox(height: 12),
 
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
+            Row(
               children: [
-                ChoiceChip(
-                  label: const Text('كشف جديد'),
-                  selected: _visitType == 'EXAM',
-                  onSelected: (_) => _onVisitTypeChanged('EXAM'),
-                ),
-                ChoiceChip(
-                  label: const Text('إعادة كشف'),
-                  selected: _visitType == 'RE_EXAM',
-                  onSelected: (_) => _onVisitTypeChanged('RE_EXAM'),
-                ),
-                ChoiceChip(
-                  label: const Text('استشارة طبية'),
-                  selected: _visitType == 'CONSULTATION',
-                  onSelected: (_) => _onVisitTypeChanged('CONSULTATION'),
-                ),
+                buildVisitBtn('EXAM', 'كشف جديد'),
+                const SizedBox(width: 6),
+                buildVisitBtn('RE_EXAM', 'إعادة كشف'),
+                const SizedBox(width: 6),
+                buildVisitBtn('CONSULTATION', 'استشارة'),
               ],
             ),
             const SizedBox(height: 12),
@@ -478,12 +618,8 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
                 Expanded(child: heightField),
                 const SizedBox(width: 8),
                 Expanded(child: weightField),
-              ]),
-              const SizedBox(height: 10),
-              Row(children: [
-                Expanded(child: bpField),
                 const SizedBox(width: 8),
-                Expanded(child: feeField),
+                Expanded(child: bpField),
               ]),
               const SizedBox(height: 10),
               Row(children: [
@@ -491,6 +627,8 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
                 const SizedBox(width: 8),
                 Expanded(child: sugarTypeField),
               ]),
+              const SizedBox(height: 10),
+              feeField,
             ] else ...[
               Row(children: [
                 Expanded(flex: 3, child: nameField),
@@ -505,7 +643,7 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
                 const SizedBox(width: 10),
                 Expanded(child: bloodField),
               ]),
-              const SizedBox(height: 10),
+              const SizedBox(width: 10),
               Row(children: [
                 Expanded(child: heightField),
                 const SizedBox(width: 10),
@@ -513,14 +651,14 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
                 const SizedBox(width: 10),
                 Expanded(child: bpField),
               ]),
-              const SizedBox(height: 10),
+              const SizedBox(width: 10),
               Row(children: [
                 Expanded(child: sugarField),
                 const SizedBox(width: 10),
                 Expanded(child: sugarTypeField),
-                const SizedBox(width: 10),
-                Expanded(child: feeField),
               ]),
+              const SizedBox(height: 12),
+              feeField,
             ],
 
             // لوحة التحليلات الحيوية الذكية الفورية (BMI + الوزن الزائد + الضغط + السكر)

@@ -251,13 +251,27 @@ class _MainResponsiveShell extends StatefulWidget {
   State<_MainResponsiveShell> createState() => _MainResponsiveShellState();
 }
 
-class _MainResponsiveShellState extends State<_MainResponsiveShell> {
+class _MainResponsiveShellState extends State<_MainResponsiveShell> with WidgetsBindingObserver {
   bool _checkedUpdate = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _checkUpdateOnStartup();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && !controller.isLockedByBiometrics && mounted) {
+      InAppUpdaterService.instance.checkOnResumeIfDue(context);
+    }
   }
 
   Future<void> _checkUpdateOnStartup() async {

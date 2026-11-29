@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../config/app_config.dart';
 import '../theme/app_theme.dart';
 
@@ -17,12 +18,17 @@ class InAppUpdaterService {
 
   static const MethodChannel _androidUpdaterChannel =
       MethodChannel('com.penrxplus.app/updater');
+  static const Duration _autoCheckCooldown = Duration(minutes: 15);
+  static const Duration _minCheckCooldown = Duration(seconds: 30);
+  static const String _kLastCheckAtKey = 'penrx_updater_last_check_at';
+  static const String _kLastCheckResultKey = 'penrx_updater_last_result';
 
   Future<Map<String, dynamic>>? _inFlightCheck;
   Map<String, dynamic>? _lastCheckResult;
   DateTime? _lastCheckAt;
   bool _isDialogOpen = false;
   bool _startupCheckCompleted = false;
+  String? _dismissedVersionInSession;
 
   /// مقارنة Semver آمنة (تُرجع true إذا كان latest أحدث من current)
   bool isNewerVersion(String current, String latest) {
@@ -54,22 +60,73 @@ class InAppUpdaterService {
     }
   }
 
-  /// فحص التحديثات عبر نقطة النهاية الموحدة مع منع التكرار والازدواجية
-  Future<Map<String, dynamic>> checkForUpdate({bool force = false}) async {
-    if (!force &&
-        _lastCheckResult != null &&
-        _lastCheckAt != null &&
-        DateTime.now().difference(_lastCheckAt!).inSeconds < 30) {
-      return _lastCheckResult!;
+  Future<Map<String, dynamic>?> _readPersistedCache(Duration maxAge) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final tsMs = prefs.getInt(_kLastCheckAtKey);
+      final raw = prefs.getString(_kLastCheckResultKey);
+      if (tsMs == null || raw == null || raw.isEmpty) return null;
+      final checkedAt = DateTime.fromMillisecondsSinceEpoch(tsMs);
+      if (DateTime.now().difference(checkedAt) >= maxAge) return null;
+
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return null;
+      final map = Map<String, dynamic>.from(decoded);
+      // إبطال الكاش تلقائياً إذا تغيّر إصدار التطبيق المثبت أو فشل الفحص السابق
+      if (map['ok'] != true) return null;
+      if ((map['currentVersion'] ?? '').toString() != AppConfig.appVersion) {
+        return null;
+      }
+      final latest = (map['latestVersion'] ?? '').toString();
+      map['hasUpdate'] = map['hasUpdate'] == true && isNewerVersion(AppConfig.appVersion, latest);
+      _lastCheckResult = map;
+      _lastCheckAt = checkedAt;
+      return map;
+    } catch (_) {
+      return null;
     }
+  }
+
+  Future<void> _persistCache(Map<String, dynamic> res) async {
+    if (res['ok'] != true) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt(_kLastCheckAtKey, DateTime.now().millisecondsSinceEpoch);
+      await prefs.setString(_kLastCheckResultKey, jsonEncode(res));
+    } catch (_) {}
+  }
+
+  /// فحص التحديثات عبر نقطة النهاية الموحدة مع منع التكرار والازدواجية وتخزين فترة التهدئة
+  Future<Map<String, dynamic>> checkForUpdate({
+    bool force = false,
+    bool autoBackground = false,
+  }) async {
     if (_inFlightCheck != null) {
       return _inFlightCheck!;
+    }
+    final cooldown = autoBackground ? _autoCheckCooldown : _minCheckCooldown;
+    if (!force &&
+        _lastCheckResult != null &&
+        _lastCheckResult!['ok'] == true &&
+        (_lastCheckResult!['currentVersion'] ?? '') == AppConfig.appVersion &&
+        _lastCheckAt != null &&
+        DateTime.now().difference(_lastCheckAt!) < cooldown) {
+      return _lastCheckResult!;
+    }
+    if (!force) {
+      final cached = await _readPersistedCache(cooldown);
+      if (cached != null) {
+        return cached;
+      }
     }
     _inFlightCheck = _performCheck();
     try {
       final res = await _inFlightCheck!;
-      _lastCheckResult = res;
-      _lastCheckAt = DateTime.now();
+      if (res['ok'] == true) {
+        _lastCheckResult = res;
+        _lastCheckAt = DateTime.now();
+        await _persistCache(res);
+      }
       return res;
     } finally {
       _inFlightCheck = null;
@@ -139,17 +196,37 @@ class InAppUpdaterService {
     };
   }
 
-  /// تشغيل فحص بدء التشغيل مرة واحدة فقط طوال الجلسة
+  /// تشغيل فحص بدء التشغيل فوراً عند فتح التطبيق مع احترام فترة التهدئة المخزنة
   Future<void> checkOnStartupOnce(BuildContext context) async {
     if (_startupCheckCompleted || kIsWeb) return;
     _startupCheckCompleted = true;
-    await Future.delayed(const Duration(seconds: 2));
+    final checkFuture = checkForUpdate(autoBackground: true);
+    await WidgetsBinding.instance.endOfFrame;
+    final res = await checkFuture;
     if (!context.mounted) return;
-    final res = await checkForUpdate();
-    if (!context.mounted) return;
-    if (res['ok'] == true && res['hasUpdate'] == true) {
+    final latest = (res['latestVersion'] ?? '').toString();
+    if (res['ok'] == true &&
+        res['hasUpdate'] == true &&
+        _dismissedVersionInSession != latest) {
       await showUpdateDialog(context, res);
     }
+  }
+
+  /// فحص هادئ عند العودة للتطبيق فقط إذا انتهت فترة التهدئة (15 دقيقة)
+  Future<void> checkOnResumeIfDue(BuildContext context) async {
+    if (kIsWeb || _isDialogOpen) return;
+    final res = await checkForUpdate(autoBackground: true);
+    if (!context.mounted) return;
+    final latest = (res['latestVersion'] ?? '').toString();
+    if (res['ok'] == true &&
+        res['hasUpdate'] == true &&
+        _dismissedVersionInSession != latest) {
+      await showUpdateDialog(context, res);
+    }
+  }
+
+  void dismissForCurrentSession(String version) {
+    _dismissedVersionInSession = version;
   }
 
   /// تنزيل حزمة التحديث مباشرة داخل التطبيق مع متابعة النسبة المئوية لحظياً
@@ -484,7 +561,13 @@ class _InAppUpdateDialogState extends State<_InAppUpdateDialog> {
       actions: [
         if (_stage == 'prompt') ...[
           TextButton(
-            onPressed: () => Navigator.of(context).pop(),
+            onPressed: () {
+              final v = (widget.updateInfo['latestVersion'] ?? '').toString();
+              if (v.isNotEmpty) {
+                InAppUpdaterService.instance.dismissForCurrentSession(v);
+              }
+              Navigator.of(context).pop();
+            },
             child: const Text('لاحقاً'),
           ),
           ElevatedButton.icon(

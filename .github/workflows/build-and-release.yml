@@ -14,7 +14,7 @@ on:
       release_tag:
         description: "Release tag (e.g. v2.1.0)"
         required: false
-        default: "v2.1.21"
+        default: "v2.1.22"
 
 permissions:
   contents: write
@@ -145,13 +145,17 @@ jobs:
             $env:PATH = "$innoDir;$env:PATH"
           }
           iscc installer\penrx_windows_setup.iss
+          $builtExe = Get-ChildItem dist-windows\PenRX-Plus-Setup-*.exe | Select-Object -First 1
+          if ($builtExe) {
+            Copy-Item $builtExe.FullName "dist-windows\PenRX+-Setup.exe" -Force
+          }
           Get-ChildItem dist-windows\*.exe
 
       - name: Upload Windows Installer Artifact
         uses: actions/upload-artifact@v4
         with:
           name: penrx-windows-exe
-          path: dist-windows\PenRX-Plus-Setup-*.exe
+          path: dist-windows\*.exe
 
   # --------------------------------------------------------------------------
   # JOB 3: Publish Unified Release (APK + Windows EXE + SHA-256 Checksums)

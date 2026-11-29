@@ -1,5 +1,52 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+
+/// منسّق تلقائي لقياس الضغط يضيف علامة / تلقائياً بين الرقمين (مثلاً 12080 -> 120/80 أو 9060 -> 90/60)
+class BloodPressureSlashFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final cleaned = newValue.text.replaceAll(RegExp(r'[^0-9/]'), '');
+    if (cleaned.isEmpty) {
+      return const TextEditingValue(text: '');
+    }
+
+    String formatted;
+    if (cleaned.contains('/')) {
+      final parts = cleaned.split('/');
+      final left = parts[0].length > 3 ? parts[0].substring(0, 3) : parts[0];
+      final rightRaw = parts.sublist(1).join('');
+      final right = rightRaw.length > 3 ? rightRaw.substring(0, 3) : rightRaw;
+      formatted = '$left/$right';
+    } else {
+      final digits = cleaned;
+      if (digits.length <= 2) {
+        formatted = digits;
+      } else if (digits.length == 3) {
+        // إذا بدأ بـ 1 أو 2 غالباً الانقباضي 3 أرقام (مثل 120)، وإلا رقمين (مثل 90/6)
+        if (digits.startsWith('1') || digits.startsWith('2')) {
+          formatted = digits;
+        } else {
+          formatted = '${digits.substring(0, 2)}/${digits.substring(2)}';
+        }
+      } else {
+        final splitAt = (digits.startsWith('1') || digits.startsWith('2')) ? 3 : 2;
+        final left = digits.substring(0, splitAt);
+        final rest = digits.substring(splitAt);
+        final right = rest.length > 3 ? rest.substring(0, 3) : rest;
+        formatted = '$left/$right';
+      }
+    }
+
+    return TextEditingValue(
+      text: formatted,
+      selection: TextSelection.collapsed(offset: formatted.length),
+    );
+  }
+}
 
 class AppColors {
   static const Color primaryEmerald = Color(0xFF10B981);

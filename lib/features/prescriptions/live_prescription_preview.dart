@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
@@ -9,29 +10,90 @@ import '../../core/models/models.dart';
 
 class PrescriptionTemplateCatalog {
   static const List<Map<String, String>> templates = [
-    {'id': 'classic', 'nameAr': 'الكلاسيكي الملكي (Classic)', 'accent': '#10B981'},
-    {'id': 'nordic_pastel', 'nameAr': 'نورديك باستيل (Nordic Pastel)', 'accent': '#0EA5E9'},
-    {'id': 'geometric_frame', 'nameAr': 'الإطار الهندسي (Geometric)', 'accent': '#6366F1'},
-    {'id': 'soft_curves', 'nameAr': 'المنحنيات الانسيابية (Soft Curves)', 'accent': '#14B8A6'},
-    {'id': 'academic_crest', 'nameAr': 'الشعار الأكاديمي (Academic Crest)', 'accent': '#1D4ED8'},
-    {'id': 'modern_wave', 'nameAr': 'الموجة الطبية (Modern Wave)', 'accent': '#0284C7'},
-    {'id': 'tech_hex', 'nameAr': 'السداسي التقني (Tech Hex)', 'accent': '#0891B2'},
-    {'id': 'luxury_gold', 'nameAr': 'الذهبي الفاخر (Luxury Gold)', 'accent': '#B45309'},
-    {'id': 'minimal_clean', 'nameAr': 'البسيط النقي (Minimal Clean)', 'accent': '#334155'},
-    {'id': 'clinical_sidebar', 'nameAr': 'الشريط الإكلينيكي (Clinical Sidebar)', 'accent': '#059669'},
+    {'id': 'classic', 'nameAr': '1. الكلاسيكي الملكي (Classic)', 'accent': '#1E3A5F'},
+    {'id': 'ecg_pulse', 'nameAr': '2. النبض الطبي (ECG Pulse)', 'accent': '#0D9488'},
+    {'id': 'geometric_frame', 'nameAr': '3. الإطار الهندسي (Geometric)', 'accent': '#4F46E5'},
+    {'id': 'soft_curves', 'nameAr': '4. المنحنيات الانسيابية (Soft Curves)', 'accent': '#14B8A6'},
+    {'id': 'academic_crest', 'nameAr': '5. الشعار الأكاديمي (Academic Crest)', 'accent': '#1D4ED8'},
+    {'id': 'modern_wave', 'nameAr': '6. الموجة الطبية والخط الزمني', 'accent': '#0284C7'},
+    {'id': 'tech_hex', 'nameAr': '7. السداسي التقني (Tech Hex)', 'accent': '#0891B2'},
+    {'id': 'luxury_gold_vip', 'nameAr': '8. الذهبي الفاخر VIP', 'accent': '#B45309'},
+    {'id': 'minimal_clean', 'nameAr': '9. البسيط النقي (Minimal Clean)', 'accent': '#334155'},
+    {'id': 'clinical_sidebar', 'nameAr': '10. الشريط الإكلينيكي الجانبي', 'accent': '#059669'},
+    {'id': 'luxury_gold', 'nameAr': '11. الذهبي الفاخر (Luxury Gold)', 'accent': '#B45309'},
   ];
 
   static const List<Map<String, String>> colorPresets = [
+    {'name': 'كحلي ملكي', 'hex': '#1E3A5F'},
     {'name': 'زمردي طبي', 'hex': '#10B981'},
     {'name': 'أزرق استشاري', 'hex': '#0284C7'},
     {'name': 'نيلي أكاديمي', 'hex': '#4F46E5'},
     {'name': 'ذهبي فاخر', 'hex': '#B45309'},
     {'name': 'فيروزي هادئ', 'hex': '#0D9488'},
-    {'name': 'كحلي رسمي', 'hex': '#1E293B'},
   ];
 }
 
-/// رسام فيكتور مخصص للقوالب العشرة (الموجة، المنحنيات، الزوايا الهندسية، السداسي التقني، الإطار الذهبي)
+/// رسام خط النبض الطبي لقالب ECG Pulse
+class _EcgWavePainter extends CustomPainter {
+  final Color color;
+  _EcgWavePainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()
+      ..color = color
+      ..strokeWidth = 2.0
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final w = size.width;
+    final h = size.height;
+    final mid = h * 0.5;
+    final path = Path()
+      ..moveTo(0, mid)
+      ..lineTo(w * 0.34, mid)
+      ..lineTo(w * 0.37, h * 0.16)
+      ..lineTo(w * 0.395, h * 0.86)
+      ..lineTo(w * 0.42, h * 0.08)
+      ..lineTo(w * 0.445, h * 0.90)
+      ..lineTo(w * 0.47, h * 0.38)
+      ..lineTo(w * 0.49, mid)
+      ..lineTo(w * 0.65, mid)
+      ..lineTo(w * 0.67, h * 0.32)
+      ..lineTo(w * 0.685, h * 0.68)
+      ..lineTo(w * 0.70, mid)
+      ..lineTo(w, mid);
+    canvas.drawPath(path, p);
+  }
+
+  @override
+  bool shouldRepaint(covariant _EcgWavePainter oldDelegate) => oldDelegate.color != color;
+}
+
+/// رسام الموجة البيضاء أسفل هيدر قالب المنحنيات الانسيابية
+class _SoftCurveBottomPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..moveTo(0, size.height)
+      ..cubicTo(
+        size.width * 0.30,
+        0,
+        size.width * 0.70,
+        size.height,
+        size.width,
+        size.height * 0.15,
+      )
+      ..lineTo(size.width, size.height)
+      ..close();
+    canvas.drawPath(path, Paint()..color = Colors.white);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// رسام الزخارف الخارجية للقوالب المميزة
 class _TemplateDecorationPainter extends CustomPainter {
   final String templateId;
   final Color primary;
@@ -40,61 +102,12 @@ class _TemplateDecorationPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final fillPaint = Paint()
-      ..color = primary.withValues(alpha: 0.11)
-      ..style = PaintingStyle.fill;
-    final strokePaint = Paint()
-      ..color = primary.withValues(alpha: 0.45)
-      ..strokeWidth = 2.0
-      ..style = PaintingStyle.stroke;
-
     switch (templateId) {
-      case 'modern_wave':
-        final path = Path()
-          ..moveTo(0, 0)
-          ..lineTo(size.width, 0)
-          ..lineTo(size.width, 62)
-          ..quadraticBezierTo(size.width * 0.72, 92, size.width * 0.45, 62)
-          ..quadraticBezierTo(size.width * 0.2, 34, 0, 74)
-          ..close();
-        canvas.drawPath(path, fillPaint);
-        break;
-      case 'soft_curves':
-        canvas.drawCircle(Offset(size.width - 28, 22), 75, fillPaint);
-        canvas.drawCircle(Offset(26, size.height - 24), 55, fillPaint);
-        break;
-      case 'geometric_frame':
-        final r = Rect.fromLTWH(8, 8, size.width - 16, size.height - 16);
-        canvas.drawRect(r, strokePaint);
-        final corner = Paint()..color = primary..strokeWidth = 4..style = PaintingStyle.stroke;
-        canvas.drawLine(const Offset(8, 8), const Offset(36, 8), corner);
-        canvas.drawLine(const Offset(8, 8), const Offset(8, 36), corner);
-        canvas.drawLine(Offset(size.width - 8, size.height - 8), Offset(size.width - 36, size.height - 8), corner);
-        canvas.drawLine(Offset(size.width - 8, size.height - 8), Offset(size.width - 8, size.height - 36), corner);
-        break;
       case 'luxury_gold':
-        const gold = Color(0xFFB45309);
-        final outer = Paint()..color = gold..strokeWidth = 2.5..style = PaintingStyle.stroke;
-        final inner = Paint()..color = gold.withValues(alpha: 0.45)..strokeWidth = 1.0..style = PaintingStyle.stroke;
+        final outer = Paint()..color = primary..strokeWidth = 2.4..style = PaintingStyle.stroke;
+        final inner = Paint()..color = primary.withValues(alpha: 0.45)..strokeWidth = 1.0..style = PaintingStyle.stroke;
         canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(6, 6, size.width - 12, size.height - 12), const Radius.circular(14)), outer);
         canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(11, 11, size.width - 22, size.height - 22), const Radius.circular(10)), inner);
-        break;
-      case 'tech_hex':
-        for (int i = 0; i < 4; i++) {
-          final cx = size.width - 26 - (i * 26);
-          final cy = 22.0 + (i.isOdd ? 14 : 0);
-          canvas.drawCircle(Offset(cx, cy), 10, strokePaint);
-        }
-        break;
-      case 'nordic_pastel':
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(Rect.fromLTWH(0, 0, size.width, 84), const Radius.circular(18)),
-          Paint()..color = primary.withValues(alpha: 0.08),
-        );
-        break;
-      case 'academic_crest':
-        canvas.drawLine(const Offset(18, 92), Offset(size.width - 18, 92), Paint()..color = primary..strokeWidth = 3);
-        canvas.drawLine(const Offset(18, 96), Offset(size.width - 18, 96), Paint()..color = primary.withValues(alpha: 0.35)..strokeWidth = 1);
         break;
       default:
         break;
@@ -120,13 +133,15 @@ class LivePrescriptionPreviewCard extends StatelessWidget {
     required this.generalNotes,
   });
 
+  String get _resolvedTemplateId =>
+      settings.templateId == 'nordic_pastel' ? 'ecg_pulse' : settings.templateId;
+
   Color _parsePrimaryColor() {
-    if (settings.templateId == 'luxury_gold') return const Color(0xFFB45309);
     try {
       final hex = settings.primaryColorHex.replaceAll('#', '');
       return Color(int.parse('FF$hex', radix: 16));
     } catch (_) {
-      return const Color(0xFF10B981);
+      return const Color(0xFF1E3A5F);
     }
   }
 
@@ -337,102 +352,47 @@ class LivePrescriptionPreviewCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final primary = _parsePrimaryColor();
-    final isSidebar = settings.templateId == 'clinical_sidebar';
+    final tpl = _resolvedTemplateId;
+    final dateStr = DateTime.now().toString().substring(0, 10);
 
-    final bodyContent = Column(
+    final mainContent = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (settings.showHeader) _buildHeaderByTemplate(primary),
+        if (settings.showHeader && tpl != 'clinical_sidebar')
+          _buildHeaderByTemplate(tpl, primary, dateStr),
+        if (tpl == 'ecg_pulse') ...[
+          const SizedBox(height: 6),
+          SizedBox(
+            height: 26,
+            width: double.infinity,
+            child: CustomPaint(painter: _EcgWavePainter(color: primary)),
+          ),
+        ],
         const SizedBox(height: 10),
-
-        // شريط بيانات المريض والقياسات الحيوية
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            color: const Color(0xFFF8FAFC),
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: primary.withValues(alpha: 0.25)),
-          ),
-          child: Wrap(
-            spacing: 14,
-            runSpacing: 5,
-            children: [
-              Text('المريض: ${patient.name.isEmpty ? "—" : patient.name}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
-              if (patient.age.isNotEmpty) Text('السن: ${patient.age}', style: const TextStyle(fontSize: 11.5)),
-              if (patient.bloodType.isNotEmpty) Text('الفصيلة: ${patient.bloodType}', style: TextStyle(fontSize: 11.5, color: primary, fontWeight: FontWeight.w800)),
-              if (patient.bloodPressure.isNotEmpty) Text('الضغط: ${patient.bloodPressure}', style: const TextStyle(fontSize: 11.5)),
-              if (patient.bloodSugarMgDl.isNotEmpty) Text('السكر: ${patient.bloodSugarMgDl}', style: const TextStyle(fontSize: 11.5)),
-              if (patient.bmi != null) Text('BMI: ${patient.bmi}', style: TextStyle(fontSize: 11.5, color: primary, fontWeight: FontWeight.w700)),
-              if (patient.diagnosis.isNotEmpty) Text('التشخيص: ${patient.diagnosis}', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800)),
-            ],
-          ),
-        ),
+        _buildVitalsByTemplate(tpl, primary, dateStr),
         const SizedBox(height: 12),
-
-        Row(
-          children: [
-            Text('R/', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: primary, fontStyle: FontStyle.italic)),
-            const SizedBox(width: 8),
-            Expanded(child: Divider(color: primary.withValues(alpha: 0.35), thickness: 1.2)),
-            Text(DateTime.now().toString().substring(0, 10), style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
-          ],
-        ),
-        const SizedBox(height: 8),
-
-        if (items.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 28),
-            child: Center(
-              child: Text(
-                'لم تتم إضافة أدوية بعد',
-                style: TextStyle(color: Color(0xFF94A3B8), fontSize: 12.5),
-              ),
-            ),
-          )
-        else
-          ...items.asMap().entries.map((entry) {
-            final idx = entry.key + 1;
-            final it = entry.value;
-            return Container(
-              margin: const EdgeInsets.only(bottom: 9),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-              decoration: BoxDecoration(
-                color: settings.templateId == 'minimal_clean' ? Colors.transparent : const Color(0xFFF8FAFC),
-                borderRadius: BorderRadius.circular(10),
-                border: Border(
-                  right: BorderSide(color: primary, width: 3),
-                  bottom: const BorderSide(color: Color(0xFFE2E8F0)),
+        if (tpl != 'ecg_pulse' && tpl != 'soft_curves') ...[
+          Row(
+            children: [
+              Text(
+                tpl == 'minimal_clean' ? 'Rx' : 'R/',
+                style: TextStyle(
+                  fontSize: tpl == 'minimal_clean' ? 22 : 26,
+                  fontWeight: FontWeight.w900,
+                  color: primary,
+                  fontStyle: tpl == 'minimal_clean' ? FontStyle.normal : FontStyle.italic,
                 ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          '$idx. ${it.tradeName} (${it.form})',
-                          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5),
-                        ),
-                      ),
-                      Text(it.quantity, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 11.5, color: primary)),
-                    ],
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    '• ${it.dosage} — ${it.frequency} — ${it.timing} — ${it.duration}',
-                    style: const TextStyle(fontSize: 12, color: Color(0xFF334155), fontWeight: FontWeight.w600),
-                  ),
-                  if (it.notes.isNotEmpty)
-                    Text('ملاحظة: ${it.notes}', style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
-                ],
-              ),
-            );
-          }),
-
+              const SizedBox(width: 8),
+              Expanded(child: Divider(color: primary.withValues(alpha: 0.35), thickness: 1.2)),
+              Text(dateStr, style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B))),
+            ],
+          ),
+          const SizedBox(height: 8),
+        ],
+        _buildMedicationsByTemplate(tpl, primary),
         if (generalNotes.isNotEmpty) ...[
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
@@ -440,55 +400,122 @@ class LivePrescriptionPreviewCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(8),
               border: Border.all(color: const Color(0xFFFDE68A)),
             ),
-            child: Text('تعليمات الطبيب: $generalNotes', style: const TextStyle(fontSize: 11.5, color: Color(0xFF92400E), fontWeight: FontWeight.w600)),
+            child: Text(
+              'تعليمات الطبيب: $generalNotes',
+              style: const TextStyle(fontSize: 11.5, color: Color(0xFF92400E), fontWeight: FontWeight.w600),
+            ),
           ),
         ],
-
-        if (settings.showFooter) ...[
-          const SizedBox(height: 14),
-          Divider(color: primary.withValues(alpha: 0.3)),
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('📍 ${settings.address}  |  📞 ${settings.phone}', style: const TextStyle(fontSize: 10.5, color: Color(0xFF334155))),
-                    Text('🕒 ${settings.workingHours}', style: const TextStyle(fontSize: 10, color: Color(0xFF64748B))),
-                    if (settings.footerNotes.isNotEmpty)
-                      Text(settings.footerNotes, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: primary)),
-                  ],
-                ),
-              ),
-              if (settings.showQrCode)
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    border: Border.all(color: primary, width: 1.4),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Icon(Icons.qr_code_2_rounded, color: primary, size: 34),
-                ),
-            ],
-          ),
-        ],
+        if (settings.showFooter && tpl != 'clinical_sidebar')
+          _buildFooterByTemplate(tpl, primary),
       ],
     );
 
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: primary.withValues(alpha: 0.55), width: 1.8),
-        boxShadow: [
-          BoxShadow(color: Colors.black.withValues(alpha: 0.22), blurRadius: 18, offset: const Offset(0, 8)),
+    final Widget outerBody;
+    if (tpl == 'clinical_sidebar') {
+      outerBody = IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _buildClinicalSidebar(primary),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: mainContent,
+              ),
+            ),
+          ],
+        ),
+      );
+    } else if (tpl == 'soft_curves' || tpl == 'tech_hex' || tpl == 'modern_wave') {
+      outerBody = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (settings.showHeader) _buildEdgeToEdgeHeader(tpl, primary, dateStr),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildVitalsByTemplate(tpl, primary, dateStr),
+                const SizedBox(height: 12),
+                _buildMedicationsByTemplate(tpl, primary),
+                if (generalNotes.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFFBEB),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: const Color(0xFFFDE68A)),
+                    ),
+                    child: Text(
+                      'تعليمات الطبيب: $generalNotes',
+                      style: const TextStyle(fontSize: 11.5, color: Color(0xFF92400E), fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ],
+                if (settings.showFooter) _buildFooterByTemplate(tpl, primary),
+              ],
+            ),
+          ),
         ],
-      ),
+      );
+    } else if (tpl == 'luxury_gold_vip') {
+      outerBody = Container(
+        margin: const EdgeInsets.all(6),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0xFF1E3A5F), width: 1.4),
+        ),
+        child: mainContent,
+      );
+    } else if (tpl == 'geometric_frame') {
+      outerBody = Container(
+        margin: const EdgeInsets.all(6),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          border: Border.all(color: primary.withValues(alpha: 0.45), width: 1.2),
+        ),
+        child: mainContent,
+      );
+    } else {
+      outerBody = Padding(padding: const EdgeInsets.all(16), child: mainContent);
+    }
+
+    final BoxDecoration paperDecoration;
+    if (tpl == 'luxury_gold_vip') {
+      paperDecoration = BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFD4AF37), width: 2.2),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.16), blurRadius: 16, offset: const Offset(0, 6))],
+      );
+    } else if (tpl == 'geometric_frame') {
+      paperDecoration = BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: primary, width: 2.2),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.16), blurRadius: 16, offset: const Offset(0, 6))],
+      );
+    } else {
+      paperDecoration = BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(tpl == 'minimal_clean' ? 10 : 18),
+        border: Border.all(
+          color: tpl == 'minimal_clean' ? const Color(0xFFE2E8F0) : primary.withValues(alpha: 0.45),
+          width: tpl == 'minimal_clean' ? 1.2 : 1.6,
+        ),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.18), blurRadius: 16, offset: const Offset(0, 6))],
+      );
+    }
+
+    return Container(
+      decoration: paperDecoration,
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(17),
+        borderRadius: BorderRadius.circular(tpl == 'geometric_frame' ? 0 : 16),
         child: CustomPaint(
-          painter: _TemplateDecorationPainter(templateId: settings.templateId, primary: primary),
+          painter: _TemplateDecorationPainter(templateId: tpl, primary: primary),
           child: Stack(
             children: [
               if (settings.showWatermark)
@@ -510,23 +537,7 @@ class LivePrescriptionPreviewCard extends StatelessWidget {
                 ),
               DefaultTextStyle(
                 style: const TextStyle(color: Color(0xFF0F172A), fontFamily: 'NotoSansArabic'),
-                child: isSidebar
-                    ? Stack(
-                        children: [
-                          Positioned(
-                            top: 0,
-                            bottom: 0,
-                            right: 0,
-                            width: 12,
-                            child: Container(color: primary),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 16, 24, 16),
-                            child: bodyContent,
-                          ),
-                        ],
-                      )
-                    : Padding(padding: const EdgeInsets.all(16), child: bodyContent),
+                child: outerBody,
               ),
             ],
           ),
@@ -535,35 +546,662 @@ class LivePrescriptionPreviewCard extends StatelessWidget {
     );
   }
 
-  Widget _buildHeaderByTemplate(Color primary) {
-    final isCentered = settings.templateId == 'academic_crest' || settings.templateId == 'luxury_gold';
-    if (isCentered) {
-      return Column(
+  Widget _buildVitalsByTemplate(String tpl, Color primary, String dateStr) {
+    final name = patient.name.isEmpty ? '—' : patient.name;
+    if (tpl == 'geometric_frame') {
+      return Container(
+        decoration: BoxDecoration(border: Border.all(color: const Color(0xFFCBD5E1))),
+        child: Row(
+          children: [
+            Expanded(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                decoration: const BoxDecoration(border: Border(left: BorderSide(color: Color(0xFFCBD5E1)))),
+                child: Text('الاسم: $name', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+              ),
+            ),
+            Expanded(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                decoration: const BoxDecoration(border: Border(left: BorderSide(color: Color(0xFFCBD5E1)))),
+                child: Text('السن: ${patient.age.isEmpty ? "—" : patient.age}', style: const TextStyle(fontSize: 11)),
+              ),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                child: Text('الضغط: ${patient.bloodPressure.isEmpty ? "—" : patient.bloodPressure}', style: TextStyle(fontSize: 11, color: primary, fontWeight: FontWeight.w700)),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (tpl == 'tech_hex') {
+      Widget cell(String label, String val, {Color? accent}) => Expanded(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: Column(
+                children: [
+                  Text(label, style: const TextStyle(fontSize: 9.5, color: Color(0xFF64748B))),
+                  Text(val, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: accent ?? const Color(0xFF0F172A))),
+                ],
+              ),
+            ),
+          );
+      return Row(
         children: [
-          Icon(
-            settings.templateId == 'luxury_gold' ? Icons.workspace_premium_rounded : Icons.school_rounded,
-            color: primary,
-            size: 28,
-          ),
-          const SizedBox(height: 4),
-          Text(settings.clinicNameAr, textAlign: TextAlign.center, style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900, color: primary)),
-          Text('${settings.doctorNameAr} — ${settings.doctorTitleAr}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
-          Text('${settings.specialtyAr} • مقاس ${settings.paperSize}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B))),
+          cell('المريض', name),
+          const SizedBox(width: 6),
+          cell('السن', patient.age.isEmpty ? '—' : patient.age),
+          const SizedBox(width: 6),
+          cell('الوزن', patient.weightKg.isEmpty ? '—' : '${patient.weightKg} kg'),
+          const SizedBox(width: 6),
+          cell('الضغط', patient.bloodPressure.isEmpty ? '—' : patient.bloodPressure, accent: primary),
         ],
       );
     }
 
+    if (tpl == 'minimal_clean' || tpl == 'academic_crest') {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+        decoration: const BoxDecoration(
+          border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
+        ),
+        child: Wrap(
+          spacing: 16,
+          runSpacing: 4,
+          children: [
+            Text('المريض: $name', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11.5)),
+            if (patient.age.isNotEmpty) Text('السن: ${patient.age}', style: const TextStyle(fontSize: 11)),
+            if (patient.bloodPressure.isNotEmpty) Text('الضغط: ${patient.bloodPressure}', style: TextStyle(fontSize: 11, color: primary, fontWeight: FontWeight.w700)),
+            if (patient.diagnosis.isNotEmpty) Text('التشخيص: ${patient.diagnosis}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+          ],
+        ),
+      );
+    }
+
+    final Color bgColor;
+    final Color borderColor;
+    final double radius;
+    if (tpl == 'luxury_gold_vip') {
+      bgColor = const Color(0xFFFCF6E3);
+      borderColor = const Color(0xFFD4AF37).withValues(alpha: 0.45);
+      radius = 10;
+    } else if (tpl == 'ecg_pulse') {
+      bgColor = primary.withValues(alpha: 0.06);
+      borderColor = primary.withValues(alpha: 0.25);
+      radius = 10;
+    } else if (tpl == 'soft_curves') {
+      bgColor = const Color(0xFFF8FAFC);
+      borderColor = const Color(0xFFE2E8F0);
+      radius = 999;
+    } else {
+      bgColor = const Color(0xFFF8FAFC);
+      borderColor = primary.withValues(alpha: 0.25);
+      radius = 10;
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: borderColor),
+      ),
+      child: Wrap(
+        spacing: 14,
+        runSpacing: 5,
+        children: [
+          Text('المريض: $name', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+          if (patient.age.isNotEmpty) Text('السن: ${patient.age}', style: const TextStyle(fontSize: 11.5)),
+          if (patient.bloodType.isNotEmpty && patient.bloodType != 'غير محدد')
+            Text('الفصيلة: ${patient.bloodType}', style: TextStyle(fontSize: 11.5, color: primary, fontWeight: FontWeight.w800)),
+          if (patient.bloodPressure.isNotEmpty) Text('الضغط: ${patient.bloodPressure}', style: TextStyle(fontSize: 11.5, color: primary, fontWeight: FontWeight.w700)),
+          if (patient.bloodSugarMgDl.isNotEmpty) Text('السكر: ${patient.bloodSugarMgDl}', style: const TextStyle(fontSize: 11.5)),
+          if (patient.bmi != null) Text('BMI: ${patient.bmi}', style: TextStyle(fontSize: 11.5, color: primary, fontWeight: FontWeight.w700)),
+          if (patient.diagnosis.isNotEmpty) Text('التشخيص: ${patient.diagnosis}', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMedicationsByTemplate(String tpl, Color primary) {
+    if (items.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 28),
+        child: Center(
+          child: Text('لم تتم إضافة أدوية بعد', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 12.5)),
+        ),
+      );
+    }
+
+    return Column(
+      children: items.asMap().entries.map((entry) {
+        final idx = entry.key + 1;
+        final it = entry.value;
+        final sig = '${it.dosage} • ${it.frequency} • ${it.timing} • ${it.duration}';
+
+        if (tpl == 'modern_wave') {
+          return IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Column(
+                  children: [
+                    Container(
+                      width: 22,
+                      height: 22,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(color: primary, shape: BoxShape.circle),
+                      child: Text('$idx', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w900)),
+                    ),
+                    if (idx < items.length)
+                      Expanded(child: Container(width: 2, margin: const EdgeInsets.symmetric(vertical: 3), color: primary.withValues(alpha: 0.25))),
+                  ],
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.only(bottom: 8),
+                    decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFF1F5F9)))),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(child: Text(it.tradeName, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5))),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                              decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(6)),
+                              child: Text(it.form, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFF475569))),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 3),
+                        Text(sig, style: const TextStyle(fontSize: 11.5, color: Color(0xFF475569), fontWeight: FontWeight.w600)),
+                        if (it.notes.isNotEmpty) Text('ملاحظة: ${it.notes}', style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B))),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+
+        if (tpl == 'minimal_clean' || tpl == 'academic_crest') {
+          return Container(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0)))),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('$idx.', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: primary)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(child: Text(it.tradeName, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13))),
+                          Text(it.quantity, style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B))),
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      Text(sig, style: const TextStyle(fontSize: 11.5, color: Color(0xFF475569))),
+                      if (it.notes.isNotEmpty) Text('ملاحظة: ${it.notes}', style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B))),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+
+        if (tpl == 'ecg_pulse' || tpl == 'soft_curves' || tpl == 'clinical_sidebar') {
+          return Container(
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF8FAFC),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('$idx. ${it.tradeName}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                      const SizedBox(height: 2),
+                      Text(sig, style: const TextStyle(fontSize: 11.5, color: Color(0xFF475569), fontWeight: FontWeight.w600)),
+                      if (it.notes.isNotEmpty) Text('ملاحظة: ${it.notes}', style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B))),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(color: primary.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(999)),
+                  child: Text(it.form, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: primary)),
+                ),
+              ],
+            ),
+          );
+        }
+
+        // Default bordered card (classic, geometric_frame, tech_hex, luxury_gold_vip, luxury_gold)
+        return Container(
+          margin: const EdgeInsets.only(bottom: 9),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.circular(10),
+            border: Border(
+              right: BorderSide(color: primary, width: 3),
+              bottom: const BorderSide(color: Color(0xFFE2E8F0)),
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text('$idx. ${it.tradeName} (${it.form})', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5)),
+                  ),
+                  Text(it.quantity, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 11.5, color: primary)),
+                ],
+              ),
+              const SizedBox(height: 3),
+              Text('• $sig', style: const TextStyle(fontSize: 12, color: Color(0xFF334155), fontWeight: FontWeight.w600)),
+              if (it.notes.isNotEmpty) Text('ملاحظة: ${it.notes}', style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+            ],
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _buildFooterByTemplate(String tpl, Color primary) {
+    final sigLabel = tpl == 'geometric_frame'
+        ? 'ختم العيادة'
+        : tpl == 'luxury_gold_vip'
+            ? 'التوقيع المعتمد'
+            : tpl == 'academic_crest'
+                ? 'التوقيع والختم'
+                : 'توقيع الطبيب';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 14),
+        Divider(color: tpl == 'luxury_gold_vip' ? const Color(0xFFD4AF37).withValues(alpha: 0.5) : primary.withValues(alpha: 0.3)),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('📍 ${settings.address}  |  📞 ${settings.phone}', style: const TextStyle(fontSize: 10.5, color: Color(0xFF334155))),
+                  Text('🕒 ${settings.workingHours}', style: const TextStyle(fontSize: 10, color: Color(0xFF64748B))),
+                  if (settings.footerNotes.isNotEmpty)
+                    Text(settings.footerNotes, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: primary)),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: tpl == 'academic_crest'
+                  ? BoxDecoration(border: Border.all(color: primary), borderRadius: BorderRadius.circular(6))
+                  : const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFF94A3B8)))),
+              child: Text(
+                sigLabel,
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                  color: tpl == 'academic_crest' ? primary : const Color(0xFF334155),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildClinicalSidebar(Color primary) {
+    return Container(
+      width: 132,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 16),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [primary, const Color(0xFF0F172A)],
+        ),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Column(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(5),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+                child: _buildClinicLogoWidget(size: 46),
+              ),
+              const SizedBox(height: 10),
+              Text(settings.clinicNameAr, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 12.5)),
+              const SizedBox(height: 4),
+              Text(settings.doctorNameAr, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 11)),
+              const SizedBox(height: 2),
+              Text(settings.specialtyAr, textAlign: TextAlign.center, style: TextStyle(color: Colors.white.withValues(alpha: 0.78), fontSize: 9.5)),
+            ],
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Divider(color: Colors.white.withValues(alpha: 0.25)),
+              Text('📍 ${settings.address}', style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: 9.5)),
+              const SizedBox(height: 3),
+              Text('📞 ${settings.phone}', style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: 9.5)),
+              const SizedBox(height: 3),
+              Text('🕒 ${settings.workingHours}', style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 9)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEdgeToEdgeHeader(String tpl, Color primary, String dateStr) {
+    if (tpl == 'soft_curves') {
+      return Stack(
+        children: [
+          Container(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(colors: [primary, const Color(0xFF0F172A)]),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(settings.clinicNameAr, style: const TextStyle(color: Colors.white, fontSize: 15.5, fontWeight: FontWeight.w900)),
+                      Text('${settings.doctorNameAr} • ${settings.doctorTitleAr}', style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: 11.5, fontWeight: FontWeight.w600)),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                  child: _buildClinicLogoWidget(size: 44),
+                ),
+              ],
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 18,
+            child: CustomPaint(painter: _SoftCurveBottomPainter()),
+          ),
+        ],
+      );
+    }
+
+    if (tpl == 'tech_hex') {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        color: const Color(0xFF0F172A),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
+                  child: _buildClinicLogoWidget(size: 40),
+                ),
+                const SizedBox(width: 10),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(settings.clinicNameAr, style: TextStyle(color: primary, fontSize: 14.5, fontWeight: FontWeight.w900)),
+                    Text('${settings.doctorNameAr} — ${settings.specialtyAr}', style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 11)),
+                  ],
+                ),
+              ],
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(border: Border.all(color: primary), borderRadius: BorderRadius.circular(6)),
+              child: Text('#PRX • $dateStr', style: TextStyle(color: primary, fontSize: 10, fontWeight: FontWeight.w700)),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // modern_wave
+    return Column(
+      children: [
+        Container(
+          height: 8,
+          decoration: BoxDecoration(gradient: LinearGradient(colors: [primary, const Color(0xFF06B6D4)])),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: [
+                  _buildClinicLogoWidget(size: 44),
+                  const SizedBox(width: 10),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(settings.doctorNameAr, style: TextStyle(color: primary, fontSize: 15, fontWeight: FontWeight.w900)),
+                      Text(settings.clinicNameAr, style: const TextStyle(color: Color(0xFF64748B), fontSize: 11.5, fontWeight: FontWeight.w700)),
+                    ],
+                  ),
+                ],
+              ),
+              Text('Rx', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, fontStyle: FontStyle.italic, color: primary.withValues(alpha: 0.25))),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildClinicLogoWidget({double size = 46}) {
+    final b64 = settings.logoBase64;
+    if (b64 != null && b64.isNotEmpty) {
+      try {
+        final bytes = base64Decode(b64);
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(10),
+          child: Image.memory(bytes, width: size, height: size, fit: BoxFit.contain),
+        );
+      } catch (_) {}
+    }
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(10),
+      child: Image.asset(
+        'assets/images/default-rx-logo.jpg',
+        width: size,
+        height: size,
+        fit: BoxFit.contain,
+      ),
+    );
+  }
+
+  Widget _buildHeaderByTemplate(String tpl, Color primary, String dateStr) {
+    if (tpl == 'luxury_gold_vip') {
+      return Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(colors: [Color(0xFF1E3A5F), Color(0xFF132843)]),
+          borderRadius: BorderRadius.circular(10),
+          border: const Border(bottom: BorderSide(color: Color(0xFFD4AF37), width: 2.2)),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
+                  child: _buildClinicLogoWidget(size: 42),
+                ),
+                const SizedBox(width: 10),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(settings.clinicNameAr, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Color(0xFFFDE68A))),
+                    Text('${settings.doctorNameAr} — ${settings.doctorTitleAr}', style: const TextStyle(fontSize: 11.5, color: Color(0xFFE2E8F0))),
+                  ],
+                ),
+              ],
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(border: Border.all(color: const Color(0xFFD4AF37)), borderRadius: BorderRadius.circular(6)),
+              child: const Text('VIP', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: Color(0xFFFDE68A))),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (tpl == 'academic_crest' || tpl == 'luxury_gold') {
+      return Container(
+        padding: const EdgeInsets.only(bottom: 10),
+        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: primary, width: 2))),
+        child: Column(
+          children: [
+            _buildClinicLogoWidget(size: 50),
+            const SizedBox(height: 6),
+            Text(settings.clinicNameAr, textAlign: TextAlign.center, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: primary)),
+            Text('${settings.doctorNameAr} — ${settings.doctorTitleAr}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+            Text('${settings.specialtyAr} • مقاس ${settings.paperSize}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 10, color: Color(0xFF64748B))),
+          ],
+        ),
+      );
+    }
+
+    if (tpl == 'minimal_clean') {
+      return Container(
+        padding: const EdgeInsets.only(bottom: 10),
+        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFCBD5E1)))),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(settings.doctorNameAr, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+                  Text('${settings.doctorTitleAr} • ${settings.clinicNameAr}', style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B))),
+                ],
+              ),
+            ),
+            _buildClinicLogoWidget(size: 42),
+          ],
+        ),
+      );
+    }
+
+    if (tpl == 'geometric_frame') {
+      return Container(
+        padding: const EdgeInsets.only(bottom: 10),
+        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: primary, width: 2))),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Row(
+              children: [
+                _buildClinicLogoWidget(size: 44),
+                const SizedBox(width: 10),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(settings.doctorNameAr, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: primary)),
+                    Text('${settings.doctorTitleAr} • ${settings.specialtyAr}', style: const TextStyle(fontSize: 11, color: Color(0xFF475569))),
+                  ],
+                ),
+              ],
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(border: Border.all(color: primary.withValues(alpha: 0.45))),
+              child: Text('RX-${DateTime.now().year}', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: primary)),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (tpl == 'ecg_pulse') {
+      return Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
+            children: [
+              _buildClinicLogoWidget(size: 44),
+              const SizedBox(width: 10),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(settings.clinicNameAr, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: primary)),
+                  Text('${settings.doctorNameAr} — ${settings.doctorTitleAr}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                ],
+              ),
+            ],
+          ),
+          Text(dateStr, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: primary)),
+        ],
+      );
+    }
+
+    // classic
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: settings.templateId == 'minimal_clean' ? Colors.transparent : primary.withValues(alpha: 0.08),
+        color: primary.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(12),
         border: Border(right: BorderSide(color: primary, width: 4)),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
+          _buildClinicLogoWidget(size: 46),
+          const SizedBox(width: 10),
           Expanded(
             flex: 3,
             child: Column(
@@ -582,7 +1220,7 @@ class LivePrescriptionPreviewCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(settings.clinicNameEn, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.end, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: primary)),
-                Text('مقاس ${settings.paperSize}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, color: Color(0xFF64748B))),
+                Text(dateStr, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, color: Color(0xFF64748B))),
               ],
             ),
           ),

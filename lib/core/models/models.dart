@@ -1,7 +1,7 @@
-/// الفصائل الدموية الثمانية الجاهزة
+/// الفصائل الدموية الجاهزة (مع خيار غير محدد كافتراضي)
 class BloodTypeCatalog {
   static const List<String> allTypes = [
-    'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-',
+    'غير محدد', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-',
   ];
 }
 
@@ -482,7 +482,7 @@ class ReceptionQueueEntry {
       case 'RE_EXAM':
         return 'إعادة كشف';
       case 'CONSULTATION':
-        return 'استشارة طبية';
+        return 'استشارة';
       default:
         return 'كشف جديد';
     }

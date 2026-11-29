@@ -204,13 +204,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   )).toList(),
             ),
             const SizedBox(height: 14),
-            Text('قوالب الروشتات (10):', style: TextStyle(fontWeight: FontWeight.w800, color: palette.textPrimary)),
+            Text('قوالب الروشتات (11):', style: TextStyle(fontWeight: FontWeight.w800, color: palette.textPrimary)),
             const SizedBox(height: 8),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: PrescriptionTemplateCatalog.templates.map((tpl) {
-                  final accentHex = (tpl['accent'] ?? '#10B981').replaceAll('#', '');
+                  final accentHex = (tpl['accent'] ?? '#1E3A5F').replaceAll('#', '');
                   final accentColor = Color(int.parse('FF$accentHex', radix: 16));
                   return Padding(
                     padding: const EdgeInsets.only(left: 8),
@@ -218,7 +218,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       avatar: CircleAvatar(backgroundColor: accentColor, radius: 7),
                       label: Text(tpl['nameAr']!),
                       selected: s.templateId == tpl['id'],
-                      onSelected: (_) => widget.controller.updateSettings(s.copyWith(templateId: tpl['id'])),
+                      onSelected: (_) => widget.controller.updateSettings(
+                        s.copyWith(
+                          templateId: tpl['id'],
+                          primaryColorHex: tpl['accent'] ?? s.primaryColorHex,
+                        ),
+                      ),
                     ),
                   );
                 }).toList(),
@@ -496,7 +501,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       child: _buildFeeInputBox(
                         palette,
                         controller: _consultFeeCtrl,
-                        label: 'الاستشارة الطبية',
+                        label: 'استشارة',
                         icon: Icons.chat_bubble_outline_rounded,
                         accentColor: palette.royalGold,
                       ),
@@ -529,7 +534,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         child: _buildFeeInputBox(
                           palette,
                           controller: _consultFeeCtrl,
-                          label: 'الاستشارة الطبية',
+                          label: 'استشارة',
                           icon: Icons.chat_bubble_outline_rounded,
                           accentColor: palette.royalGold,
                         ),

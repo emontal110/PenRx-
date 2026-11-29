@@ -13,7 +13,8 @@ class PrescriptionWriterScreen extends StatefulWidget {
   State<PrescriptionWriterScreen> createState() => _PrescriptionWriterScreenState();
 }
 
-class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
+class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen>
+    with SingleTickerProviderStateMixin {
   late TextEditingController _nameCtrl;
   late TextEditingController _phoneCtrl;
   late TextEditingController _weightCtrl;
@@ -24,6 +25,7 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
   late TextEditingController _historyCtrl;
   late TextEditingController _diagnosisCtrl;
   late TextEditingController _generalNotesCtrl;
+  late final AnimationController _searchPulseCtrl;
 
   bool _expandExtraVitals = false;
   bool _expandClinicalExam = false;
@@ -31,7 +33,17 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
   @override
   void initState() {
     super.initState();
+    _searchPulseCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1600),
+    )..repeat(reverse: true);
     _initControllersFromDraft();
+  }
+
+  @override
+  void dispose() {
+    _searchPulseCtrl.dispose();
+    super.dispose();
   }
 
   void _initControllersFromDraft() {
@@ -283,56 +295,64 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
             ),
           ],
 
-          // 2. شريط محرك البحث الدوائي (يفتح بأعلى الشاشة عند الضغط)
-          InkWell(
-            borderRadius: BorderRadius.circular(16),
-            onTap: _openTopDrugSearch,
-            child: Container(
-              height: 52,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              decoration: BoxDecoration(
-                color: palette.bgSurface,
+          // 2. شريط محرك البحث الدوائي بإطار نابض أنيق بدون ظلال
+          AnimatedBuilder(
+            animation: _searchPulseCtrl,
+            builder: (ctx, child) {
+              final pulse = _searchPulseCtrl.value;
+              final baseBorder = palette.primaryEmerald.withValues(alpha: 0.45);
+              final peakBorder =
+                  palette.isDark ? palette.accentCyan : AppColors.royalGold;
+              final borderColor = Color.lerp(baseBorder, peakBorder, pulse)!;
+              return InkWell(
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: palette.primaryEmerald.withValues(alpha: 0.6), width: 1.4),
-                boxShadow: [
-                  BoxShadow(
-                    color: palette.primaryEmerald.withValues(alpha: 0.08),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.search_rounded, color: palette.primaryEmerald, size: 22),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      'ابحث عن دواء، مادة فعالة، أو *gm*n*600...',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: palette.textMuted,
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w600,
-                      ),
+                onTap: _openTopDrugSearch,
+                child: Container(
+                  height: 52,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  decoration: BoxDecoration(
+                    color: palette.bgSurface,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: borderColor,
+                      width: 1.5 + (pulse * 0.9),
                     ),
                   ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: palette.primaryEmerald.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(10),
+                  child: child,
+                ),
+              );
+            },
+            child: Row(
+              children: [
+                Icon(Icons.search_rounded, color: palette.primaryEmerald, size: 22),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'ابحث عن دواء، مادة فعالة، أو *gm*n*600...',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: palette.textMuted,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.medication_rounded, size: 14, color: palette.primaryEmerald),
-                        const SizedBox(width: 4),
-                        Text(
-                          'بحث',
-                          style: TextStyle(
-                            color: palette.primaryEmerald,
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: palette.primaryEmerald.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.medication_rounded, size: 14, color: palette.primaryEmerald),
+                      const SizedBox(width: 4),
+                      Text(
+                        'بحث',
+                        style: TextStyle(
+                          color: palette.primaryEmerald,
                             fontWeight: FontWeight.w800,
                             fontSize: 11.5,
                           ),
@@ -343,7 +363,6 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
                 ],
               ),
             ),
-          ),
           const SizedBox(height: 12),
 
           // شريط البروتوكولات السريعة (إنشاء، تطبيق، وإدارة كاملة)
@@ -388,17 +407,35 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
               spacing: 8,
               runSpacing: 8,
               children: insights.map((ins) {
-                final col = ins.severity == 'CRITICAL'
-                    ? AppColors.dangerRose
-                    : (ins.severity == 'WARNING' ? AppColors.vipGold : palette.primaryEmerald);
+                final isCrit = ins.severity == 'CRITICAL';
+                final isWarn = ins.severity == 'WARNING';
+                final Color textCol;
+                final Color bgCol;
+                final Color borderCol;
+                if (isCrit) {
+                  textCol = palette.isDark ? AppColors.dangerRose : const Color(0xFF9F1239);
+                  bgCol = palette.isDark ? AppColors.dangerRose.withValues(alpha: 0.14) : const Color(0xFFFFE4E6);
+                  borderCol = palette.isDark ? AppColors.dangerRose.withValues(alpha: 0.55) : const Color(0xFFFB7185);
+                } else if (isWarn) {
+                  textCol = palette.isDark ? AppColors.vipGold : const Color(0xFF92400E);
+                  bgCol = palette.isDark ? AppColors.vipGold.withValues(alpha: 0.14) : const Color(0xFFFEF3C7);
+                  borderCol = palette.isDark ? AppColors.vipGold.withValues(alpha: 0.55) : const Color(0xFFD97706);
+                } else {
+                  textCol = palette.primaryEmerald;
+                  bgCol = palette.primaryEmerald.withValues(alpha: palette.isDark ? 0.14 : 0.10);
+                  borderCol = palette.primaryEmerald.withValues(alpha: 0.55);
+                }
                 return Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                   decoration: BoxDecoration(
-                    color: col.withValues(alpha: 0.14),
+                    color: bgCol,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: col.withValues(alpha: 0.55)),
+                    border: Border.all(color: borderCol),
                   ),
-                  child: Text('${ins.labelAr}: ${ins.summaryAr}', style: TextStyle(color: col, fontWeight: FontWeight.w800, fontSize: 11.5)),
+                  child: Text(
+                    '${ins.labelAr}: ${ins.summaryAr}',
+                    style: TextStyle(color: textCol, fontWeight: FontWeight.w800, fontSize: 11.5),
+                  ),
                 );
               }).toList(),
             ),
@@ -510,7 +547,13 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
 
         final weightField = TextField(controller: _weightCtrl, onChanged: (_) => _syncPatientToController(), decoration: const InputDecoration(labelText: 'الوزن (كجم)'));
         final heightField = TextField(controller: _heightCtrl, onChanged: (_) => _syncPatientToController(), decoration: const InputDecoration(labelText: 'الطول (سم)'));
-        final bpField = TextField(controller: _bpCtrl, onChanged: (_) => _syncPatientToController(), decoration: const InputDecoration(labelText: 'الضغط'));
+        final bpField = TextField(
+          controller: _bpCtrl,
+          keyboardType: TextInputType.number,
+          inputFormatters: [BloodPressureSlashFormatter()],
+          onChanged: (_) => _syncPatientToController(),
+          decoration: const InputDecoration(labelText: 'الضغط', hintText: '120/80'),
+        );
         final sugarField = TextField(controller: _sugarCtrl, onChanged: (_) => _syncPatientToController(), decoration: const InputDecoration(labelText: 'السكر'));
 
         final diagnosisField = TextField(
@@ -765,7 +808,21 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
                   clinic: ctrl.settings,
                 );
               },
-              icon: const Icon(Icons.send_rounded),
+              icon: Container(
+                width: 22,
+                height: 22,
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                ),
+                child: const Center(
+                  child: Icon(
+                    Icons.chat_rounded,
+                    size: 14,
+                    color: Color(0xFF25D366),
+                  ),
+                ),
+              ),
               label: const Text('إرسال واتساب للمريض'),
             ),
             OutlinedButton.icon(
