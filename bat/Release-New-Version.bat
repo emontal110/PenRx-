@@ -92,9 +92,9 @@ taskkill /F /IM "PenRX+.exe" /T >nul 2>&1
 taskkill /F /IM "PenRX+-Setup.exe" /T >nul 2>&1
 if exist "android\gradlew.bat" call android\gradlew.bat --stop >nul 2>&1
 
-echo [*] Starting full automated release pipeline (with local APK & EXE build)...
+echo [*] Starting fast release pipeline (Version Bump, Analyze, Push ^& GitHub Actions Cloud Build)...
 echo.
-node scripts/release-builder.js %TARGET_VER% "%NOTES%" --local-build
+node scripts/release-builder.js %TARGET_VER% "%NOTES%"
 
 if !errorlevel! neq 0 (
     echo.
