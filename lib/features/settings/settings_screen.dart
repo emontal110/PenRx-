@@ -323,73 +323,231 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  void _saveExamFees() {
+    final ctrl = widget.controller;
+    ctrl.updateSettings(ctrl.settings.copyWith(
+      defaultExamFee: double.tryParse(_examFeeCtrl.text) ?? 250,
+      defaultReExamFee: double.tryParse(_reExamFeeCtrl.text) ?? 100,
+      defaultConsultationFee: double.tryParse(_consultFeeCtrl.text) ?? 0,
+    ));
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('تم حفظ أسعار الكشوفات')),
+    );
+  }
+
+  Widget _buildFeeInputBox(
+    AppPalette palette, {
+    required TextEditingController controller,
+    required String label,
+    required IconData icon,
+    required Color accentColor,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: palette.bgElevated,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: palette.borderSubtle),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 16, color: accentColor),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: palette.textSecondary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: controller,
+            keyboardType: TextInputType.number,
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w900,
+              color: palette.textPrimary,
+            ),
+            decoration: const InputDecoration(
+              isDense: true,
+              suffixText: 'ج.م',
+              contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildClinicModeBranchesStaffTab(AppPalette palette) {
     final ctrl = widget.controller;
     final s = ctrl.settings;
     final isMobile = MediaQuery.of(context).size.width < 640;
     return Column(
       children: [
+        // 1. كارد وضع الطبيب المنفرد
+        Card(
+          child: Padding(
+            padding: EdgeInsets.all(isMobile ? 14 : 18),
+            child: SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              secondary: Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: palette.primaryEmerald.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(Icons.person_outline_rounded, color: palette.primaryEmerald),
+              ),
+              title: Text(
+                'وضع الطبيب المنفرد',
+                style: TextStyle(fontWeight: FontWeight.w900, color: palette.textPrimary),
+              ),
+              subtitle: const Text('إخفاء شاشة الاستقبال والطابور والاكتفاء بواجهة الطبيب'),
+              value: s.soloClinicMode,
+              onChanged: (v) => ctrl.updateSettings(s.copyWith(soloClinicMode: v)),
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+
+        // 2. كارد الأسعار الافتراضية بتنسيق مميز
         Card(
           child: Padding(
             padding: EdgeInsets.all(isMobile ? 14 : 18),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('وضع الطبيب المنفرد', style: TextStyle(fontWeight: FontWeight.w800)),
-                  subtitle: const Text('إخفاء شاشة الاستقبال والطابور'),
-                  value: s.soloClinicMode,
-                  onChanged: (v) => ctrl.updateSettings(s.copyWith(soloClinicMode: v)),
-                ),
-                const Divider(),
-                Text('الأسعار الافتراضية (ج.م):', style: TextStyle(fontWeight: FontWeight.w800, color: palette.textPrimary)),
-                const SizedBox(height: 10),
-                if (isMobile) ...[
-                  Row(children: [
-                    Expanded(child: TextField(controller: _examFeeCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'الكشف'))),
-                    const SizedBox(width: 8),
-                    Expanded(child: TextField(controller: _reExamFeeCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'الإعادة'))),
-                    const SizedBox(width: 8),
-                    Expanded(child: TextField(controller: _consultFeeCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'الاستشارة'))),
-                  ]),
-                  const SizedBox(height: 10),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: () {
-                        ctrl.updateSettings(s.copyWith(
-                          defaultExamFee: double.tryParse(_examFeeCtrl.text) ?? 250,
-                          defaultReExamFee: double.tryParse(_reExamFeeCtrl.text) ?? 100,
-                          defaultConsultationFee: double.tryParse(_consultFeeCtrl.text) ?? 0,
-                        ));
-                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم حفظ أسعار الكشوفات')));
-                      },
-                      child: const Text('حفظ الأسعار'),
+                Row(
+                  children: [
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: palette.royalGold.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(11),
+                      ),
+                      child: Icon(Icons.payments_outlined, color: palette.royalGold, size: 20),
                     ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'الأسعار الافتراضية للكشوفات',
+                            style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900, color: palette.textPrimary),
+                          ),
+                          Text(
+                            'تُطبق تلقائياً عند تسجيل المرضى في الاستقبال',
+                            style: TextStyle(fontSize: 11.5, color: palette.textSecondary),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: palette.royalGold.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: palette.royalGold.withValues(alpha: 0.4)),
+                      ),
+                      child: Text(
+                        'ج.م',
+                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: palette.royalGold),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                if (isMobile) ...[
+                  _buildFeeInputBox(
+                    palette,
+                    controller: _examFeeCtrl,
+                    label: 'رسوم الكشف',
+                    icon: Icons.medical_services_outlined,
+                    accentColor: palette.primaryEmerald,
                   ),
+                  const SizedBox(height: 10),
+                  Row(children: [
+                    Expanded(
+                      child: _buildFeeInputBox(
+                        palette,
+                        controller: _reExamFeeCtrl,
+                        label: 'إعادة الكشف',
+                        icon: Icons.replay_rounded,
+                        accentColor: palette.accentCyan,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _buildFeeInputBox(
+                        palette,
+                        controller: _consultFeeCtrl,
+                        label: 'الاستشارة الطبية',
+                        icon: Icons.chat_bubble_outline_rounded,
+                        accentColor: palette.royalGold,
+                      ),
+                    ),
+                  ]),
                 ] else
                   Row(
                     children: [
-                      Expanded(child: TextField(controller: _examFeeCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'رسوم الكشف'))),
-                      const SizedBox(width: 8),
-                      Expanded(child: TextField(controller: _reExamFeeCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'إعادة الكشف'))),
-                      const SizedBox(width: 8),
-                      Expanded(child: TextField(controller: _consultFeeCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'الاستشارة الطبية'))),
-                      const SizedBox(width: 8),
-                      ElevatedButton(
-                        onPressed: () {
-                          ctrl.updateSettings(s.copyWith(
-                            defaultExamFee: double.tryParse(_examFeeCtrl.text) ?? 250,
-                            defaultReExamFee: double.tryParse(_reExamFeeCtrl.text) ?? 100,
-                            defaultConsultationFee: double.tryParse(_consultFeeCtrl.text) ?? 0,
-                          ));
-                          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم حفظ أسعار الكشوفات')));
-                        },
-                        child: const Text('حفظ'),
+                      Expanded(
+                        child: _buildFeeInputBox(
+                          palette,
+                          controller: _examFeeCtrl,
+                          label: 'رسوم الكشف',
+                          icon: Icons.medical_services_outlined,
+                          accentColor: palette.primaryEmerald,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _buildFeeInputBox(
+                          palette,
+                          controller: _reExamFeeCtrl,
+                          label: 'إعادة الكشف',
+                          icon: Icons.replay_rounded,
+                          accentColor: palette.accentCyan,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _buildFeeInputBox(
+                          palette,
+                          controller: _consultFeeCtrl,
+                          label: 'الاستشارة الطبية',
+                          icon: Icons.chat_bubble_outline_rounded,
+                          accentColor: palette.royalGold,
+                        ),
                       ),
                     ],
                   ),
+                const SizedBox(height: 14),
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: SizedBox(
+                    width: isMobile ? double.infinity : null,
+                    child: ElevatedButton.icon(
+                      onPressed: _saveExamFees,
+                      icon: const Icon(Icons.check_circle_rounded, size: 18),
+                      label: const Text('حفظ أسعار الكشوفات'),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),

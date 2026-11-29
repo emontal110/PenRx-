@@ -14,7 +14,7 @@ on:
       release_tag:
         description: "Release tag (e.g. v2.1.0)"
         required: false
-        default: "v2.1.20"
+        default: "v2.1.21"
 
 permissions:
   contents: write

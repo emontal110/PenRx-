@@ -5,7 +5,7 @@
 ; ============================================================================
 
 #define MyAppName "PenRX+"
-#define MyAppVersion "2.1.20"
+#define MyAppVersion "2.1.21"
 #define MyAppPublisher "PenRX+ Medical Systems"
 #define MyAppURL "https://pen-rx.vercel.app"
 #define MyAppExeName "penrx_plus.exe"

@@ -55,7 +55,8 @@ class _TopSpotlightDrugSearchModalState extends State<TopSpotlightDrugSearchModa
   bool _isLoadingCloud = false;
 
   // حقول تحديد الجرعة السريعة بعد اختيار الدواء
-  final TextEditingController _dosageCtrl = TextEditingController(text: 'قرص واحد');
+  static const List<String> _dosageOptions = ['1', '2', '3', '4', '5'];
+  String _dosage = '1';
   String _frequency = 'كل 12 ساعة';
   String _timing = 'بعد الأكل';
   String _duration = 'لمدة 5 أيام';
@@ -97,7 +98,8 @@ class _TopSpotlightDrugSearchModalState extends State<TopSpotlightDrugSearchModa
   void _selectDrugForDosage(DrugEntity drug) {
     setState(() {
       _selectedForDosage = drug;
-      _dosageCtrl.text = drug.defaultDosage.isNotEmpty ? drug.defaultDosage : 'قرص واحد';
+      final candidate = drug.defaultDosage.trim();
+      _dosage = _dosageOptions.contains(candidate) ? candidate : '1';
       _equivalents = DrugSearchEngine.instance.findEquivalents(drug, limit: 8);
     });
   }
@@ -112,7 +114,7 @@ class _TopSpotlightDrugSearchModalState extends State<TopSpotlightDrugSearchModa
       arabicName: drug?.arabicName ?? '',
       genericName: drug?.genericName ?? '',
       form: drug?.form.isNotEmpty == true ? drug!.form : 'أقراص',
-      dosage: _dosageCtrl.text.trim(),
+      dosage: _dosage,
       frequency: _frequency,
       timing: _timing,
       duration: _duration,
@@ -415,9 +417,14 @@ class _TopSpotlightDrugSearchModalState extends State<TopSpotlightDrugSearchModa
     final d = _selectedForDosage;
     final isMobile = MediaQuery.of(context).size.width < 600;
 
-    final dosageField = TextField(
-      controller: _dosageCtrl,
+    final dosageField = DropdownButtonFormField<String>(
+      initialValue: _dosage,
+      isExpanded: true,
       decoration: const InputDecoration(labelText: 'الجرعة'),
+      items: _dosageOptions
+          .map((e) => DropdownMenuItem(value: e, child: Text(e, overflow: TextOverflow.ellipsis)))
+          .toList(),
+      onChanged: (v) => setState(() => _dosage = v ?? _dosage),
     );
 
     final frequencyField = DropdownButtonFormField<String>(

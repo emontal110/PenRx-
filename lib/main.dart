@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:window_manager/window_manager.dart';
 import 'core/config/app_config.dart';
@@ -38,12 +39,40 @@ class PenRxPlusUnifiedApp extends StatefulWidget {
 }
 
 class _PenRxPlusUnifiedAppState extends State<PenRxPlusUnifiedApp> with WidgetsBindingObserver {
+  static const _windowThemeChannel = MethodChannel('com.penrxplus/window_theme');
   DateTime? _pausedAt;
+  bool? _lastSyncedDark;
+
+  bool _resolveIsDark(ThemeMode mode) {
+    if (mode == ThemeMode.dark) return true;
+    if (mode == ThemeMode.light) return false;
+    return WidgetsBinding.instance.platformDispatcher.platformBrightness == Brightness.dark;
+  }
+
+  void _syncWindowsTitleBar(ThemeMode mode, {bool force = false}) {
+    if (kIsWeb || !Platform.isWindows) return;
+    final isDark = _resolveIsDark(mode);
+    if (!force && _lastSyncedDark == isDark) return;
+    _lastSyncedDark = isDark;
+    _windowThemeChannel.invokeMethod('setTitleBarTheme', isDark).catchError((_) {});
+    windowManager
+        .setBrightness(isDark ? Brightness.dark : Brightness.light)
+        .catchError((_) {});
+  }
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _syncWindowsTitleBar(widget.controller.themeMode, force: true);
+    });
+  }
+
+  @override
+  void didChangePlatformBrightness() {
+    super.didChangePlatformBrightness();
+    _syncWindowsTitleBar(widget.controller.themeMode, force: true);
   }
 
   @override
@@ -73,11 +102,7 @@ class _PenRxPlusUnifiedAppState extends State<PenRxPlusUnifiedApp> with WidgetsB
     return AnimatedBuilder(
       animation: controller,
       builder: (ctx, _) {
-        if (!kIsWeb && Platform.isWindows) {
-          windowManager.setBrightness(
-            controller.themeMode == ThemeMode.dark ? Brightness.dark : Brightness.light,
-          ).catchError((_) {});
-        }
+        _syncWindowsTitleBar(controller.themeMode);
         return MaterialApp(
           title: 'PenRX+ v2.1 — المنظومة الشاملة للعيادات والروشتات الذكية',
           debugShowCheckedModeBanner: false,
@@ -400,6 +425,7 @@ class _MainResponsiveShellState extends State<_MainResponsiveShell> {
         ),
       ),
       body: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (isDesktop)
             Container(

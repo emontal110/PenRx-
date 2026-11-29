@@ -29,7 +29,7 @@ class AppController extends ChangeNotifier {
   bool isLockedByBiometrics = false;
   bool isClockTampered = false;
   int currentTabIndex = 0;
-  ThemeMode themeMode = ThemeMode.dark;
+  ThemeMode themeMode = ThemeMode.light;
   bool get isDarkMode => themeMode == ThemeMode.dark;
 
   // بيانات الاشتراك المبسطة
@@ -112,8 +112,8 @@ class AppController extends ChangeNotifier {
   Future<void> initializeApp() async {
     final prefs = await SharedPreferences.getInstance();
 
-    final savedTheme = prefs.getString(_kThemeModeKey) ?? 'dark';
-    themeMode = savedTheme == 'light' ? ThemeMode.light : ThemeMode.dark;
+    final savedTheme = prefs.getString(_kThemeModeKey) ?? 'light';
+    themeMode = savedTheme == 'dark' ? ThemeMode.dark : ThemeMode.light;
 
     deviceId = await DeviceSecurityService.getHardwareDeviceId();
     isClockTampered = await DeviceSecurityService.detectSystemClockTampering();
