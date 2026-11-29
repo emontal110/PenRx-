@@ -44,7 +44,6 @@ class AppController extends ChangeNotifier {
   String deviceToken = '';
   String deviceRole = 'DOCTOR_OWNER'; // DOCTOR_OWNER | DOCTOR_BRANCH | RECEPTION
   String assignedBranchId = 'ALL'; // ALL | main | branch_2 | branch_3
-  bool _isSyncingQueue = false;
 
   bool get isReceptionDevice => deviceRole == 'RECEPTION';
   bool get isBranchDoctor => deviceRole == 'DOCTOR_BRANCH';
@@ -523,10 +522,7 @@ class AppController extends ChangeNotifier {
           notifyListeners();
         }
       }
-    } catch (_) {
-    } finally {
-      _isSyncingQueue = false;
-    }
+    } catch (_) {}
   }
 
   // ===== إدارة الروشتة وفحص التداخلات بالذكاء الاصطناعي =====

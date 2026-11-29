@@ -28,13 +28,15 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
   String _gender = 'MALE';
   String _bloodType = 'O+';
   String _sugarType = 'RANDOM'; // FASTING | POST_MEAL | RANDOM
-  String _visitType = 'EXAM'; // EXAM كشف | RE_EXAM إعادة كشف | CONSULTATION استشارة طبية
+  String _visitType =
+      'EXAM'; // EXAM كشف | RE_EXAM إعادة كشف | CONSULTATION استشارة طبية
   Timer? _syncTimer;
 
   @override
   void initState() {
     super.initState();
-    _feeCtrl.text = widget.controller.settings.defaultExamFee.toStringAsFixed(0);
+    _feeCtrl.text =
+        widget.controller.settings.defaultExamFee.toStringAsFixed(0);
     widget.controller.syncQueueFromCloud();
     _syncTimer = Timer.periodic(const Duration(seconds: 8), (_) {
       if (mounted) widget.controller.syncQueueFromCloud();
@@ -105,7 +107,9 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
     setState(() {});
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تم حجز الدور رقم #${entry.queueNumber} (${entry.visitTypeAr}) بنجاح ومزامنته مع الطبيب')),
+        SnackBar(
+            content: Text(
+                'تم حجز الدور رقم #${entry.queueNumber} (${entry.visitTypeAr}) بنجاح ومزامنته مع الطبيب')),
       );
     }
   }
@@ -131,40 +135,66 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
                         '${ctrl.settings.clinicNameAr} — صالة الانتظار',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: AppPalette.of(ctx).textPrimary, fontSize: isMobile ? 17 : 22, fontWeight: FontWeight.w900),
+                        style: TextStyle(
+                            color: AppPalette.of(ctx).textPrimary,
+                            fontSize: isMobile ? 17 : 22,
+                            fontWeight: FontWeight.w900),
                       ),
                     ),
                     IconButton(
                       onPressed: () => Navigator.of(ctx).pop(),
-                      icon: Icon(Icons.close_rounded, color: AppPalette.of(ctx).textPrimary, size: 28),
+                      icon: Icon(Icons.close_rounded,
+                          color: AppPalette.of(ctx).textPrimary, size: 28),
                     ),
                   ],
                 ),
                 const Spacer(),
-                Text('الدور الحالي بغرفة الكشف', textAlign: TextAlign.center, style: TextStyle(color: const Color(0xFF94A3B8), fontSize: isMobile ? 18 : 24)),
+                Text('الدور الحالي بغرفة الكشف',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                        color: const Color(0xFF94A3B8),
+                        fontSize: isMobile ? 18 : 24)),
                 const SizedBox(height: 16),
                 Container(
-                  padding: EdgeInsets.symmetric(horizontal: isMobile ? 40 : 60, vertical: isMobile ? 24 : 34),
+                  padding: EdgeInsets.symmetric(
+                      horizontal: isMobile ? 40 : 60,
+                      vertical: isMobile ? 24 : 34),
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(colors: AppPalette.of(ctx).isDark ? const [Color(0xFF10B981), Color(0xFF06B6D4)] : const [AppColors.royalNavy, AppColors.royalGold]),
+                    gradient: LinearGradient(
+                        colors: AppPalette.of(ctx).isDark
+                            ? const [Color(0xFF10B981), Color(0xFF06B6D4)]
+                            : const [AppColors.royalNavy, AppColors.royalGold]),
                     borderRadius: BorderRadius.circular(32),
                   ),
                   child: Text(
-                    current != null ? '#${current.queueNumber.toString().padLeft(2, "0")}' : '--',
-                    style: TextStyle(color: Colors.white, fontSize: isMobile ? 64 : 96, fontWeight: FontWeight.w900),
+                    current != null
+                        ? '#${current.queueNumber.toString().padLeft(2, "0")}'
+                        : '--',
+                    style: TextStyle(
+                        color: Colors.white,
+                        fontSize: isMobile ? 64 : 96,
+                        fontWeight: FontWeight.w900),
                   ),
                 ),
                 const SizedBox(height: 20),
                 Text(
-                  current != null ? '${current.patient.name} (${current.visitTypeAr})' : 'لا يوجد مرضى في الانتظار حالياً',
+                  current != null
+                      ? '${current.patient.name} (${current.visitTypeAr})'
+                      : 'لا يوجد مرضى في الانتظار حالياً',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: AppPalette.of(ctx).textPrimary, fontSize: isMobile ? 20 : 28, fontWeight: FontWeight.w800),
+                  style: TextStyle(
+                      color: AppPalette.of(ctx).textPrimary,
+                      fontSize: isMobile ? 20 : 28,
+                      fontWeight: FontWeight.w800),
                 ),
                 const Spacer(),
                 Text(
                   '${ctrl.settings.doctorNameAr} • ${ctrl.settings.specialtyAr}',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: const Color(0xFF10B981), fontSize: isMobile ? 15 : 18, fontWeight: FontWeight.w700),
+                  style: TextStyle(
+                      color: const Color(0xFF10B981),
+                      fontSize: isMobile ? 15 : 18,
+                      fontWeight: FontWeight.w700),
                 ),
               ],
             ),
@@ -195,7 +225,8 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
             decoration: BoxDecoration(
               gradient: LinearGradient(colors: palette.heroBannerGradient),
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: palette.primaryEmerald.withValues(alpha: 0.4)),
+              border: Border.all(
+                  color: palette.primaryEmerald.withValues(alpha: 0.4)),
             ),
             child: Wrap(
               spacing: 16,
@@ -206,10 +237,15 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('منظومة الاستقبال وحجز الأدوار الذكية', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: palette.textPrimary)),
+                    Text('منظومة الاستقبال وحجز الأدوار الذكية',
+                        style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w900,
+                            color: palette.textPrimary)),
                     Text(
                       'إجمالي أدوار اليوم: ${queue.length} • صندوق الحسابات اليومي: ${ctrl.todayCashboxTotal.toStringAsFixed(0)} ج.م',
-                      style: TextStyle(color: palette.textSecondary, fontSize: 13),
+                      style:
+                          TextStyle(color: palette.textSecondary, fontSize: 13),
                     ),
                   ],
                 ),
@@ -242,19 +278,27 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('تذكير مواعيد الاستشارة اليوم (${followUps.length})', style: TextStyle(fontWeight: FontWeight.w900, color: palette.primaryEmerald)),
+                    Text('تذكير مواعيد الاستشارة اليوم (${followUps.length})',
+                        style: TextStyle(
+                            fontWeight: FontWeight.w900,
+                            color: palette.primaryEmerald)),
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
                       children: followUps.map((rx) {
                         return ActionChip(
-                          avatar: const Icon(Icons.notifications_active_rounded, size: 16, color: AppColors.vipGold),
-                          label: Text('${rx.patient.name} — إرسال تذكير واتساب'),
+                          avatar: const Icon(Icons.notifications_active_rounded,
+                              size: 16, color: AppColors.vipGold),
+                          label:
+                              Text('${rx.patient.name} — إرسال تذكير واتساب'),
                           onPressed: () async {
-                            final msg = 'مرحباً ${rx.patient.name}، نذكركم بموعد الاستشارة اليوم في ${ctrl.settings.clinicNameAr}.';
-                            final uri = Uri.parse('https://wa.me/${rx.patient.phone.replaceAll(RegExp(r"[^0-9]"), "")}?text=${Uri.encodeComponent(msg)}');
-                            await launchUrl(uri, mode: LaunchMode.externalApplication);
+                            final msg =
+                                'مرحباً ${rx.patient.name}، نذكركم بموعد الاستشارة اليوم في ${ctrl.settings.clinicNameAr}.';
+                            final uri = Uri.parse(
+                                'https://wa.me/${rx.patient.phone.replaceAll(RegExp(r"[^0-9]"), "")}?text=${Uri.encodeComponent(msg)}');
+                            await launchUrl(uri,
+                                mode: LaunchMode.externalApplication);
                           },
                         );
                       }).toList(),
@@ -297,12 +341,15 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
     );
   }
 
-  Widget _buildRegistrationForm(AppPalette palette, List<VitalsInsight> insights) {
+  Widget _buildRegistrationForm(
+      AppPalette palette, List<VitalsInsight> insights) {
     final isMobile = MediaQuery.of(context).size.width < 600;
     final nameField = TextField(
       controller: _nameCtrl,
       onChanged: (_) => setState(() {}),
-      decoration: const InputDecoration(labelText: 'اسم المريض ثلاثياً *', prefixIcon: Icon(Icons.person_rounded)),
+      decoration: const InputDecoration(
+          labelText: 'اسم المريض ثلاثياً *',
+          prefixIcon: Icon(Icons.person_rounded)),
     );
     final phoneField = TextField(
       controller: _phoneCtrl,
@@ -333,7 +380,9 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
       initialValue: _bloodType,
       isExpanded: true,
       decoration: const InputDecoration(labelText: 'الفصيلة'),
-      items: BloodTypeCatalog.allTypes.map((bt) => DropdownMenuItem(value: bt, child: Text(bt))).toList(),
+      items: BloodTypeCatalog.allTypes
+          .map((bt) => DropdownMenuItem(value: bt, child: Text(bt)))
+          .toList(),
       onChanged: (v) => setState(() => _bloodType = v ?? 'O+'),
     );
     final heightField = TextField(
@@ -382,7 +431,11 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('تسجيل مريض وحجز دور', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900, color: palette.textPrimary)),
+            Text('تسجيل مريض وحجز دور',
+                style: TextStyle(
+                    fontSize: 16.5,
+                    fontWeight: FontWeight.w900,
+                    color: palette.textPrimary)),
             const SizedBox(height: 12),
 
             Wrap(
@@ -478,17 +531,24 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
                 decoration: BoxDecoration(
                   color: palette.bgElevated,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: palette.primaryEmerald.withValues(alpha: 0.4)),
+                  border: Border.all(
+                      color: palette.primaryEmerald.withValues(alpha: 0.4)),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('التحليل الحيوي الذكي التلقائي للقياسات:', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5, color: palette.primaryEmerald)),
+                    Text('التحليل الحيوي الذكي التلقائي للقياسات:',
+                        style: TextStyle(
+                            fontWeight: FontWeight.w900,
+                            fontSize: 12.5,
+                            color: palette.primaryEmerald)),
                     const SizedBox(height: 6),
                     ...insights.map((ins) {
                       final col = ins.severity == 'CRITICAL'
                           ? AppColors.dangerRose
-                          : (ins.severity == 'WARNING' ? AppColors.vipGold : palette.primaryEmerald);
+                          : (ins.severity == 'WARNING'
+                              ? AppColors.vipGold
+                              : palette.primaryEmerald);
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 5),
                         child: Row(
@@ -497,7 +557,11 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
                             Icon(Icons.analytics_rounded, size: 16, color: col),
                             const SizedBox(width: 6),
                             Expanded(
-                              child: Text('${ins.labelAr} — ${ins.summaryAr}', style: TextStyle(fontSize: 11.5, color: palette.textPrimary, fontWeight: FontWeight.w600)),
+                              child: Text('${ins.labelAr} — ${ins.summaryAr}',
+                                  style: TextStyle(
+                                      fontSize: 11.5,
+                                      color: palette.textPrimary,
+                                      fontWeight: FontWeight.w600)),
                             ),
                           ],
                         ),
@@ -514,7 +578,8 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
               child: ElevatedButton.icon(
                 onPressed: _registerAndBookQueue,
                 icon: const Icon(Icons.confirmation_number_rounded),
-                label: const Text('تسجيل المريض وحجز الدور وإرساله لقائمة الطبيب'),
+                label:
+                    const Text('تسجيل المريض وحجز الدور وإرساله لقائمة الطبيب'),
               ),
             ),
           ],
@@ -523,69 +588,92 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
     );
   }
 
-  Widget _buildQueueList(AppController ctrl, AppPalette palette, List<ReceptionQueueEntry> queue) {
+  Widget _buildQueueList(
+      AppController ctrl, AppPalette palette, List<ReceptionQueueEntry> queue) {
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('قائمة الانتظار وحجز الأدوار اليوم (${queue.length})', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: palette.textPrimary)),
+            Text('قائمة الانتظار وحجز الأدوار اليوم (${queue.length})',
+                style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w900,
+                    color: palette.textPrimary)),
             const SizedBox(height: 12),
             if (queue.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 30),
                 child: Center(
-                  child: Text('لا يوجد مرضى في قائمة الانتظار اليوم بعد.', style: TextStyle(color: palette.textSecondary)),
+                  child: Text('لا يوجد مرضى في قائمة الانتظار اليوم بعد.',
+                      style: TextStyle(color: palette.textSecondary)),
                 ),
               )
             else
               ...queue.map((q) {
                 final statusColor = q.status == 'IN_PROGRESS'
                     ? AppColors.accentCyan
-                    : (q.status == 'DONE' ? palette.primaryEmerald : AppColors.vipGold);
+                    : (q.status == 'DONE'
+                        ? palette.primaryEmerald
+                        : AppColors.vipGold);
                 return Container(
                   margin: const EdgeInsets.only(bottom: 10),
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: palette.bgElevated,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: statusColor.withValues(alpha: 0.5)),
+                    border:
+                        Border.all(color: statusColor.withValues(alpha: 0.5)),
                   ),
                   child: Row(
                     children: [
                       CircleAvatar(
                         backgroundColor: statusColor.withValues(alpha: 0.2),
-                        child: Text('#${q.queueNumber}', style: TextStyle(color: statusColor, fontWeight: FontWeight.w900)),
+                        child: Text('#${q.queueNumber}',
+                            style: TextStyle(
+                                color: statusColor,
+                                fontWeight: FontWeight.w900)),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(q.patient.name, style: TextStyle(fontWeight: FontWeight.w800, color: palette.textPrimary)),
+                            Text(q.patient.name,
+                                style: TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    color: palette.textPrimary)),
                             Text(
                               '${q.visitTypeAr} • ${q.statusAr} • ${q.feeEgp.toStringAsFixed(0)} ج.م',
-                              style: TextStyle(fontSize: 11.5, color: statusColor, fontWeight: FontWeight.w700),
+                              style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: statusColor,
+                                  fontWeight: FontWeight.w700),
                             ),
-                            if (q.patient.bloodPressure.isNotEmpty || q.patient.bloodSugarMgDl.isNotEmpty)
+                            if (q.patient.bloodPressure.isNotEmpty ||
+                                q.patient.bloodSugarMgDl.isNotEmpty)
                               Text(
                                 'ضغط: ${q.patient.bloodPressure} | سكر: ${q.patient.bloodSugarMgDl} | فصيلة: ${q.patient.bloodType}',
-                                style: TextStyle(fontSize: 11, color: palette.textSecondary),
+                                style: TextStyle(
+                                    fontSize: 11, color: palette.textSecondary),
                               ),
                           ],
                         ),
                       ),
                       Builder(
                         builder: (ctx) {
-                          final issuedRx = ctrl.findPrescriptionForQueueEntry(q);
+                          final issuedRx =
+                              ctrl.findPrescriptionForQueueEntry(q);
                           final actions = <Widget>[];
 
                           if (q.status != 'DONE' && !ctrl.isReceptionDevice) {
                             actions.add(
                               ElevatedButton.icon(
-                                onPressed: () => ctrl.callPatientToDoctorRoom(q),
-                                icon: const Icon(Icons.medical_services_rounded, size: 16),
+                                onPressed: () =>
+                                    ctrl.callPatientToDoctorRoom(q),
+                                icon: const Icon(Icons.medical_services_rounded,
+                                    size: 16),
                                 label: const Text('استدعاء'),
                               ),
                             );
@@ -595,11 +683,13 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
                             actions.addAll([
                               OutlinedButton.icon(
                                 style: OutlinedButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 10, vertical: 8),
                                   visualDensity: VisualDensity.compact,
                                 ),
                                 onPressed: () async {
-                                  await LivePrescriptionPreview.printPrescription(
+                                  await LivePrescriptionPreviewCard
+                                      .printPrescription(
                                     settings: ctrl.settings,
                                     patient: issuedRx.patient,
                                     items: issuedRx.items,
@@ -608,22 +698,26 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
                                   );
                                 },
                                 icon: const Icon(Icons.print_rounded, size: 16),
-                                label: const Text('طباعة', style: TextStyle(fontSize: 12)),
+                                label: const Text('طباعة',
+                                    style: TextStyle(fontSize: 12)),
                               ),
                               ElevatedButton.icon(
                                 style: ElevatedButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 10, vertical: 8),
                                   visualDensity: VisualDensity.compact,
                                 ),
                                 onPressed: () async {
-                                  await WhatsappShareService.promptAndSharePrescription(
+                                  await WhatsAppShareService
+                                      .promptAndSharePrescription(
                                     context: ctx,
                                     rx: issuedRx,
                                     clinic: ctrl.settings,
                                   );
                                 },
                                 icon: const Icon(Icons.share_rounded, size: 16),
-                                label: const Text('واتساب', style: TextStyle(fontSize: 12)),
+                                label: const Text('واتساب',
+                                    style: TextStyle(fontSize: 12)),
                               ),
                             ]);
                           }

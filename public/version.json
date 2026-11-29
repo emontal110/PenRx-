@@ -1,6 +1,6 @@
 {
-  "version": "2.1.17",
-  "versionCode": 39,
+  "version": "2.1.19",
+  "versionCode": 41,
   "releaseDate": "2026-11-29",
   "architecture": "PenRX+ v2.1 Ultimate Clinic Suite (Unified Flutter EXE/APK/iOS + Next.js/Supabase Cloud)",
   "deltaUpdatesSupported": true,

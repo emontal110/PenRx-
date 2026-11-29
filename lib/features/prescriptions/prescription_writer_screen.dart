@@ -745,7 +745,7 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
               label: const Text('حفظ الروشتة'),
             ),
             ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(backgroundColor: palette.primaryEmerald),
+              style: ElevatedButton.styleFrom(backgroundColor: AppPalette.of(context).primaryEmerald),
               onPressed: () async {
                 _syncPatientToController();
                 if (WhatsAppShareService.normalizeEgyptianPhone(_phoneCtrl.text).isEmpty) {
