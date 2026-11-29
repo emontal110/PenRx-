@@ -19,10 +19,19 @@ subprojects {
     project.evaluationDependsOn(":app")
 }
 subprojects {
-    project.plugins.withId("com.android.library") {
-        project.extensions.configure<com.android.build.gradle.LibraryExtension> {
-            compileSdk = 36
+    val forceCompileSdk = Action<Project> {
+        plugins.withId("com.android.library") {
+            extensions.configure<com.android.build.gradle.LibraryExtension> {
+                if ((compileSdk ?: 0) < 36) {
+                    compileSdk = 36
+                }
+            }
         }
+    }
+    if (project.state.executed) {
+        forceCompileSdk.execute(project)
+    } else {
+        project.afterEvaluate(forceCompileSdk)
     }
 }
 

@@ -11,3 +11,4 @@
 -dontwarn java.lang.invoke.**
 -dontwarn javax.annotation.**
 -dontwarn org.bouncycastle.**
+-dontwarn com.google.android.play.core.**
