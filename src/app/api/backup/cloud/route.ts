@@ -187,7 +187,6 @@ export async function POST(request: Request) {
       body: row,
       prefer: "resolution=merge-duplicates,return=minimal",
     });
-    // Free space held by pre-canonical timestamped rows for this subscriber.
     await supabaseRest(TABLE, {
       method: "DELETE",
       query:
@@ -210,4 +209,36 @@ export async function POST(request: Request) {
       createdAt: row.createdAt,
     },
   });
+}
+
+/** DELETE /api/backup/cloud — deletes a subscriber-owned cloud backup record. */
+export async function DELETE(request: Request) {
+  if (!hasCloudCredentials()) return proxyToCloud(request, "/api/backup/cloud");
+
+  if (!checkRateLimit(request, { maxRequests: 15, windowMs: 60_000, prefix: "cloud-backup-delete" })) {
+    return rateLimitExceededResponse(request, 60);
+  }
+
+  const auth = await authorizeTenant(request);
+  if (!auth.ok) return apiError(request, auth.message, auth.status);
+
+  const { searchParams } = new URL(request.url);
+  const id = (searchParams.get("id") || "").trim();
+  const filter = id
+    ? `subscriberId=eq.${encodeURIComponent(auth.subscriberId)}&id=eq.${encodeURIComponent(id)}`
+    : `subscriberId=eq.${encodeURIComponent(auth.subscriberId)}`;
+
+  try {
+    await supabaseRest(TABLE, {
+      method: "DELETE",
+      query: filter,
+    });
+    return apiJson(request, {
+      success: true,
+      message: "تم حذف النسخة الاحتياطية السحابية بنجاح",
+    });
+  } catch (err: any) {
+    console.error("[CloudBackup DELETE]", err?.message || err);
+    return apiError(request, "تعذر حذف النسخة الاحتياطية السحابية حالياً.", 502);
+  }
 }

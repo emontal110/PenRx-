@@ -7,10 +7,10 @@ export const dynamic = "force-dynamic";
 
 function compareSemver(current: string, latest: string): boolean {
   try {
-    const c = current.replace(/^v/, "").split(".").map(Number);
-    const l = latest.replace(/^v/, "").split(".").map(Number);
+    const c = current.replace(/^v/, "").split("+")[0].split(".").map(Number);
+    const l = latest.replace(/^v/, "").split("+")[0].split(".").map(Number);
 
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < Math.max(c.length, l.length, 3); i++) {
       const cPart = c[i] || 0;
       const lPart = l[i] || 0;
       if (lPart > cPart) return true;
@@ -41,20 +41,30 @@ function buildGithubHeaders(accept = "application/vnd.github.v3+json"): Record<s
   };
 }
 
+function pickApkAsset(assets: any[]): any | undefined {
+  return (
+    assets.find((a: any) => String(a?.name || "").toLowerCase() === "penrx+.apk") ||
+    assets.find((a: any) => String(a?.name || "").toLowerCase().endsWith(".apk"))
+  );
+}
+
+function pickExeAsset(assets: any[]): any | undefined {
+  return assets.find((a: any) => String(a?.name || "").toLowerCase().endsWith(".exe"));
+}
+
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const clientVersion = searchParams.get("currentVersion");
+  const platform = (searchParams.get("platform") || "").toLowerCase().trim();
   const downloadType = searchParams.get("download"); // "exe" | "apk" | "blockmap" | "yml"
 
   const currentVersion = clientVersion
     ? clientVersion.replace(/^v/, "").trim()
-    : versionConfig.version || (packageInfo.version ? packageInfo.version.replace(/\.0$/, "") : "1.68");
+    : versionConfig.version || (packageInfo.version ? packageInfo.version.replace(/\.0$/, "") : "2.1.16");
   const repo = versionConfig.githubRepo || "emontal110/PenRx-";
   const token = getGithubAuthToken();
   const hasToken = Boolean(token);
 
-  // Packaged desktop runtime forwards to authoritative Vercel deployment,
-  // or falls back to direct public GitHub releases if cloud proxy is unreachable.
   if (!hasToken && !process.env.VERCEL && !process.env.NEXT_PUBLIC_VERCEL_ENV) {
     try {
       const cloudRes = await proxyToCloud(req, "/api/version/check");
@@ -74,18 +84,15 @@ export async function GET(req: Request) {
       const releaseData = await res.json();
       const assets: any[] = Array.isArray(releaseData.assets) ? releaseData.assets : [];
 
-      // Private-repo compatible asset download redirector:
-      // Resolves the GitHub API asset endpoint using the server's GITHUB_RELEASE_TOKEN
-      // and redirects the client directly to the temporary signed S3 asset URL.
       if (downloadType) {
-        const targetAsset = assets.find((a: any) => {
-          const name = String(a?.name || "").toLowerCase();
-          if (downloadType === "exe") return name.endsWith(".exe");
-          if (downloadType === "apk") return name.endsWith(".apk");
-          if (downloadType === "blockmap") return name.endsWith(".blockmap");
-          if (downloadType === "yml") return name === "latest.yml";
-          return false;
-        });
+        let targetAsset: any;
+        if (downloadType === "exe") targetAsset = pickExeAsset(assets);
+        else if (downloadType === "apk") targetAsset = pickApkAsset(assets);
+        else if (downloadType === "blockmap") {
+          targetAsset = assets.find((a: any) => String(a?.name || "").toLowerCase().endsWith(".blockmap"));
+        } else if (downloadType === "yml") {
+          targetAsset = assets.find((a: any) => String(a?.name || "").toLowerCase() === "latest.yml");
+        }
 
         if (targetAsset) {
           if (hasToken && targetAsset.url) {
@@ -106,61 +113,75 @@ export async function GET(req: Request) {
 
       const latestTag = releaseData.tag_name || releaseData.name || currentVersion;
       const latestVersion = latestTag.replace(/^v/, "").trim();
-      const hasUpdate = compareSemver(currentVersion, latestVersion);
+      const hasNewerSemver = compareSemver(currentVersion, latestVersion);
 
       const appBase = (process.env.NEXT_PUBLIC_APP_URL || "https://pen-rx.vercel.app").replace(/\/+$/, "");
-      let desktopUrl = hasToken
+      const exeAsset = pickExeAsset(assets);
+      const apkAsset = pickApkAsset(assets);
+
+      const desktopUrl = hasToken
         ? `${appBase}/api/version/check?download=exe`
-        : `https://github.com/${repo}/releases/latest/download/PenRX+-Setup.exe`;
-      let androidUrl = hasToken
+        : exeAsset?.browser_download_url ||
+          `https://github.com/${repo}/releases/download/v${latestVersion}/PenRX-Plus-Setup-v${latestVersion}.exe`;
+
+      const androidUrl = hasToken
         ? `${appBase}/api/version/check?download=apk`
-        : `https://github.com/${repo}/releases/latest/download/PenRX+.apk`;
-      let hasReadyInstallerAsset = false;
+        : apkAsset?.browser_download_url ||
+          `https://github.com/${repo}/releases/latest/download/PenRX+.apk`;
 
-      const exeAsset = assets.find((a: any) => a.name?.endsWith(".exe"));
-      if (exeAsset) {
-        if (!hasToken && exeAsset.browser_download_url) {
-          desktopUrl = exeAsset.browser_download_url;
-        }
-        hasReadyInstallerAsset = true;
-      }
+      const platformAsset =
+        platform === "android"
+          ? apkAsset
+          : platform === "windows" || platform === "desktop"
+          ? exeAsset
+          : exeAsset || apkAsset;
 
-      const apkAsset = assets.find((a: any) => a.name?.endsWith(".apk"));
-      if (apkAsset) {
-        if (!hasToken && apkAsset.browser_download_url) {
-          androidUrl = apkAsset.browser_download_url;
-        }
-        hasReadyInstallerAsset = true;
-      }
+      const hasReadyInstallerAsset =
+        platform === "android"
+          ? Boolean(apkAsset)
+          : platform === "windows" || platform === "desktop"
+          ? Boolean(exeAsset)
+          : Boolean(exeAsset || apkAsset);
 
-      return NextResponse.json({
-        hasUpdate: hasUpdate && hasReadyInstallerAsset && !releaseData.draft,
-        currentVersion,
-        latestVersion,
-        releaseDate: releaseData.published_at?.split("T")[0] || versionConfig.releaseDate,
-        releaseNotes: releaseData.body || versionConfig.releaseNotes,
-        desktopDownloadUrl: desktopUrl,
-        androidDownloadUrl: androidUrl,
-        privateRepoAuth: hasToken,
-      });
+      return NextResponse.json(
+        {
+          hasUpdate: hasNewerSemver && hasReadyInstallerAsset && !releaseData.draft,
+          currentVersion,
+          latestVersion,
+          releaseDate: releaseData.published_at?.split("T")[0] || versionConfig.releaseDate,
+          releaseNotes: releaseData.body || versionConfig.releaseNotes,
+          desktopDownloadUrl: desktopUrl,
+          androidDownloadUrl: androidUrl,
+          fileName: platformAsset?.name || undefined,
+          fileSize: typeof platformAsset?.size === "number" ? platformAsset.size : 0,
+          privateRepoAuth: hasToken,
+        },
+        { headers: { "Cache-Control": "no-store" } }
+      );
     }
 
-    return NextResponse.json({
-      hasUpdate: false,
-      currentVersion,
-      latestVersion: currentVersion,
-      releaseNotes: versionConfig.releaseNotes,
-      desktopDownloadUrl: versionConfig.desktopDownloadUrl,
-      androidDownloadUrl: versionConfig.androidDownloadUrl,
-    });
+    return NextResponse.json(
+      {
+        hasUpdate: false,
+        currentVersion,
+        latestVersion: currentVersion,
+        releaseNotes: versionConfig.releaseNotes,
+        desktopDownloadUrl: versionConfig.desktopDownloadUrl,
+        androidDownloadUrl: versionConfig.androidDownloadUrl,
+      },
+      { headers: { "Cache-Control": "no-store" } }
+    );
   } catch {
-    return NextResponse.json({
-      hasUpdate: false,
-      currentVersion,
-      latestVersion: currentVersion,
-      releaseNotes: versionConfig.releaseNotes,
-      desktopDownloadUrl: versionConfig.desktopDownloadUrl,
-      androidDownloadUrl: versionConfig.androidDownloadUrl,
-    });
+    return NextResponse.json(
+      {
+        hasUpdate: false,
+        currentVersion,
+        latestVersion: currentVersion,
+        releaseNotes: versionConfig.releaseNotes,
+        desktopDownloadUrl: versionConfig.desktopDownloadUrl,
+        androidDownloadUrl: versionConfig.androidDownloadUrl,
+      },
+      { headers: { "Cache-Control": "no-store" } }
+    );
   }
 }

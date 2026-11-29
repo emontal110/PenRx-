@@ -1,11 +1,16 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class AppColors {
   static const Color primaryEmerald = Color(0xFF10B981);
   static const Color primaryEmeraldLight = Color(0xFF059669);
   static const Color accentCyan = Color(0xFF06B6D4);
   static const Color accentCyanLight = Color(0xFF0284C7);
-  static const Color vipGold = Color(0xFFF59E0B);
+  static const Color royalNavy = Color(0xFF1E3A5F);
+  static const Color royalNavyDark = Color(0xFF132843);
+  static const Color royalGold = Color(0xFFD4AF37);
+  static const Color royalGoldDark = Color(0xFF9A7412);
+  static const Color vipGold = Color(0xFFD4AF37);
   static const Color dangerRose = Color(0xFFF43F5E);
   static const Color indigoGlow = Color(0xFF6366F1);
 
@@ -20,7 +25,7 @@ class AppColors {
   static const Color borderSubtle = Color(0xFF1E293B);
 }
 
-/// ظ„ظˆط­ط© ط§ظ„ط£ظ„ظˆط§ظ† ط§ظ„ط¯ظٹظ†ط§ظ…ظٹظƒظٹط© ط§ظ„ظ…طھظƒظٹظپط© طھظ„ظ‚ط§ط¦ظٹط§ظ‹ ط¨ظٹظ† ط§ظ„ظˆط¶ط¹ ط§ظ„ظ„ظٹظ„ظٹ ط§ظ„ظپط§ط®ط± ظˆط§ظ„ظˆط¶ط¹ ط§ظ„ظ†ظ‡ط§ط±ظٹ ط§ظ„ط·ط¨ظٹ ط§ظ„ظ†ظ‚ظٹ ط¨ط¯ظˆظ† ط£ظٹ ط£ط®ط·ط§ط، طھط¨ط§ظٹظ†
+/// لوحة الألوان الديناميكية المتكيفة تلقائياً بين الوضع الليلي الفاخر والوضع النهاري الملكي (الذهبي الملكي مع الكحلي)
 class AppPalette {
   final bool isDark;
   final Color bgDeep;
@@ -32,6 +37,7 @@ class AppPalette {
   final Color borderSubtle;
   final Color primaryEmerald;
   final Color accentCyan;
+  final Color royalGold;
   final List<Color> heroBannerGradient;
 
   const AppPalette({
@@ -45,6 +51,7 @@ class AppPalette {
     required this.borderSubtle,
     required this.primaryEmerald,
     required this.accentCyan,
+    required this.royalGold,
     required this.heroBannerGradient,
   });
 
@@ -59,20 +66,23 @@ class AppPalette {
     borderSubtle: Color(0xFF1E293B),
     primaryEmerald: Color(0xFF10B981),
     accentCyan: Color(0xFF06B6D4),
+    royalGold: Color(0xFFF59E0B),
     heroBannerGradient: [Color(0xFF0D233A), Color(0xFF0A1628)],
   );
 
+  /// الوضع النهاري الموحد: الذهبي الملكي (#D4AF37) مع الكحلي الملكي (#1E3A5F)
   static const AppPalette light = AppPalette(
     isDark: false,
     bgDeep: Color(0xFFF6F8FB),
     bgSurface: Color(0xFFFFFFFF),
-    bgElevated: Color(0xFFF1F5F9),
+    bgElevated: Color(0xFFEEF3FA),
     textPrimary: Color(0xFF1E3A5F),
-    textSecondary: Color(0xFF52627A),
+    textSecondary: Color(0xFF475569),
     textMuted: Color(0xFF64748B),
     borderSubtle: Color(0xFFDCE3EE),
     primaryEmerald: Color(0xFF1E3A5F),
     accentCyan: Color(0xFFD4AF37),
+    royalGold: Color(0xFFD4AF37),
     heroBannerGradient: [Color(0xFFEEF3FA), Color(0xFFFCF6E3)],
   );
 
@@ -82,15 +92,54 @@ class AppPalette {
 }
 
 class AppTheme {
-  /// 1. ط§ظ„ظˆط¶ط¹ ط§ظ„ظ„ظٹظ„ظٹ ط§ظ„ظپط§ط®ط± (Luxury Dark Mode)
+  static const List<String> _arabicFallbacks = ['NotoSansArabic', 'Segoe UI', 'Roboto'];
+
+  static TextStyle _cairoStyle({
+    double? fontSize,
+    FontWeight? fontWeight,
+    Color? color,
+  }) {
+    return GoogleFonts.cairo(
+      fontSize: fontSize,
+      fontWeight: fontWeight,
+      color: color,
+    ).copyWith(fontFamilyFallback: _arabicFallbacks);
+  }
+
+  static TextTheme _buildUnifiedArabicTextTheme(TextTheme base, Color primaryText, Color secondaryText) {
+    final cairoTheme = GoogleFonts.cairoTextTheme(base);
+    TextStyle? patch(TextStyle? s, Color c) =>
+        s?.copyWith(color: c, fontFamilyFallback: _arabicFallbacks);
+    return cairoTheme.copyWith(
+      displayLarge: patch(cairoTheme.displayLarge, primaryText),
+      displayMedium: patch(cairoTheme.displayMedium, primaryText),
+      displaySmall: patch(cairoTheme.displaySmall, primaryText),
+      headlineLarge: patch(cairoTheme.headlineLarge, primaryText),
+      headlineMedium: patch(cairoTheme.headlineMedium, primaryText),
+      headlineSmall: patch(cairoTheme.headlineSmall, primaryText),
+      titleLarge: patch(cairoTheme.titleLarge, primaryText),
+      titleMedium: patch(cairoTheme.titleMedium, primaryText),
+      titleSmall: patch(cairoTheme.titleSmall, primaryText),
+      bodyLarge: patch(cairoTheme.bodyLarge, primaryText),
+      bodyMedium: patch(cairoTheme.bodyMedium, primaryText),
+      bodySmall: patch(cairoTheme.bodySmall, secondaryText),
+      labelLarge: patch(cairoTheme.labelLarge, primaryText),
+      labelMedium: patch(cairoTheme.labelMedium, secondaryText),
+      labelSmall: patch(cairoTheme.labelSmall, secondaryText),
+    );
+  }
+
+  /// 1. الوضع الليلي الفاخر (Luxury Dark Mode)
   static ThemeData get darkLuxuryTheme {
     const p = AppPalette.dark;
-    return ThemeData(
-      useMaterial3: true,
+    final base = ThemeData.dark(useMaterial3: true);
+    final textTheme = _buildUnifiedArabicTextTheme(base.textTheme, p.textPrimary, p.textSecondary);
+    return base.copyWith(
       brightness: Brightness.dark,
       scaffoldBackgroundColor: p.bgDeep,
       primaryColor: p.primaryEmerald,
-      fontFamily: 'NotoSansArabic',
+      textTheme: textTheme,
+      primaryTextTheme: textTheme,
       colorScheme: ColorScheme.dark(
         primary: p.primaryEmerald,
         secondary: p.accentCyan,
@@ -100,6 +149,12 @@ class AppTheme {
         onPrimary: Colors.white,
         onSecondary: Colors.white,
         onSurface: p.textPrimary,
+      ),
+      appBarTheme: AppBarTheme(
+        backgroundColor: p.bgSurface,
+        foregroundColor: p.textPrimary,
+        elevation: 0,
+        titleTextStyle: _cairoStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.textPrimary),
       ),
       cardTheme: CardThemeData(
         color: p.bgSurface,
@@ -125,8 +180,8 @@ class AppTheme {
           borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(color: p.primaryEmerald, width: 1.6),
         ),
-        hintStyle: TextStyle(color: p.textMuted, fontSize: 13),
-        labelStyle: TextStyle(color: p.textSecondary, fontSize: 13),
+        hintStyle: _cairoStyle(color: p.textMuted, fontSize: 13),
+        labelStyle: _cairoStyle(color: p.textSecondary, fontSize: 13),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
@@ -135,7 +190,7 @@ class AppTheme {
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, fontFamily: 'NotoSansArabic'),
+          textStyle: _cairoStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -144,7 +199,13 @@ class AppTheme {
           side: BorderSide(color: p.borderSubtle),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13, fontFamily: 'NotoSansArabic'),
+          textStyle: _cairoStyle(fontWeight: FontWeight.w700, fontSize: 13),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: p.primaryEmerald,
+          textStyle: _cairoStyle(fontWeight: FontWeight.w700, fontSize: 13),
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
@@ -160,8 +221,7 @@ class AppTheme {
         }),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
-          return TextStyle(
-            fontFamily: 'NotoSansArabic',
+          return _cairoStyle(
             fontSize: 10.5,
             fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
             color: selected ? p.primaryEmerald : p.textSecondary,
@@ -183,7 +243,7 @@ class AppTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: p.bgElevated,
-        contentTextStyle: TextStyle(color: p.textPrimary, fontFamily: 'NotoSansArabic', fontWeight: FontWeight.w700),
+        contentTextStyle: _cairoStyle(color: p.textPrimary, fontWeight: FontWeight.w700),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
@@ -191,32 +251,42 @@ class AppTheme {
     );
   }
 
-  /// 2. ط§ظ„ظˆط¶ط¹ ط§ظ„ظ†ظ‡ط§ط±ظٹ ط§ظ„ظ…ظ„ظƒظٹ (Royal Navy & Gold Light Mode - FurniFlow)
+  /// 2. الوضع النهاري الملكي الموحد (الذهبي الملكي #D4AF37 مع الكحلي الملكي #1E3A5F)
   static ThemeData get lightClinicalTheme {
     const p = AppPalette.light;
-    return ThemeData(
-      useMaterial3: true,
+    final base = ThemeData.light(useMaterial3: true);
+    final textTheme = _buildUnifiedArabicTextTheme(base.textTheme, p.textPrimary, p.textSecondary);
+    return base.copyWith(
       brightness: Brightness.light,
       scaffoldBackgroundColor: p.bgDeep,
       primaryColor: p.primaryEmerald,
-      fontFamily: 'NotoSansArabic',
+      textTheme: textTheme,
+      primaryTextTheme: textTheme,
       colorScheme: ColorScheme.light(
-        primary: p.primaryEmerald,
-        secondary: p.accentCyan,
-        tertiary: const Color(0xFFD4AF37),
+        primary: AppColors.royalNavy,
+        secondary: AppColors.royalGold,
+        tertiary: AppColors.royalGoldDark,
         surface: p.bgSurface,
         error: AppColors.dangerRose,
         onPrimary: Colors.white,
-        onSecondary: const Color(0xFF0F2038),
+        onSecondary: AppColors.royalNavyDark,
         onSurface: p.textPrimary,
+      ),
+      appBarTheme: AppBarTheme(
+        backgroundColor: p.bgSurface,
+        foregroundColor: AppColors.royalNavy,
+        elevation: 0,
+        surfaceTintColor: Colors.transparent,
+        titleTextStyle: _cairoStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.royalNavy),
       ),
       cardTheme: CardThemeData(
         color: p.bgSurface,
         elevation: 2,
-        shadowColor: const Color(0x140F172A),
+        shadowColor: const Color(0x141E3A5F),
+        surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
-          side: BorderSide(color: p.borderSubtle, width: 1),
+          side: BorderSide(color: AppColors.royalGold.withValues(alpha: 0.35), width: 1),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -233,67 +303,97 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: p.primaryEmerald, width: 1.6),
+          borderSide: const BorderSide(color: AppColors.royalGold, width: 1.8),
         ),
-        hintStyle: TextStyle(color: p.textMuted, fontSize: 13),
-        labelStyle: TextStyle(color: p.textSecondary, fontSize: 13),
+        hintStyle: _cairoStyle(color: p.textMuted, fontSize: 13),
+        labelStyle: _cairoStyle(color: p.textSecondary, fontSize: 13),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: p.primaryEmerald,
+          backgroundColor: AppColors.royalNavy,
           foregroundColor: Colors.white,
-          elevation: 0,
+          elevation: 1,
+          shadowColor: AppColors.royalNavy.withValues(alpha: 0.25),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, fontFamily: 'NotoSansArabic'),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: BorderSide(color: AppColors.royalGold.withValues(alpha: 0.55), width: 1),
+          ),
+          textStyle: _cairoStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: p.textPrimary,
-          side: BorderSide(color: p.borderSubtle),
+          foregroundColor: AppColors.royalNavy,
+          side: BorderSide(color: AppColors.royalGold.withValues(alpha: 0.65), width: 1.2),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13, fontFamily: 'NotoSansArabic'),
+          textStyle: _cairoStyle(fontWeight: FontWeight.w700, fontSize: 13),
         ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: AppColors.royalNavy,
+          textStyle: _cairoStyle(fontWeight: FontWeight.w700, fontSize: 13),
+        ),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return AppColors.royalGold;
+          return Colors.white;
+        }),
+        trackColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return AppColors.royalNavy;
+          return p.borderSubtle;
+        }),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: p.bgElevated,
+        selectedColor: AppColors.royalNavy,
+        labelStyle: _cairoStyle(color: p.textPrimary, fontSize: 12.5, fontWeight: FontWeight.w700),
+        secondaryLabelStyle: _cairoStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w700),
+        side: BorderSide(color: p.borderSubtle),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
       navigationBarTheme: NavigationBarThemeData(
         height: 66,
         backgroundColor: p.bgSurface,
-        indicatorColor: p.primaryEmerald.withValues(alpha: 0.18),
+        surfaceTintColor: Colors.transparent,
+        indicatorColor: AppColors.royalGold.withValues(alpha: 0.22),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return IconThemeData(
-            color: selected ? p.primaryEmerald : p.textSecondary,
+            color: selected ? AppColors.royalNavy : p.textSecondary,
             size: selected ? 23 : 21,
           );
         }),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
-          return TextStyle(
-            fontFamily: 'NotoSansArabic',
+          return _cairoStyle(
             fontSize: 10.5,
             fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-            color: selected ? p.primaryEmerald : p.textSecondary,
+            color: selected ? AppColors.royalNavy : p.textSecondary,
           );
         }),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: p.bgSurface,
+        surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(22),
-          side: BorderSide(color: p.borderSubtle),
+          side: BorderSide(color: AppColors.royalGold.withValues(alpha: 0.5)),
         ),
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: p.bgSurface,
+        surfaceTintColor: Colors.transparent,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: p.bgElevated,
-        contentTextStyle: TextStyle(color: p.textPrimary, fontFamily: 'NotoSansArabic', fontWeight: FontWeight.w700),
+        backgroundColor: AppColors.royalNavy,
+        contentTextStyle: _cairoStyle(color: Colors.white, fontWeight: FontWeight.w700),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),

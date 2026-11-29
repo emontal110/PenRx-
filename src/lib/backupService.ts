@@ -14,6 +14,7 @@ import { useClinicStore, ClinicSettings, Branch } from "@/store/useClinicStore";
 import { useSubscriptionStore } from "@/store/useSubscriptionStore";
 import { getApiUrl } from "@/lib/cloudProxy";
 import { deviceAuthHeaders } from "@/lib/deviceAuthClient";
+import versionConfig from "@/config/version.json";
 
 const MAGIC_HEADER = "PRX_ENC_V3";
 const LEGACY_MAGIC_HEADER = "PRX_ENC_V2";
@@ -218,7 +219,7 @@ export async function exportEncryptedBackup(userPassphrase?: string): Promise<{
 
   const nowIso = new Date().toISOString();
   const metadata: BackupMetadata = {
-    version: "1.68",
+    version: versionConfig.version || "2.1.16",
     exportedAt: nowIso,
     clinicName: clinicStore.clinic.name || clinicStore.clinic.nameAr || "العيادة الرئيسية",
     doctorName: clinicStore.clinic.doctorName || "الاستشاري",
@@ -312,6 +313,120 @@ export async function restoreFromBackupBuffer(
   restoredPatientsCount: number;
   metadata?: BackupMetadata;
 }> {
+  // Cross-platform compatibility: support Flutter's PRX_AES256_V4 (.penrx) encrypted bundles
+  const asUtf8 = new TextDecoder().decode(data).trim();
+  if (asUtf8.startsWith("PRX_AES256_V4:")) {
+    try {
+      const parts = asUtf8.split(":");
+      if (parts.length < 4) throw new Error("ملف النسخة الاحتياطية تالف أو غير مكتمل");
+      const ivBytes = base64ToUint8Array(parts[1]);
+      const expectedMac = parts[2].toLowerCase();
+      const cipherBytes = base64ToUint8Array(parts.slice(3).join(":"));
+      const localMid =
+        typeof window !== "undefined"
+          ? (
+              useSubscriptionStore.getState()?.machineId ||
+              localStorage.getItem("penrx_unique_machine_id") ||
+              ""
+            ).trim().toUpperCase()
+          : "";
+      const passList = Array.from(
+        new Set([
+          ...(userPassphrase?.trim() ? [userPassphrase.trim()] : []),
+          ...(localMid ? [`PENRX-CLINIC-V4:${localMid}`] : []),
+          "PENRX-AES256-SECURE-BUNDLE-V3",
+        ])
+      );
+      let decryptedV4: ArrayBuffer | null = null;
+      for (const pass of passList) {
+        try {
+          const keyMaterialBytes = new Uint8Array(
+            await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`PRX-AES256-KEY-V4:${pass}`))
+          );
+          const hmacKey = await crypto.subtle.importKey(
+            "raw",
+            keyMaterialBytes,
+            { name: "HMAC", hash: "SHA-256" },
+            false,
+            ["sign"]
+          );
+          const combined = new Uint8Array(ivBytes.length + cipherBytes.length);
+          combined.set(ivBytes, 0);
+          combined.set(cipherBytes, ivBytes.length);
+          const sigBuf = await crypto.subtle.sign("HMAC", hmacKey, combined);
+          const actualMac = Array.from(new Uint8Array(sigBuf))
+            .map((b) => b.toString(16).padStart(2, "0"))
+            .join("");
+          if (actualMac !== expectedMac) continue;
+          const aesKey = await crypto.subtle.importKey(
+            "raw",
+            keyMaterialBytes,
+            { name: "AES-CBC" },
+            false,
+            ["decrypt"]
+          );
+          decryptedV4 = await crypto.subtle.decrypt(
+            { name: "AES-CBC", iv: ivBytes as any },
+            aesKey,
+            cipherBytes as any
+          );
+          if (decryptedV4) break;
+        } catch {}
+      }
+      if (!decryptedV4) {
+        return {
+          success: false,
+          message: "فشل التحقق من سلامة أو كلمة مرور النسخة الاحتياطية (V4).",
+          error: "فشل فك التشفير.",
+          restoredPrescriptionsCount: 0,
+          restoredPatientsCount: 0,
+        };
+      }
+      const unzippedV4 = await decompressData(new Uint8Array(decryptedV4));
+      const rawV4 = JSON.parse(new TextDecoder().decode(unzippedV4));
+      const normalizedRx = Array.isArray(rawV4.prescriptions) ? rawV4.prescriptions : [];
+      const prescriptionStore = usePrescriptionStore.getState();
+      const clinicStore = useClinicStore.getState();
+      if (rawV4.settings && (mode === "REPLACE" || !clinicStore.clinic.isProfileSaved)) {
+        clinicStore.saveClinicAndCreateFirstBranch({
+          ...clinicStore.clinic,
+          doctorName: rawV4.settings.doctorNameAr || clinicStore.clinic.doctorName,
+          name: rawV4.settings.clinicNameAr || clinicStore.clinic.name,
+          nameAr: rawV4.settings.clinicNameAr || clinicStore.clinic.nameAr,
+          specialty: rawV4.settings.specialtyAr || clinicStore.clinic.specialty,
+          phone: rawV4.settings.phone || clinicStore.clinic.phone,
+          address: rawV4.settings.address || clinicStore.clinic.address,
+          isProfileSaved: true,
+        });
+      }
+      const existingRx = mode === "REPLACE" ? [] : (prescriptionStore.savedPrescriptions || []);
+      const rxMap = new Map(existingRx.map((r: any) => [r.id || r.prescriptionNo, r]));
+      let added = 0;
+      for (const r of normalizedRx) {
+        const key = r.id || r.prescriptionNo;
+        if (key && !rxMap.has(key)) {
+          rxMap.set(key, r);
+          added++;
+        }
+      }
+      prescriptionStore.setSavedPrescriptions(Array.from(rxMap.values()));
+      return {
+        success: true,
+        message: `تمت استعادة ${added} روشتة من نسخة PenRX+ (V4) بنجاح`,
+        restoredPrescriptionsCount: added,
+        restoredPatientsCount: 0,
+      };
+    } catch (e: any) {
+      return {
+        success: false,
+        message: e?.message || "تعذر قراءة النسخة الاحتياطية (V4)",
+        error: e?.message || "تعذر قراءة النسخة الاحتياطية (V4)",
+        restoredPrescriptionsCount: 0,
+        restoredPatientsCount: 0,
+      };
+    }
+  }
+
   const headerLength = LEGACY_MAGIC_HEADER.length;
   if (data.length < headerLength + 16 + 12) {
     return {

@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import '../../core/models/models.dart';
 import '../../core/services/whatsapp_share_service.dart';
 import '../../core/state/app_controller.dart';
@@ -54,7 +54,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 1. ط¨ط·ط§ظ‚ط© ط§ظ„طھط±ط­ظٹط¨ ط§ظ„ط¹طµط±ظٹط©
+          // 1. بطاقة الترحيب العصرية
           Container(
             width: double.infinity,
             padding: EdgeInsets.all(isMobile ? 16 : 22),
@@ -89,7 +89,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               borderRadius: BorderRadius.circular(999),
                             ),
                             child: Text(
-                              '${ctrl.activeStaff.roleAr} â€¢ ${ctrl.settings.specialtyAr}',
+                              '${ctrl.activeStaff.roleAr} • ${ctrl.settings.specialtyAr}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(color: palette.primaryEmerald, fontWeight: FontWeight.w800, fontSize: 11),
@@ -97,7 +97,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            'ظ…ط±ط­ط¨ط§ظ‹طŒ ${ctrl.settings.doctorNameAr}',
+                            'مرحباً، ${ctrl.settings.doctorNameAr}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(fontSize: isMobile ? 18 : 22, fontWeight: FontWeight.w900, color: palette.textPrimary),
@@ -121,13 +121,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ElevatedButton.icon(
                       onPressed: () => ctrl.setTabIndex(ctrl.settings.soloClinicMode ? 1 : 2),
                       icon: const Icon(Icons.edit_document, size: 18),
-                      label: const Text('ط±ظˆط´طھط© ط¬ط¯ظٹط¯ط©'),
+                      label: const Text('روشتة جديدة'),
                     ),
                     if (!ctrl.settings.soloClinicMode)
                       OutlinedButton.icon(
                         onPressed: () => ctrl.setTabIndex(1),
                         icon: const Icon(Icons.people_outline_rounded, size: 18),
-                        label: Text('ط§ظ„ط§ط³طھظ‚ط¨ط§ظ„ ($waitingCount)'),
+                        label: Text('الاستقبال ($waitingCount)'),
                       ),
                   ],
                 ),
@@ -136,7 +136,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
           const SizedBox(height: 14),
 
-          // 2. ط´ط±ظٹط· ط§ط³طھط¯ط¹ط§ط، ط§ظ„ظ…ط±ظٹط¶ ط§ظ„طھط§ظ„ظٹ
+          // 2. شريط استدعاء المريض التالي
           if (!ctrl.settings.soloClinicMode && nextPatient != null) ...[
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -158,13 +158,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'ط§ظ„طھط§ظ„ظٹ: ${nextPatient.patient.name}',
+                          'التالي: ${nextPatient.patient.name}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(fontWeight: FontWeight.w900, color: palette.textPrimary, fontSize: 13.5),
                         ),
                         Text(
-                          '${nextPatient.visitTypeAr} â€¢ ${nextPatient.patient.phone}',
+                          '${nextPatient.visitTypeAr} • ${nextPatient.patient.phone}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(fontSize: 11.5, color: palette.textSecondary),
@@ -176,7 +176,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ElevatedButton.icon(
                     onPressed: () => ctrl.callPatientToDoctorRoom(nextPatient),
                     icon: const Icon(Icons.play_arrow_rounded, size: 18),
-                    label: const Text('ط¨ط¯ط، ط§ظ„ظƒط´ظپ'),
+                    label: const Text('بدء الكشف'),
                   ),
                 ],
               ),
@@ -184,15 +184,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
             const SizedBox(height: 14),
           ],
 
-          // 3. ط¨ط·ط§ظ‚ط§طھ ط§ظ„ظ…ط¤ط´ط±ط§طھ ط§ظ„ط¹طµط±ظٹط© (4 KPIs)
+          // 3. بطاقات المؤشرات العصرية (4 KPIs)
           LayoutBuilder(
             builder: (ctx, c) {
               final cols = c.maxWidth > 920 ? 4 : 2;
               final kpis = [
-                _kpi(palette, 'ط¥ط¬ظ…ط§ظ„ظٹ ط§ظ„ظ…ط±ط¶ظ‰', '${ctrl.deduplicatedPatients.length}', 'ظ…ظ„ظپ ظ…ظˆط­ط¯', Icons.groups_rounded, palette.primaryEmerald),
-                _kpi(palette, 'ط§ظ„ط±ظˆط´طھط§طھ', '${filtered.length}', 'ظپطھط±ط© ظ†ط´ط·ط©', Icons.description_rounded, palette.accentCyan),
-                _kpi(palette, 'طµظ†ط¯ظˆظ‚ ط§ظ„ظٹظˆظ…', '${ctrl.todayCashboxTotal.toStringAsFixed(0)} ط¬.ظ…', 'ط¥ظٹط±ط§ط¯ط§طھ ط§ظ„ظٹظˆظ…', Icons.account_balance_wallet_rounded, AppColors.vipGold),
-                _kpi(palette, 'ط§ظ„ط§ط´طھط±ط§ظƒ', '${ctrl.daysRemaining} ظٹظˆظ…', 'ظ…طھط¨ظ‚ظٹ', Icons.verified_user_rounded, AppColors.indigoGlow),
+                _kpi(palette, 'إجمالي المرضى', '${ctrl.deduplicatedPatients.length}', 'ملف موحد', Icons.groups_rounded, palette.primaryEmerald),
+                _kpi(palette, 'الروشتات', '${filtered.length}', 'فترة نشطة', Icons.description_rounded, palette.accentCyan),
+                _kpi(palette, 'صندوق اليوم', '${ctrl.todayCashboxTotal.toStringAsFixed(0)} ج.م', 'إيرادات اليوم', Icons.account_balance_wallet_rounded, AppColors.vipGold),
+                _kpi(palette, 'الاشتراك', '${ctrl.daysRemaining} يوم', 'متبقي', Icons.verified_user_rounded, AppColors.indigoGlow),
               ];
               return GridView.builder(
                 itemCount: kpis.length,
@@ -210,7 +210,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
           const SizedBox(height: 14),
 
-          // 4. ط§ظ„ط±ط³ظ… ط§ظ„ط¨ظٹط§ظ†ظٹ ط§ظ„ط£ط³ط¨ظˆط¹ظٹ + ط£ط­ط¯ط« ط§ظ„ط±ظˆط´طھط§طھ
+          // 4. الرسم البياني الأسبوعي + أحدث الروشتات
           LayoutBuilder(
             builder: (ctx, c) {
               final isWide = c.maxWidth > 900;
@@ -220,7 +220,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('ط­ط±ظƒط© ط§ظ„ظƒط´ظˆظپط§طھ ظˆط§ظ„ط±ظˆط´طھط§طھ (ط¢ط®ط± 7 ط£ظٹط§ظ…)', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: palette.textPrimary)),
+                      Text('حركة الكشوفات والروشتات (آخر 7 أيام)', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: palette.textPrimary)),
                       const SizedBox(height: 18),
                       SizedBox(
                         height: 140,
@@ -247,7 +247,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   ),
                                 ),
                                 const SizedBox(height: 6),
-                                Text('ظٹظˆظ… ${e.key + 1}', style: TextStyle(fontSize: 10.5, color: palette.textSecondary)),
+                                Text('يوم ${e.key + 1}', style: TextStyle(fontSize: 10.5, color: palette.textSecondary)),
                               ],
                             );
                           }).toList(),
@@ -268,22 +268,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         children: [
                           Expanded(
                             child: Text(
-                              'ط£ط­ط¯ط« ط§ظ„ط±ظˆط´طھط§طھ',
+                              'أحدث الروشتات',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: palette.textPrimary),
                             ),
                           ),
-                          ChoiceChip(label: const Text('ط§ظ„ظƒظ„'), selected: _dateFilter == 'ALL', onSelected: (_) => setState(() => _dateFilter = 'ALL')),
+                          ChoiceChip(label: const Text('الكل'), selected: _dateFilter == 'ALL', onSelected: (_) => setState(() => _dateFilter = 'ALL')),
                           const SizedBox(width: 6),
-                          ChoiceChip(label: const Text('ط§ظ„ظٹظˆظ…'), selected: _dateFilter == 'TODAY', onSelected: (_) => setState(() => _dateFilter = 'TODAY')),
+                          ChoiceChip(label: const Text('اليوم'), selected: _dateFilter == 'TODAY', onSelected: (_) => setState(() => _dateFilter = 'TODAY')),
                         ],
                       ),
                       const SizedBox(height: 10),
                       if (filtered.isEmpty)
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 28),
-                          child: Center(child: Text('ظ„ط§ طھظˆط¬ط¯ ط±ظˆط´طھط§طھ ظ…ط³ط¬ظ„ط© ط¨ط¹ط¯.', style: TextStyle(color: palette.textSecondary))),
+                          child: Center(child: Text('لا توجد روشتات مسجلة بعد.', style: TextStyle(color: palette.textSecondary))),
                         )
                       else
                         ...filtered.take(5).map((rx) => Container(
@@ -300,8 +300,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                     child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
-                                        Text(rx.patient.name.isEmpty ? 'ظ…ط±ظٹط¶ ط§ظ„ط¹ظٹط§ط¯ط©' : rx.patient.name, style: TextStyle(fontWeight: FontWeight.w800, color: palette.textPrimary)),
-                                        Text('${rx.items.length} ط£ط¯ظˆظٹط© â€¢ ${rx.createdAt.toString().substring(0, 16)}', style: TextStyle(fontSize: 11.5, color: palette.textSecondary)),
+                                        Text(rx.patient.name.isEmpty ? 'مريض العيادة' : rx.patient.name, style: TextStyle(fontWeight: FontWeight.w800, color: palette.textPrimary)),
+                                        Text('${rx.items.length} أدوية • ${rx.createdAt.toString().substring(0, 16)}', style: TextStyle(fontSize: 11.5, color: palette.textSecondary)),
                                       ],
                                     ),
                                   ),

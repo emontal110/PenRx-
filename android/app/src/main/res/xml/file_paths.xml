@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
     <external-path name="my_images" path="." />
+    <external-files-path name="ext_updates" path="updates/" />
     <cache-path name="my_cache_images" path="." />
+    <cache-path name="updates" path="updates/" />
     <cache-path name="shared_rx" path="shared_rx/" />
     <external-cache-path name="my_ext_cache" path="." />
     <external-cache-path name="ext_shared_rx" path="shared_rx/" />

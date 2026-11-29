@@ -46,6 +46,8 @@ function compareSemver(current: string, latest: string): boolean {
   }
 }
 
+let inFlightWebVersionCheck: Promise<UpdateInfo | null> | null = null;
+
 export function AutoUpdateModal() {
   const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
   const [isOpen, setIsOpen] = useState(false);
@@ -137,12 +139,21 @@ export function AutoUpdateModal() {
           return;
         }
 
-        const res = await fetch("/api/version/check", {
-          cache: "no-store",
-          signal: AbortSignal.timeout(4000),
-        });
-        if (!res.ok) return;
-        const data: UpdateInfo = await res.json();
+        if (!inFlightWebVersionCheck) {
+          inFlightWebVersionCheck = fetch("/api/version/check", {
+            cache: "no-store",
+            signal: AbortSignal.timeout(6000),
+          })
+            .then((r) => (r.ok ? r.json() : null))
+            .catch(() => null)
+            .finally(() => {
+              setTimeout(() => {
+                inFlightWebVersionCheck = null;
+              }, 15000);
+            });
+        }
+        const data = await inFlightWebVersionCheck;
+        if (!data) return;
 
         if (!data || !data.latestVersion || !data.hasUpdate) return;
 
@@ -204,7 +215,7 @@ export function AutoUpdateModal() {
       customUrl ||
       (platform === "mobile"
         ? updateInfo?.androidDownloadUrl || "https://github.com/emontal110/PenRx-/releases/latest/download/PenRX+.apk"
-        : updateInfo?.desktopDownloadUrl || "https://github.com/emontal110/PenRx-/releases/latest/download/PenRX+-Setup.exe");
+        : updateInfo?.desktopDownloadUrl || "/api/version/check?download=exe");
     const w = typeof window !== "undefined" ? (window as any) : null;
     if (w?.penrxDesktop?.openExternal) {
       w.penrxDesktop.openExternal(targetUrl);
@@ -316,7 +327,7 @@ export function AutoUpdateModal() {
       // Fallback ONLY when AutoUpdater is unavailable (unpackaged mode)
       const targetUrl =
         updateInfo?.desktopDownloadUrl ||
-        "https://github.com/emontal110/PenRx-/releases/latest/download/PenRX+-Setup.exe";
+        "/api/version/check?download=exe";
 
       try {
         const res = await w?.penrxDesktop?.downloadAndInstallUpdate?.(targetUrl);
@@ -349,7 +360,7 @@ export function AutoUpdateModal() {
     const downloadUrl =
       targetType === "mobile"
         ? updateInfo?.androidDownloadUrl || "https://github.com/emontal110/PenRx-/releases/latest/download/PenRX+.apk"
-        : updateInfo?.desktopDownloadUrl || "https://github.com/emontal110/PenRx-/releases/latest/download/PenRX+-Setup.exe";
+        : updateInfo?.desktopDownloadUrl || "/api/version/check?download=exe";
     handleManualDownload(downloadUrl);
     setDownloadStatus("completed");
   };

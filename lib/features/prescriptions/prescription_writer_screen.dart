@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import '../../core/services/whatsapp_share_service.dart';
 import '../../core/state/app_controller.dart';
 import '../../core/theme/app_theme.dart';
@@ -89,7 +89,7 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
     final ctrl = widget.controller;
     if (ctrl.draftItems.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('ط£ط¶ظپ ط£ط¯ظˆظٹط© ظ„ظ„ط±ظˆط´طھط© ط£ظˆظ„ط§ظ‹ ظ„ط­ظپط¸ظ‡ط§ ظƒط¨ط±ظˆطھظˆظƒظˆظ„')),
+        const SnackBar(content: Text('أضف أدوية للروشتة أولاً لحفظها كبروتوكول')),
       );
       return;
     }
@@ -97,19 +97,19 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
     final saved = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('ط­ظپط¸ ظƒط¨ط±ظˆطھظˆظƒظˆظ„ ط¬ط¯ظٹط¯', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+        title: const Text('حفظ كبروتوكول جديد', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
         content: TextField(
           controller: titleCtrl,
           autofocus: true,
-          decoration: const InputDecoration(labelText: 'ط§ط³ظ… ط§ظ„ط¨ط±ظˆطھظˆظƒظˆظ„'),
+          decoration: const InputDecoration(labelText: 'اسم البروتوكول'),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('ط¥ظ„ط؛ط§ط،')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
           ElevatedButton(
             onPressed: () {
               if (titleCtrl.text.trim().isNotEmpty) Navigator.pop(ctx, true);
             },
-            child: const Text('ط­ظپط¸'),
+            child: const Text('حفظ'),
           ),
         ],
       ),
@@ -118,7 +118,7 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
       await ctrl.saveDraftAsProtocol(titleCtrl.text.trim());
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('طھظ… ط­ظپط¸ "${titleCtrl.text.trim()}"')),
+          SnackBar(content: Text('تم حفظ "${titleCtrl.text.trim()}"')),
         );
       }
     }
@@ -143,7 +143,7 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
                   Row(
                     children: [
                       const Expanded(
-                        child: Text('ط¥ط¯ط§ط±ط© ط§ظ„ط¨ط±ظˆطھظˆظƒظˆظ„ط§طھ', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900)),
+                        child: Text('إدارة البروتوكولات', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900)),
                       ),
                       IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close_rounded)),
                     ],
@@ -152,7 +152,7 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
                   if (list.isEmpty)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 24),
-                      child: Center(child: Text('ظ„ط§ طھظˆط¬ط¯ ط¨ط±ظˆطھظˆظƒظˆظ„ط§طھ ظ…ط­ظپظˆط¸ط©', style: TextStyle(color: palette.textSecondary))),
+                      child: Center(child: Text('لا توجد بروتوكولات محفوظة', style: TextStyle(color: palette.textSecondary))),
                     )
                   else
                     ConstrainedBox(
@@ -177,7 +177,7 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       Text(p.titleAr, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
-                                      Text('${p.items.length} ط£ط¯ظˆظٹط©', style: TextStyle(fontSize: 11.5, color: palette.textSecondary)),
+                                      Text('${p.items.length} أدوية', style: TextStyle(fontSize: 11.5, color: palette.textSecondary)),
                                     ],
                                   ),
                                 ),
@@ -188,11 +188,11 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
                                     final ok = await showDialog<bool>(
                                       context: ctx,
                                       builder: (dCtx) => AlertDialog(
-                                        title: const Text('طھط¹ط¯ظٹظ„ ط§ط³ظ… ط§ظ„ط¨ط±ظˆطھظˆظƒظˆظ„', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900)),
-                                        content: TextField(controller: renameCtrl, autofocus: true, decoration: const InputDecoration(labelText: 'ط§ظ„ط§ط³ظ… ط§ظ„ط¬ط¯ظٹط¯')),
+                                        title: const Text('تعديل اسم البروتوكول', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900)),
+                                        content: TextField(controller: renameCtrl, autofocus: true, decoration: const InputDecoration(labelText: 'الاسم الجديد')),
                                         actions: [
-                                          TextButton(onPressed: () => Navigator.pop(dCtx, false), child: const Text('ط¥ظ„ط؛ط§ط،')),
-                                          ElevatedButton(onPressed: () => Navigator.pop(dCtx, true), child: const Text('ط­ظپط¸')),
+                                          TextButton(onPressed: () => Navigator.pop(dCtx, false), child: const Text('إلغاء')),
+                                          ElevatedButton(onPressed: () => Navigator.pop(dCtx, true), child: const Text('حفظ')),
                                         ],
                                       ),
                                     );
@@ -239,7 +239,7 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 1. ط´ط±ظٹط· ط§ظ„ط¯ظˆط± ط§ظ„ظ‚ط§ط¯ظ… ظ…ظ† ط§ظ„ط§ط³طھظ‚ط¨ط§ظ„
+          // 1. شريط الدور القادم من الاستقبال
           if (!ctrl.settings.soloClinicMode && nextInQueue != null) ...[
             Container(
               margin: const EdgeInsets.only(bottom: 12),
@@ -262,7 +262,7 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
                       const SizedBox(width: 8),
                       Flexible(
                         child: Text(
-                          'ط§ظ„ط¯ظˆط± ط§ظ„طھط§ظ„ظٹ: #${nextInQueue.queueNumber} â€” ${nextInQueue.patient.name} (${nextInQueue.visitTypeAr})',
+                          'الدور التالي: #${nextInQueue.queueNumber} — ${nextInQueue.patient.name} (${nextInQueue.visitTypeAr})',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(fontWeight: FontWeight.w800, color: palette.textPrimary, fontSize: 13),
@@ -276,14 +276,14 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
                       setState(() => _initControllersFromDraft());
                     },
                     icon: const Icon(Icons.login_rounded, size: 16),
-                    label: const Text('ط§ط³طھط¯ط¹ط§ط،'),
+                    label: const Text('استدعاء'),
                   ),
                 ],
               ),
             ),
           ],
 
-          // 2. ط´ط±ظٹط· ظ…ط­ط±ظƒ ط§ظ„ط¨ط­ط« ط§ظ„ط¯ظˆط§ط¦ظٹ (ظٹظپطھط­ ط¨ط£ط¹ظ„ظ‰ ط§ظ„ط´ط§ط´ط© ط¹ظ†ط¯ ط§ظ„ط¶ط؛ط·)
+          // 2. شريط محرك البحث الدوائي (يفتح بأعلى الشاشة عند الضغط)
           InkWell(
             borderRadius: BorderRadius.circular(16),
             onTap: _openTopDrugSearch,
@@ -308,7 +308,7 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      'ط§ط¨ط­ط« ط¹ظ† ط¯ظˆط§ط،طŒ ظ…ط§ط¯ط© ظپط¹ط§ظ„ط©طŒ ط£ظˆ *gm*n*600...',
+                      'ابحث عن دواء، مادة فعالة، أو *gm*n*600...',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -330,7 +330,7 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
                         Icon(Icons.medication_rounded, size: 14, color: palette.primaryEmerald),
                         const SizedBox(width: 4),
                         Text(
-                          'ط¨ط­ط«',
+                          'بحث',
                           style: TextStyle(
                             color: palette.primaryEmerald,
                             fontWeight: FontWeight.w800,
@@ -346,21 +346,21 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
           ),
           const SizedBox(height: 12),
 
-          // ط´ط±ظٹط· ط§ظ„ط¨ط±ظˆطھظˆظƒظˆظ„ط§طھ ط§ظ„ط³ط±ظٹط¹ط© (ط¥ظ†ط´ط§ط،طŒ طھط·ط¨ظٹظ‚طŒ ظˆط¥ط¯ط§ط±ط© ظƒط§ظ…ظ„ط©)
+          // شريط البروتوكولات السريعة (إنشاء، تطبيق، وإدارة كاملة)
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
                 ActionChip(
                   avatar: Icon(Icons.add_circle_outline_rounded, size: 16, color: palette.primaryEmerald),
-                  label: Text('ط¨ط±ظˆطھظˆظƒظˆظ„ ط¬ط¯ظٹط¯', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: palette.primaryEmerald)),
+                  label: Text('بروتوكول جديد', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: palette.primaryEmerald)),
                   onPressed: _showCreateProtocolDialog,
                 ),
                 if (ctrl.clinicalProtocols.isNotEmpty) ...[
                   const SizedBox(width: 8),
                   ActionChip(
                     avatar: Icon(Icons.tune_rounded, size: 16, color: palette.textSecondary),
-                    label: const Text('ط¥ط¯ط§ط±ط©', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                    label: const Text('إدارة', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                     onPressed: _showManageProtocolsSheet,
                   ),
                 ],
@@ -382,7 +382,7 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
           ),
           const SizedBox(height: 12),
 
-          // 3. ط´ط±ظٹط· ط§ظ„طھط­ظ„ظٹظ„ط§طھ ط§ظ„ط­ظٹظˆظٹط© ط§ظ„ط°ظƒظٹط© ظ„ظ„ظ…ط±ظٹط¶ ط§ظ„ط­ط§ظ„ظٹ
+          // 3. شريط التحليلات الحيوية الذكية للمريض الحالي
           if (insights.isNotEmpty) ...[
             Wrap(
               spacing: 8,
@@ -405,7 +405,7 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
             const SizedBox(height: 12),
           ],
 
-          // 4. طھظ†ط¨ظٹظ‡ط§طھ طھط¹ط§ط±ط¶ ط§ظ„ط£ط¯ظˆظٹط© ط¨ط§ظ„ط°ظƒط§ط، ط§ظ„ط§طµط·ظ†ط§ط¹ظٹ (AI Drug-Drug Interaction API)
+          // 4. تنبيهات تعارض الأدوية بالذكاء الاصطناعي (AI Drug-Drug Interaction API)
           if (ctrl.isCheckingAiInteractions)
             Container(
               margin: const EdgeInsets.only(bottom: 10),
@@ -419,7 +419,7 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
                 children: [
                   SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
                   SizedBox(width: 10),
-                  Text('ط¬ط§ط±ظٹ ظپط­طµ طھط¹ط§ط±ط¶ ط§ظ„ط£ط¯ظˆظٹط© ط¨ط§ظ„ط°ظƒط§ط، ط§ظ„ط§طµط·ظ†ط§ط¹ظٹ (AI Clinical API)...', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
+                  Text('جاري فحص تعارض الأدوية بالذكاء الاصطناعي (AI Clinical API)...', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
                 ],
               ),
             ),
@@ -444,7 +444,7 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            '${a.fromAi ? "ًں¤– [ط°ظƒط§ط، ط§طµط·ظ†ط§ط¹ظٹ] " : ""}${a.titleAr}',
+                            '${a.fromAi ? "🤖 [ذكاء اصطناعي] " : ""}${a.titleAr}',
                             style: TextStyle(color: col, fontWeight: FontWeight.w900, fontSize: 13.5),
                           ),
                         ),
@@ -455,7 +455,7 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
                     if (a.alternativeAr != null && a.alternativeAr!.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.only(top: 4),
-                        child: Text('ط§ظ„ط¨ط¯ظٹظ„ ط§ظ„ط¢ظ…ظ† ط§ظ„ظ…ظ‚طھط±ط­: ${a.alternativeAr}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: palette.primaryEmerald)),
+                        child: Text('البديل الآمن المقترح: ${a.alternativeAr}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: palette.primaryEmerald)),
                       ),
                   ],
                 ),
@@ -464,7 +464,7 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
             const SizedBox(height: 8),
           ],
 
-          // 5. طھظ‚ط³ظٹظ… ط§ظ„ط´ط§ط´ط©: ظ…ط­ط±ط± ط§ظ„ط±ظˆط´طھط© + ظ…ط¹ط§ظٹظ†ط© ط§ظ„ظ‚ط§ظ„ط¨ ط§ظ„ظپط¹ظ„ظٹ
+          // 5. تقسيم الشاشة: محرر الروشتة + معاينة القالب الفعلي
           LayoutBuilder(
             builder: (ctx, constraints) {
               final isWide = constraints.maxWidth > 940;
@@ -495,38 +495,38 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
         final nameField = TextField(
           controller: _nameCtrl,
           onChanged: (_) => _syncPatientToController(),
-          decoration: const InputDecoration(labelText: 'ط§ط³ظ… ط§ظ„ظ…ط±ظٹط¶', prefixIcon: Icon(Icons.person_outline_rounded)),
+          decoration: const InputDecoration(labelText: 'اسم المريض', prefixIcon: Icon(Icons.person_outline_rounded)),
         );
         final phoneField = TextField(
           controller: _phoneCtrl,
           keyboardType: TextInputType.phone,
           onChanged: (_) => _syncPatientToController(),
           decoration: const InputDecoration(
-            labelText: 'ط±ظ‚ظ… ط§ظ„ظ‡ط§طھظپ *',
+            labelText: 'رقم الهاتف *',
             hintText: '010xxxxxxxx',
             prefixIcon: Icon(Icons.phone_rounded, color: AppColors.primaryEmerald),
           ),
         );
 
-        final weightField = TextField(controller: _weightCtrl, onChanged: (_) => _syncPatientToController(), decoration: const InputDecoration(labelText: 'ط§ظ„ظˆط²ظ† (ظƒط¬ظ…)'));
-        final heightField = TextField(controller: _heightCtrl, onChanged: (_) => _syncPatientToController(), decoration: const InputDecoration(labelText: 'ط§ظ„ط·ظˆظ„ (ط³ظ…)'));
-        final bpField = TextField(controller: _bpCtrl, onChanged: (_) => _syncPatientToController(), decoration: const InputDecoration(labelText: 'ط§ظ„ط¶ط؛ط·'));
-        final sugarField = TextField(controller: _sugarCtrl, onChanged: (_) => _syncPatientToController(), decoration: const InputDecoration(labelText: 'ط§ظ„ط³ظƒط±'));
+        final weightField = TextField(controller: _weightCtrl, onChanged: (_) => _syncPatientToController(), decoration: const InputDecoration(labelText: 'الوزن (كجم)'));
+        final heightField = TextField(controller: _heightCtrl, onChanged: (_) => _syncPatientToController(), decoration: const InputDecoration(labelText: 'الطول (سم)'));
+        final bpField = TextField(controller: _bpCtrl, onChanged: (_) => _syncPatientToController(), decoration: const InputDecoration(labelText: 'الضغط'));
+        final sugarField = TextField(controller: _sugarCtrl, onChanged: (_) => _syncPatientToController(), decoration: const InputDecoration(labelText: 'السكر'));
 
         final diagnosisField = TextField(
           controller: _diagnosisCtrl,
           onChanged: (_) => _syncPatientToController(),
-          decoration: const InputDecoration(labelText: 'ط§ظ„طھط´ط®ظٹطµ ط§ظ„ط·ط¨ظٹ'),
+          decoration: const InputDecoration(labelText: 'التشخيص الطبي'),
         );
         final historyField = TextField(
           controller: _historyCtrl,
           onChanged: (_) => _syncPatientToController(),
-          decoration: const InputDecoration(labelText: 'ط§ظ„ط£ظ…ط±ط§ط¶ ط§ظ„ظ…ط²ظ…ظ†ط©'),
+          decoration: const InputDecoration(labelText: 'الأمراض المزمنة'),
         );
         final allergiesField = TextField(
           controller: _allergiesCtrl,
           onChanged: (_) => _syncPatientToController(),
-          decoration: const InputDecoration(labelText: 'ط­ط³ط§ط³ظٹط© ط§ظ„ط£ط¯ظˆظٹط©'),
+          decoration: const InputDecoration(labelText: 'حساسية الأدوية'),
         );
 
         return Card(
@@ -539,7 +539,7 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
                   children: [
                     Expanded(
                       child: Text(
-                        'ط¨ظٹط§ظ†ط§طھ ط§ظ„ظ…ط±ظٹط¶',
+                        'بيانات المريض',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900, color: palette.textPrimary),
@@ -548,7 +548,7 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
                     TextButton.icon(
                       onPressed: () => setState(() => _expandExtraVitals = !_expandExtraVitals),
                       icon: Icon(_expandExtraVitals ? Icons.expand_less : Icons.expand_more, size: 18),
-                      label: Text(_expandExtraVitals ? 'ط¥ط®ظپط§ط، ط§ظ„ظ‚ظٹط§ط³ط§طھ' : 'ط§ظ„ظ‚ظٹط§ط³ط§طھ ط§ظ„ط­ظٹظˆظٹط©'),
+                      label: Text(_expandExtraVitals ? 'إخفاء القياسات' : 'القياسات الحيوية'),
                     ),
                   ],
                 ),
@@ -612,7 +612,7 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
-                                    'ط¨ظٹط§ظ†ط§طھ ظƒط´ظپ ط§ظ„ظ…ط±ظٹط¶',
+                                    'بيانات كشف المريض',
                                     style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: palette.primaryEmerald),
                                   ),
                                 ),
@@ -651,7 +651,7 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
 
                 const SizedBox(height: 16),
                 Text(
-                  'ط§ظ„ط£ط¯ظˆظٹط© ط§ظ„ظ…ظˆطµظˆظپط© (${ctrl.draftItems.length})',
+                  'الأدوية الموصوفة (${ctrl.draftItems.length})',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900, color: palette.textPrimary),
@@ -667,7 +667,7 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
                       children: [
                         Icon(Icons.medication_outlined, size: 20, color: palette.textMuted),
                         const SizedBox(width: 8),
-                        Text('ظ„ط§ طھظˆط¬ط¯ ط£ط¯ظˆظٹط© ظ…ط¶ط§ظپط©', style: TextStyle(color: palette.textSecondary, fontWeight: FontWeight.w600)),
+                        Text('لا توجد أدوية مضافة', style: TextStyle(color: palette.textSecondary, fontWeight: FontWeight.w600)),
                       ],
                     ),
                   )
@@ -689,7 +689,7 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text('${it.tradeName} (${it.quantity})', style: TextStyle(fontWeight: FontWeight.w800, color: palette.textPrimary)),
-                                  Text('${it.dosage} â€¢ ${it.frequency} â€¢ ${it.timing} â€¢ ${it.duration}', style: TextStyle(color: palette.textSecondary, fontSize: 12)),
+                                  Text('${it.dosage} • ${it.frequency} • ${it.timing} • ${it.duration}', style: TextStyle(color: palette.textSecondary, fontSize: 12)),
                                 ],
                               ),
                             ),
@@ -708,7 +708,7 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
                     ctrl.draftGeneralNotes = v;
                     setState(() {});
                   },
-                  decoration: const InputDecoration(labelText: 'ظ…ظ„ط§ط­ط¸ط§طھ ظˆطھظˆطµظٹط§طھ ط§ظ„ط±ظˆط´طھط©'),
+                  decoration: const InputDecoration(labelText: 'ملاحظات وتوصيات الروشتة'),
                 ),
               ],
             ),
@@ -738,20 +738,20 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
                 _syncPatientToController();
                 final saved = await ctrl.saveCurrentPrescription();
                 if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('طھظ… ط­ظپط¸ ط§ظ„ط±ظˆط´طھط© (${saved.id}) ظˆط¥ظ†ظ‡ط§ط، ط¯ظˆط± ط§ظ„ظ…ط±ظٹط¶ ط¨ظ†ط¬ط§ط­')));
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تم حفظ الروشتة (${saved.id}) وإنهاء دور المريض بنجاح')));
                 }
               },
               icon: const Icon(Icons.save_rounded),
-              label: const Text('ط­ظپط¸ ط§ظ„ط±ظˆط´طھط©'),
+              label: const Text('حفظ الروشتة'),
             ),
             ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF059669)),
+              style: ElevatedButton.styleFrom(backgroundColor: palette.primaryEmerald),
               onPressed: () async {
                 _syncPatientToController();
                 if (WhatsAppShareService.normalizeEgyptianPhone(_phoneCtrl.text).isEmpty) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
-                      content: Text('ظٹط±ط¬ظ‰ ط¥ط¯ط®ط§ظ„ ط±ظ‚ظ… ظ‡ط§طھظپ ط§ظ„ظ…ط±ظٹط¶ ط£ظˆظ„ط§ظ‹ ظ„ط¥ط±ط³ط§ظ„ ط§ظ„ط±ظˆط´طھط© ط¹ط¨ط± ظˆط§طھط³ط§ط¨'),
+                      content: Text('يرجى إدخال رقم هاتف المريض أولاً لإرسال الروشتة عبر واتساب'),
                       backgroundColor: AppColors.dangerRose,
                     ),
                   );
@@ -766,7 +766,7 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
                 );
               },
               icon: const Icon(Icons.send_rounded),
-              label: const Text('ط¥ط±ط³ط§ظ„ ظˆط§طھط³ط§ط¨ ظ„ظ„ظ…ط±ظٹط¶'),
+              label: const Text('إرسال واتساب للمريض'),
             ),
             OutlinedButton.icon(
               onPressed: () async {
@@ -780,7 +780,7 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen> {
                 );
               },
               icon: const Icon(Icons.print_rounded),
-              label: const Text('ط·ط¨ط§ط¹ط© / PDF'),
+              label: const Text('طباعة / PDF'),
             ),
           ],
         ),

@@ -1,8 +1,16 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+val keystoreProperties = Properties()
+val keystorePropertiesFile = rootProject.file("key.properties")
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }
 }
 
 android {
@@ -25,28 +33,37 @@ android {
 
     signingConfigs {
         create("release") {
-            val keystoreFile = file("penrx-release.keystore")
-            val envStorePass = System.getenv("KEYSTORE_PASSWORD")?.trim()
-            val envKeyAlias = System.getenv("KEY_ALIAS")?.trim()
-            val envKeyPass = System.getenv("KEY_PASSWORD")?.trim()
-            if (keystoreFile.exists() && !envStorePass.isNullOrEmpty() && !envKeyAlias.isNullOrEmpty() && !envKeyPass.isNullOrEmpty()) {
+            val storeFileName = keystoreProperties.getProperty("storeFile") ?: "penrx-release.keystore"
+            val keystoreFile = file(storeFileName)
+            val resolvedStorePass = (System.getenv("KEYSTORE_PASSWORD") ?: keystoreProperties.getProperty("storePassword"))?.trim()
+            val resolvedKeyAlias = (System.getenv("KEY_ALIAS") ?: keystoreProperties.getProperty("keyAlias"))?.trim()
+            val resolvedKeyPass = (System.getenv("KEY_PASSWORD") ?: keystoreProperties.getProperty("keyPassword"))?.trim()
+
+            if (keystoreFile.exists() && !resolvedStorePass.isNullOrEmpty() && !resolvedKeyAlias.isNullOrEmpty() && !resolvedKeyPass.isNullOrEmpty()) {
                 storeFile = keystoreFile
-                storePassword = envStorePass
-                keyAlias = envKeyAlias
-                keyPassword = envKeyPass
+                storePassword = resolvedStorePass
+                keyAlias = resolvedKeyAlias
+                keyPassword = resolvedKeyPass
             }
         }
     }
 
     buildTypes {
         release {
-            val keystoreFile = file("penrx-release.keystore")
-            val hasEnvCreds = !System.getenv("KEYSTORE_PASSWORD").isNullOrBlank()
-            signingConfig = if (keystoreFile.exists() && hasEnvCreds) {
+            val storeFileName = keystoreProperties.getProperty("storeFile") ?: "penrx-release.keystore"
+            val keystoreFile = file(storeFileName)
+            val hasCreds = !(System.getenv("KEYSTORE_PASSWORD") ?: keystoreProperties.getProperty("storePassword")).isNullOrBlank()
+            signingConfig = if (keystoreFile.exists() && hasCreds) {
                 signingConfigs.getByName("release")
             } else {
                 signingConfigs.getByName("debug")
             }
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
         }
     }
 

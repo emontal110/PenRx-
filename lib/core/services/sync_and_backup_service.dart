@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../config/app_config.dart';
 import '../models/models.dart';
 import '../security/device_security_service.dart';
+import 'in_app_updater_service.dart';
 
 /// خدمة المزامنة السحابية، تنظيف الكاش الذكي، استقبال فروق التحديثات (Delta OTA)، والنسخ الاحتياطي المشفر (.penrx)
 class SyncAndBackupService {
@@ -49,37 +50,9 @@ class SyncAndBackupService {
     };
   }
 
-  /// فحص التحديثات الفرقية أونلاين (Delta & Differential Online Updates + Drug Catalog Diff Sync)
-  Future<Map<String, dynamic>> checkOnlineUpdatesAndDeltaSync() async {
-    try {
-      final uri = Uri.parse('${AppConfig.cloudBaseUrl}/api/version/check').replace(
-        queryParameters: {
-          'currentVersion': AppConfig.appVersion,
-          'platform': kIsWeb ? 'web' : Platform.operatingSystem,
-        },
-      );
-      final res = await http.get(uri).timeout(const Duration(seconds: 6));
-      if (res.statusCode == 200) {
-        final data = jsonDecode(res.body) as Map<String, dynamic>;
-        final platformUrl = (!kIsWeb && Platform.isAndroid)
-            ? (data['androidDownloadUrl'] ?? data['downloadUrl'])
-            : (data['desktopDownloadUrl'] ?? data['downloadUrl']);
-        return {
-          'ok': true,
-          'hasUpdate': data['hasUpdate'] == true,
-          'latestVersion': data['latestVersion'] ?? AppConfig.appVersion,
-          'downloadUrl': platformUrl ?? '${AppConfig.cloudBaseUrl}/download',
-          'releaseNotes': data['releaseNotes'] ?? 'تحديثات تحسين الأداء وقاعدة بيانات الأدوية',
-          'deltaSupported': true,
-        };
-      }
-    } catch (_) {}
-    return {
-      'ok': false,
-      'hasUpdate': false,
-      'latestVersion': AppConfig.appVersion,
-      'downloadUrl': '${AppConfig.cloudBaseUrl}/download',
-    };
+  /// فحص التحديثات الفرقية أونلاين عبر خدمة التحديث الموحدة (بدون تكرار أو ازدواجية)
+  Future<Map<String, dynamic>> checkOnlineUpdatesAndDeltaSync({bool force = false}) {
+    return InAppUpdaterService.instance.checkForUpdate(force: force);
   }
 
   /// تصدير نسخة احتياطية مشفرة بتشفير AES-256-CBC + HMAC-SHA256 ومضغوطة بصيغة PRX_AES256_V4 (.penrx)
@@ -88,6 +61,8 @@ class SyncAndBackupService {
     required List<ClinicBranch> branches,
     required List<SavedPrescription> prescriptions,
     required List<DrugEntity> customDrugs,
+    List<ClinicalProtocol> clinicalProtocols = const [],
+    List<ClinicStaffProfile> staffProfiles = const [],
     required String passphrase,
   }) {
     final payload = {
@@ -98,6 +73,8 @@ class SyncAndBackupService {
       'branches': branches.map((b) => b.toJson()).toList(),
       'prescriptions': prescriptions.map((p) => p.toJson()).toList(),
       'customDrugs': customDrugs.map((d) => d.toJson()).toList(),
+      'clinicalProtocols': clinicalProtocols.map((p) => p.toJson()).toList(),
+      'staffProfiles': staffProfiles.map((s) => s.toJson()).toList(),
     };
     final jsonBytes = utf8.encode(jsonEncode(payload));
     final gzipped = GZipEncoder().encode(jsonBytes) ?? jsonBytes;
@@ -161,6 +138,36 @@ class SyncAndBackupService {
 
   static const String _defaultBackupPassphrase = 'PENRX-AES256-SECURE-BUNDLE-V3';
 
+  /// اشتقاق مفتاح تشفير خاص ومعزول لكل عيادة بناءً على معرّف الجهاز الموثّق
+  Future<String> getClinicBackupPassphrase({String? customPassphrase}) async {
+    if (customPassphrase != null && customPassphrase.trim().isNotEmpty) {
+      return customPassphrase.trim();
+    }
+    try {
+      final deviceId = (await DeviceSecurityService.getHardwareDeviceId()).trim().toUpperCase();
+      if (deviceId.isNotEmpty) {
+        return 'PENRX-CLINIC-V4:$deviceId';
+      }
+    } catch (_) {}
+    return _defaultBackupPassphrase;
+  }
+
+  /// قائمة مفاتيح فك التشفير المرشحة (المفتاح المخصص + مفتاح العيادة + المفتاح التوافقي للنسخ الأقدم)
+  Future<List<String>> _getCandidateBackupPassphrases({String? customPassphrase}) async {
+    final keys = <String>[];
+    if (customPassphrase != null && customPassphrase.trim().isNotEmpty) {
+      keys.add(customPassphrase.trim());
+    }
+    try {
+      final deviceId = (await DeviceSecurityService.getHardwareDeviceId()).trim().toUpperCase();
+      if (deviceId.isNotEmpty) {
+        keys.add('PENRX-CLINIC-V4:$deviceId');
+      }
+    } catch (_) {}
+    keys.add(_defaultBackupPassphrase);
+    return keys.toSet().toList();
+  }
+
   Future<Directory> getLocalBackupsDirectory() async {
     final docs = await getApplicationDocumentsDirectory();
     final dir = Directory('${docs.path}${Platform.pathSeparator}penrx_backups');
@@ -176,18 +183,24 @@ class SyncAndBackupService {
     required List<ClinicBranch> branches,
     required List<SavedPrescription> prescriptions,
     required List<DrugEntity> customDrugs,
+    List<ClinicalProtocol> clinicalProtocols = const [],
+    List<ClinicStaffProfile> staffProfiles = const [],
+    String? customPassphrase,
     bool isAuto = false,
   }) async {
     final dir = await getLocalBackupsDirectory();
     final ts = DateTime.now().toIso8601String().replaceAll(':', '-').substring(0, 19);
     final prefix = isAuto ? 'PenRX_auto_backup_' : 'PenRX_manual_backup_';
     final file = File('${dir.path}${Platform.pathSeparator}$prefix$ts.penrx');
+    final clinicPass = await getClinicBackupPassphrase(customPassphrase: customPassphrase);
     final encrypted = exportEncryptedBackupBundle(
       settings: settings,
       branches: branches,
       prescriptions: prescriptions,
       customDrugs: customDrugs,
-      passphrase: _defaultBackupPassphrase,
+      clinicalProtocols: clinicalProtocols,
+      staffProfiles: staffProfiles,
+      passphrase: clinicPass,
     );
     await file.writeAsString(encrypted, flush: true);
 
@@ -222,13 +235,44 @@ class SyncAndBackupService {
     }
   }
 
-  Future<Map<String, dynamic>> readAndDecryptBackupFile(String filePath) async {
+  Future<Map<String, dynamic>> readAndDecryptBackupFile(
+    String filePath, {
+    String? customPassphrase,
+  }) async {
     final content = await File(filePath).readAsString();
-    return importEncryptedBackupBundle(content, _defaultBackupPassphrase);
+    return decryptBackupContentAsync(content, customPassphrase: customPassphrase);
   }
 
-  Map<String, dynamic> decryptBackupContent(String content) {
-    return importEncryptedBackupBundle(content, _defaultBackupPassphrase);
+  Future<Map<String, dynamic>> decryptBackupContentAsync(
+    String content, {
+    String? customPassphrase,
+  }) async {
+    final candidates = await _getCandidateBackupPassphrases(customPassphrase: customPassphrase);
+    Object? lastErr;
+    for (final pass in candidates) {
+      try {
+        return importEncryptedBackupBundle(content, pass);
+      } catch (e) {
+        lastErr = e;
+      }
+    }
+    throw lastErr ?? const FormatException('فشل فك تشفير النسخة الاحتياطية.');
+  }
+
+  Map<String, dynamic> decryptBackupContent(String content, {String? customPassphrase}) {
+    final candidates = [
+      if (customPassphrase != null && customPassphrase.trim().isNotEmpty) customPassphrase.trim(),
+      _defaultBackupPassphrase,
+    ];
+    Object? lastErr;
+    for (final pass in candidates) {
+      try {
+        return importEncryptedBackupBundle(content, pass);
+      } catch (e) {
+        lastErr = e;
+      }
+    }
+    throw lastErr ?? const FormatException('فشل فك تشفير النسخة الاحتياطية.');
   }
 
   Future<void> shareBackupFile(File file) async {
@@ -293,13 +337,20 @@ class SyncAndBackupService {
     return [];
   }
 
-  Future<bool> deleteCloudBackup(String id) async {
+  Future<bool> deleteCloudBackup(String id, {String? deviceToken}) async {
     try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = (deviceToken != null && deviceToken.isNotEmpty)
+          ? deviceToken
+          : (prefs.getString('penrx_device_token') ?? '');
       final deviceId = await DeviceSecurityService.getHardwareDeviceId();
       final uri = Uri.parse('${AppConfig.cloudBaseUrl}/api/backup/cloud').replace(
         queryParameters: {'deviceId': deviceId, 'id': id},
       );
-      final res = await http.delete(uri).timeout(const Duration(seconds: 8));
+      final headers = <String, String>{
+        if (token.isNotEmpty) 'X-Device-Token': token,
+      };
+      final res = await http.delete(uri, headers: headers).timeout(const Duration(seconds: 8));
       return res.statusCode >= 200 && res.statusCode < 300;
     } catch (_) {
       return false;
@@ -312,6 +363,8 @@ class SyncAndBackupService {
     required List<ClinicBranch> branches,
     required List<SavedPrescription> prescriptions,
     required List<DrugEntity> customDrugs,
+    List<ClinicalProtocol> clinicalProtocols = const [],
+    List<ClinicStaffProfile> staffProfiles = const [],
     String? deviceToken,
   }) async {
     try {
@@ -320,12 +373,15 @@ class SyncAndBackupService {
           ? deviceToken
           : (prefs.getString('penrx_device_token') ?? '');
       final deviceId = await DeviceSecurityService.getHardwareDeviceId();
+      final clinicPass = await getClinicBackupPassphrase();
       final encryptedBundle = exportEncryptedBackupBundle(
         settings: settings,
         branches: branches,
         prescriptions: prescriptions,
         customDrugs: customDrugs,
-        passphrase: _defaultBackupPassphrase,
+        clinicalProtocols: clinicalProtocols,
+        staffProfiles: staffProfiles,
+        passphrase: clinicPass,
       );
       final payloadBase64 = base64Encode(utf8.encode(encryptedBundle));
       final headers = <String, String>{

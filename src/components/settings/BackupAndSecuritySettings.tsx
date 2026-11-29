@@ -19,6 +19,7 @@ import {
 import { useClinicStore } from "@/store/useClinicStore";
 import { usePrescriptionStore } from "@/store/usePrescriptionStore";
 import { showGlobalToast } from "@/components/common/GlobalToast";
+import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import {
   exportEncryptedBackup,
   downloadBackupFile,
@@ -188,6 +189,9 @@ export function BackupAndSecuritySettings() {
 
   return (
     <div className="space-y-6">
+      {/* Unified Appearance Switch (Settings Only Across All Platforms) */}
+      <ThemeToggle variant="settings-card" />
+
       {/* Top Banner: Silent Daily Backup & Cloud Status */}
       <div className="p-6 rounded-3xl bg-gradient-to-r from-slate-900 via-slate-900 to-teal-950/40 border border-teal-500/30 shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
         <div className="flex items-start gap-4">

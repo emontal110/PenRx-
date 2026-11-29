@@ -12,10 +12,14 @@
 import { createHmac, randomBytes, timingSafeEqual } from "crypto";
 import { getSigningSecret } from "@/lib/env";
 
+export type DeviceRole = "DOCTOR_OWNER" | "DOCTOR_BRANCH" | "RECEPTION";
+
 export interface DeviceTokenPayload {
   machineId: string;
   subscriberId: string;
   subscriptionId: string;
+  role?: DeviceRole;
+  branchId?: string;
   expiresAt: string;
   issuedAt: number;
   jti: string;
@@ -39,12 +43,16 @@ export function issueDeviceToken(input: {
   machineId: string;
   subscriberId: string;
   subscriptionId: string;
+  role?: DeviceRole;
+  branchId?: string;
   expiresAt: string;
 }): DeviceTokenPayload & { token: string } {
   const payload: DeviceTokenPayload = {
     machineId: (input.machineId || "").trim(),
     subscriberId: (input.subscriberId || "").trim().toUpperCase(),
     subscriptionId: (input.subscriptionId || "").trim(),
+    role: input.role || "DOCTOR_OWNER",
+    branchId: (input.branchId || "ALL").trim(),
     expiresAt: input.expiresAt,
     issuedAt: Date.now(),
     jti: randomBytes(9).toString("hex"),
@@ -70,8 +78,6 @@ export function verifyDeviceToken(token: string | null): DeviceTokenPayload | nu
   const signature = raw.slice(dot + 1);
 
   try {
-    // Hex decoding ignores trailing garbage, so the signature must be canonical
-    // before it is compared — otherwise any suffix would still verify.
     if (!/^[0-9a-f]{64}$/i.test(signature)) return null;
     if (!safeEqualHex(signature, sign(body))) return null;
 

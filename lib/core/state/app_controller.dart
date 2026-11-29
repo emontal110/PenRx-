@@ -8,6 +8,7 @@ import '../models/models.dart';
 import '../security/device_security_service.dart';
 import '../services/clinical_interaction_checker.dart';
 import '../services/drug_search_engine.dart';
+import '../services/local_prescription_store.dart';
 
 /// المدير المركزي الموحد لحالة PenRX+ v2.1 (الاستقبال + الروشتة + الذكاء الاصطناعي + الفروع + المستخدمين + الاشتراكات)
 class AppController extends ChangeNotifier {
@@ -17,6 +18,8 @@ class AppController extends ChangeNotifier {
   static const String _kCustomDrugsKey = 'penrx_v2_custom_drugs';
   static const String _kSubStateKey = 'penrx_v2_subscription_state';
   static const String _kThemeModeKey = 'penrx_v2_theme_mode';
+  static const String _kDeviceRoleKey = 'penrx_v2_device_role';
+  static const String _kAssignedBranchKey = 'penrx_v2_assigned_branch';
   static const String _kQueueKey = 'penrx_v2_reception_queue';
   static const String _kProtocolsKey = 'penrx_v2_clinical_protocols';
   static const String _kStaffProfilesKey = 'penrx_v2_staff_profiles';
@@ -39,6 +42,13 @@ class AppController extends ChangeNotifier {
   int daysRemaining = 30;
   List<String> linkedDevices = [];
   String deviceToken = '';
+  String deviceRole = 'DOCTOR_OWNER'; // DOCTOR_OWNER | DOCTOR_BRANCH | RECEPTION
+  String assignedBranchId = 'ALL'; // ALL | main | branch_2 | branch_3
+  bool _isSyncingQueue = false;
+
+  bool get isReceptionDevice => deviceRole == 'RECEPTION';
+  bool get isBranchDoctor => deviceRole == 'DOCTOR_BRANCH';
+  bool get isOwnerDoctor => deviceRole == 'DOCTOR_OWNER';
 
   ClinicIdentitySettings settings = const ClinicIdentitySettings();
   List<ClinicBranch> branches = const [
@@ -144,16 +154,7 @@ class AppController extends ChangeNotifier {
     activeStaffId =
         prefs.getString(_kActiveStaffIdKey) ?? staffProfiles.first.id;
 
-    final rawRx = prefs.getString(_kPrescriptionsKey);
-    if (rawRx != null) {
-      try {
-        final list = jsonDecode(rawRx) as List;
-        prescriptions = list
-            .map(
-                (e) => SavedPrescription.fromJson(Map<String, dynamic>.from(e)))
-            .toList();
-      } catch (_) {}
-    }
+    prescriptions = await LocalPrescriptionStore.instance.loadAll(prefs);
 
     final rawCustomDrugs = prefs.getString(_kCustomDrugsKey);
     if (rawCustomDrugs != null) {
@@ -241,6 +242,11 @@ class AppController extends ChangeNotifier {
     }
 
     deviceToken = prefs.getString('penrx_device_token') ?? '';
+    deviceRole = prefs.getString(_kDeviceRoleKey) ?? 'DOCTOR_OWNER';
+    assignedBranchId = prefs.getString(_kAssignedBranchKey) ?? 'ALL';
+    if (assignedBranchId != 'ALL' && assignedBranchId.isNotEmpty) {
+      activeBranchId = assignedBranchId;
+    }
     try {
       final verifyUri =
           Uri.parse('${AppConfig.cloudBaseUrl}/api/system/verify').replace(
@@ -253,6 +259,17 @@ class AppController extends ChangeNotifier {
           if (data['token'] != null && data['token'].toString().isNotEmpty) {
             deviceToken = data['token'].toString();
             await prefs.setString('penrx_device_token', deviceToken);
+          }
+          if (data['deviceRole'] != null && data['deviceRole'].toString().isNotEmpty) {
+            deviceRole = data['deviceRole'].toString();
+            await prefs.setString(_kDeviceRoleKey, deviceRole);
+          }
+          if (data['assignedBranchId'] != null && data['assignedBranchId'].toString().isNotEmpty) {
+            assignedBranchId = data['assignedBranchId'].toString();
+            await prefs.setString(_kAssignedBranchKey, assignedBranchId);
+            if (assignedBranchId != 'ALL') {
+              activeBranchId = assignedBranchId;
+            }
           }
           if (data['subscription'] is Map) {
             final sub = data['subscription'] as Map<String, dynamic>;
@@ -423,11 +440,15 @@ class AppController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> updateQueueStatus(String id, String newStatus) async {
+  Future<void> updateQueueStatus(
+    String id,
+    String newStatus, {
+    SavedPrescription? prescription,
+  }) async {
     ReceptionQueueEntry? updated;
     queueEntries = queueEntries.map((q) {
       if (q.id == id) {
-        updated = q.copyWith(status: newStatus);
+        updated = q.copyWith(status: newStatus, prescription: prescription);
         return updated!;
       }
       return q;
@@ -438,6 +459,22 @@ class AppController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// إيجاد الروشتة الصادرة لمريض في طابور الاستقبال (للطباعة والمشاركة الفورية من الاستقبال)
+  SavedPrescription? findPrescriptionForQueueEntry(ReceptionQueueEntry entry) {
+    if (entry.prescription != null) return entry.prescription;
+    final targetName = entry.patient.name.trim().toLowerCase();
+    if (targetName.isEmpty) return null;
+    for (final rx in prescriptions) {
+      if (rx.patient.name.trim().toLowerCase() == targetName &&
+          rx.createdAt.year == entry.createdAt.year &&
+          rx.createdAt.month == entry.createdAt.month &&
+          rx.createdAt.day == entry.createdAt.day) {
+        return rx;
+      }
+    }
+    return null;
+  }
+
   Future<void> _persistQueueAndPushCloud(ReceptionQueueEntry entry) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
@@ -446,7 +483,10 @@ class AppController extends ChangeNotifier {
       await http
           .post(
             Uri.parse('${AppConfig.cloudBaseUrl}/api/reception/queue'),
-            headers: {'Content-Type': 'application/json'},
+            headers: {
+              'Content-Type': 'application/json',
+              if (deviceToken.isNotEmpty) 'X-Device-Token': deviceToken,
+            },
             body: jsonEncode({
               ...entry.toJson(),
               'clinicDeviceId': deviceId,
@@ -483,7 +523,10 @@ class AppController extends ChangeNotifier {
           notifyListeners();
         }
       }
-    } catch (_) {}
+    } catch (_) {
+    } finally {
+      _isSyncingQueue = false;
+    }
   }
 
   // ===== إدارة الروشتة وفحص التداخلات بالذكاء الاصطناعي =====
@@ -616,14 +659,11 @@ class AppController extends ChangeNotifier {
     );
     prescriptions = [rx, ...prescriptions];
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
-      _kPrescriptionsKey,
-      jsonEncode(prescriptions.map((e) => e.toJson()).toList()),
-    );
+    await LocalPrescriptionStore.instance.saveAll(prescriptions, prefs);
 
-    // تحويل حالة المريض في طابور الاستقبال إلى "تم الكشف" تلقائياً
+    // تحويل حالة المريض في طابور الاستقبال إلى "تم الكشف" وإرفاق الروشتة فوراً للطباعة والمشاركة من الاستقبال
     if (activeQueueEntryId != null) {
-      await updateQueueStatus(activeQueueEntryId!, 'DONE');
+      await updateQueueStatus(activeQueueEntryId!, 'DONE', prescription: rx);
       activeQueueEntryId = null;
     }
 
@@ -634,10 +674,7 @@ class AppController extends ChangeNotifier {
   Future<void> deletePrescription(String id) async {
     prescriptions = prescriptions.where((e) => e.id != id).toList();
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
-      _kPrescriptionsKey,
-      jsonEncode(prescriptions.map((e) => e.toJson()).toList()),
-    );
+    await LocalPrescriptionStore.instance.saveAll(prescriptions, prefs);
     notifyListeners();
   }
 
@@ -658,10 +695,7 @@ class AppController extends ChangeNotifier {
       );
     }).toList();
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
-      _kPrescriptionsKey,
-      jsonEncode(prescriptions.map((e) => e.toJson()).toList()),
-    );
+    await LocalPrescriptionStore.instance.saveAll(prescriptions, prefs);
     notifyListeners();
   }
 
@@ -710,10 +744,7 @@ class AppController extends ChangeNotifier {
     }).toList();
     if (count > 0) {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(
-        _kPrescriptionsKey,
-        jsonEncode(prescriptions.map((e) => e.toJson()).toList()),
-      );
+      await LocalPrescriptionStore.instance.saveAll(prescriptions, prefs);
       notifyListeners();
     }
     return count;
@@ -721,31 +752,79 @@ class AppController extends ChangeNotifier {
 
   Future<void> restoreFromBackupPayload(Map<String, dynamic> data) async {
     final prefs = await SharedPreferences.getInstance();
-    if (data['settings'] is Map) {
-      settings = ClinicIdentitySettings.fromJson(
-          Map<String, dynamic>.from(data['settings']));
+    // 1. استعادة إعدادات وهوية العيادة (يدعم صيغة Flutter وصيغة الويب clinic)
+    final rawSettings = data['settings'] ?? data['clinic'];
+    if (rawSettings is Map) {
+      final m = Map<String, dynamic>.from(rawSettings);
+      if (data['settings'] == null && data['clinic'] is Map) {
+        // مواءمة حقول نسخة الويب إلى نموذج Flutter
+        m['doctorNameAr'] ??= m['doctorName'];
+        m['clinicNameAr'] ??= m['nameAr'] ?? m['name'];
+        m['specialtyAr'] ??= m['specialty'];
+      }
+      settings = ClinicIdentitySettings.fromJson(m);
       await prefs.setString(_kSettingsKey, jsonEncode(settings.toJson()));
     }
+    // 2. استعادة الفروع والتحقق من الفرع النشط
     if (data['branches'] is List) {
-      branches = (data['branches'] as List)
+      final parsedBranches = (data['branches'] as List)
+          .whereType<Map>()
           .map((e) => ClinicBranch.fromJson(Map<String, dynamic>.from(e)))
           .toList();
-      await prefs.setString(
-          _kBranchesKey, jsonEncode(branches.map((e) => e.toJson()).toList()));
+      if (parsedBranches.isNotEmpty) {
+        branches = parsedBranches;
+        if (!branches.any((b) => b.id == activeBranchId)) {
+          activeBranchId = branches.first.id;
+        }
+        await prefs.setString(
+            _kBranchesKey, jsonEncode(branches.map((e) => e.toJson()).toList()));
+      }
     }
+    // 3. استعادة الروشتات وسجل المرضى
     if (data['prescriptions'] is List) {
       prescriptions = (data['prescriptions'] as List)
+          .whereType<Map>()
           .map((e) => SavedPrescription.fromJson(Map<String, dynamic>.from(e)))
           .toList();
       await prefs.setString(_kPrescriptionsKey,
           jsonEncode(prescriptions.map((e) => e.toJson()).toList()));
     }
+    // 4. استعادة الأدوية المخصصة وإعادة تسجيلها فوراً في محرك البحث
     if (data['customDrugs'] is List) {
       customDrugs = (data['customDrugs'] as List)
+          .whereType<Map>()
           .map((e) => DrugEntity.fromJson(Map<String, dynamic>.from(e)))
           .toList();
+      for (final d in customDrugs) {
+        DrugSearchEngine.instance.registerCustomDrug(d);
+      }
       await prefs.setString(_kCustomDrugsKey,
           jsonEncode(customDrugs.map((e) => e.toJson()).toList()));
+    }
+    // 5. استعادة البروتوكولات العلاجية
+    if (data['clinicalProtocols'] is List) {
+      clinicalProtocols = (data['clinicalProtocols'] as List)
+          .whereType<Map>()
+          .map((e) => ClinicalProtocol.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+      await prefs.setString(_kProtocolsKey,
+          jsonEncode(clinicalProtocols.map((e) => e.toJson()).toList()));
+    }
+    // 6. استعادة ملفات الطاقم الطبي
+    if (data['staffProfiles'] is List) {
+      final parsedStaff = (data['staffProfiles'] as List)
+          .whereType<Map>()
+          .map((e) => ClinicStaffProfile.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+      if (parsedStaff.isNotEmpty) {
+        staffProfiles = parsedStaff;
+        if (!staffProfiles.any((s) => s.id == activeStaffId)) {
+          activeStaffId = staffProfiles.first.id;
+          await prefs.setString(_kActiveStaffIdKey, activeStaffId);
+        }
+        await prefs.setString(_kStaffProfilesKey,
+            jsonEncode(staffProfiles.map((e) => e.toJson()).toList()));
+      }
     }
     notifyListeners();
   }
@@ -760,7 +839,7 @@ class AppController extends ChangeNotifier {
     draftPatient = const PatientVitals();
     draftGeneralNotes = '';
     liveInteractionAlerts = [];
-    await prefs.remove(_kPrescriptionsKey);
+    await LocalPrescriptionStore.instance.clearAll(prefs);
     await prefs.remove(_kQueueKey);
     await prefs.remove(_kCustomDrugsKey);
     await prefs.remove(_kProtocolsKey);

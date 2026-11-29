@@ -46,6 +46,7 @@ import {
   normalizePatientName,
 } from "@/lib/patientRegistry";
 import { getApiUrl } from "@/lib/cloudProxy";
+import { deviceAuthHeaders } from "@/lib/deviceAuthClient";
 
 export default function NewPrescriptionPage() {
   const {
@@ -145,7 +146,7 @@ export default function NewPrescriptionPage() {
       try {
         const res = await fetch(getApiUrl("/api/ai/analyze-prescription"), {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: deviceAuthHeaders({ "Content-Type": "application/json" }),
           body: JSON.stringify({
             items: items.map((it) => ({
               id: it.id,

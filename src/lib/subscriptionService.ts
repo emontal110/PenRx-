@@ -14,9 +14,16 @@
 import { randomBytes } from "crypto";
 import { supabaseRest } from "@/lib/supabaseRest";
 import { resolvePlan, MAX_DEVICES_PER_SUBSCRIPTION } from "@/lib/env";
-import { issueDeviceToken } from "@/lib/deviceAuth";
+import { issueDeviceToken, DeviceRole } from "@/lib/deviceAuth";
 
 export type SubscriptionStatus = "PENDING" | "ACTIVE" | "SUSPENDED" | "EXPIRED";
+
+export interface DeviceBinding {
+  machineId: string;
+  role: DeviceRole;
+  branchId: string;
+  label?: string;
+}
 
 export interface SubscriptionRecord {
   id: string;
@@ -30,6 +37,7 @@ export interface SubscriptionRecord {
   status: SubscriptionStatus;
   machineId: string;
   allowedMachineIds: string[];
+  deviceBindings?: DeviceBinding[];
   doctorName?: string;
   clinicName?: string;
   durationDays: number;
@@ -69,6 +77,23 @@ function hydrate(row: any): SubscriptionRecord | null {
       ? "EXPIRED"
       : row.status;
 
+  let rawBindings = row.deviceBindingsJson ?? row.deviceBindings ?? [];
+  if (typeof rawBindings === "string") {
+    try { rawBindings = JSON.parse(rawBindings); } catch { rawBindings = []; }
+  }
+  const normalizedBindings: DeviceBinding[] = Array.isArray(rawBindings)
+    ? rawBindings
+        .filter((b: any) => b && b.machineId)
+        .map((b: any) => ({
+          machineId: String(b.machineId).trim(),
+          role: (b.role === "RECEPTION" || b.role === "DOCTOR_BRANCH" || b.role === "DOCTOR_OWNER")
+            ? b.role
+            : "DOCTOR_OWNER",
+          branchId: String(b.branchId || (b.role === "DOCTOR_OWNER" ? "ALL" : "main")).trim() || "main",
+          label: b.label ? String(b.label).trim().slice(0, 80) : undefined,
+        }))
+    : [];
+
   return {
     ...row,
     subscriberId: row.subscriberId || "",
@@ -76,6 +101,7 @@ function hydrate(row: any): SubscriptionRecord | null {
     price: Number(row.price) || 0,
     durationDays: Number(row.durationDays) || 30,
     allowedMachineIds: allowed.map((m: unknown) => String(m || "").trim()).filter(Boolean),
+    deviceBindings: normalizedBindings,
     expiresAt,
     signatureToken: undefined,
   } as SubscriptionRecord;
@@ -91,6 +117,17 @@ export function machineOwnsSubscription(sub: SubscriptionRecord, machineId: stri
   const clean = normId(machineId);
   if (!sub || !clean) return false;
   return normId(sub.machineId) === clean || (sub.allowedMachineIds || []).some((m) => normId(m) === clean);
+}
+
+export function resolveDeviceBinding(sub: SubscriptionRecord, machineId: string): DeviceBinding {
+  const clean = normId(machineId);
+  const found = (sub.deviceBindings || []).find((b) => normId(b.machineId) === clean);
+  if (found) return found;
+  return {
+    machineId: clean || sub.machineId,
+    role: "DOCTOR_OWNER",
+    branchId: "ALL",
+  };
 }
 
 export function pickBestSubscription(records: SubscriptionRecord[]): SubscriptionRecord | null {
@@ -424,14 +461,30 @@ export async function adjustSubscriptionDays(
   return next ? withDeviceToken(next, machineIdHint || next.machineId) : null;
 }
 
-async function replaceDevices(subscriptionId: string, devices: string[]): Promise<SubscriptionRecord | null> {
+async function replaceDevices(
+  subscriptionId: string,
+  devices: string[],
+  bindings?: DeviceBinding[]
+): Promise<SubscriptionRecord | null> {
+  if (bindings) {
+    try {
+      return await patchSubscription(subscriptionId, {
+        allowedMachineIds: devices,
+        deviceBindingsJson: bindings,
+      } as any);
+    } catch {
+      // Fallback if deviceBindingsJson column has not been migrated yet
+      return patchSubscription(subscriptionId, { allowedMachineIds: devices } as Partial<SubscriptionRecord>);
+    }
+  }
   return patchSubscription(subscriptionId, { allowedMachineIds: devices } as Partial<SubscriptionRecord>);
 }
 
 export async function addAllowedDevice(
   subscriptionId: string,
   newMachineId: string,
-  actorMachineId?: string
+  actorMachineId?: string,
+  bindingOptions?: { role?: DeviceRole; branchId?: string; label?: string }
 ): Promise<SubscriptionRecord | null> {
   const existing = await getSubscriptionById(subscriptionId);
   if (!existing) return null;
@@ -442,8 +495,60 @@ export async function addAllowedDevice(
   const devices = sanitizeMachineIds([...(existing.allowedMachineIds || []), clean], existing.machineId);
   if (!devices.includes(clean)) throw new Error(`اكتمل الحد المسموح (${MAX_DEVICES_PER_SUBSCRIPTION} أجهزة).`);
 
-  const next = await replaceDevices(subscriptionId, devices);
+  const role: DeviceRole =
+    bindingOptions?.role === "RECEPTION" || bindingOptions?.role === "DOCTOR_BRANCH"
+      ? bindingOptions.role
+      : "DOCTOR_OWNER";
+  const branchId =
+    role === "DOCTOR_OWNER"
+      ? "ALL"
+      : (bindingOptions?.branchId || "main").trim() || "main";
+
+  const prevBindings = (existing.deviceBindings || []).filter((b) => normId(b.machineId) !== clean);
+  const nextBindings: DeviceBinding[] = [
+    ...prevBindings,
+    {
+      machineId: clean,
+      role,
+      branchId,
+      ...(bindingOptions?.label ? { label: bindingOptions.label.trim().slice(0, 80) } : {}),
+    },
+  ];
+
+  const next = await replaceDevices(subscriptionId, devices, nextBindings);
   return next ? withDeviceToken(next, actorMachineId || clean) : null;
+}
+
+export async function updateDeviceBinding(
+  subscriptionId: string,
+  targetMachineId: string,
+  role: DeviceRole,
+  branchId: string,
+  label?: string
+): Promise<SubscriptionRecord | null> {
+  const existing = await getSubscriptionById(subscriptionId);
+  if (!existing) return null;
+
+  const clean = normId(targetMachineId);
+  if (!clean) throw new Error("معرّف جهاز غير صالح.");
+
+  const normalizedRole: DeviceRole =
+    role === "RECEPTION" || role === "DOCTOR_BRANCH" ? role : "DOCTOR_OWNER";
+  const normalizedBranch =
+    normalizedRole === "DOCTOR_OWNER" ? "ALL" : (branchId || "main").trim() || "main";
+
+  const prevBindings = (existing.deviceBindings || []).filter((b) => normId(b.machineId) !== clean);
+  const nextBindings: DeviceBinding[] = [
+    ...prevBindings,
+    {
+      machineId: clean,
+      role: normalizedRole,
+      branchId: normalizedBranch,
+      ...(label ? { label: label.trim().slice(0, 80) } : {}),
+    },
+  ];
+
+  return replaceDevices(subscriptionId, existing.allowedMachineIds || [existing.machineId], nextBindings);
 }
 
 export async function removeAllowedDevice(

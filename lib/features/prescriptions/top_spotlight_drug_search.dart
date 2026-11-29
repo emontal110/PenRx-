@@ -3,8 +3,8 @@ import '../../core/models/models.dart';
 import '../../core/services/drug_search_engine.dart';
 import '../../core/theme/app_theme.dart';
 
-/// ظ†ط§ظپط°ط© ظ…ط­ط±ظƒ ط§ظ„ط¨ط­ط« ط§ظ„ط¯ظˆط§ط¦ظٹ ط§ظ„ظ…ط«ط¨طھط© ط¨ط£ط¹ظ„ظ‰ ط§ظ„طµظپط­ط© (Top-Docked Spotlight Search Engine)
-/// طھظپطھط­ ظپظˆط±ط§ظ‹ ط¨ط£ط¹ظ„ظ‰ ط§ظ„ط´ط§ط´ط© ط¹ظ†ط¯ ط§ظ„ط¶ط؛ط· ط¹ظ„ظ‰ ط´ط±ظٹط· ط§ظ„ط¨ط­ط« ظ„طھظˆظپظٹط± ط±ط¤ظٹط© ظƒط§ظ…ظ„ط© ظ„ظ„ط£ط¯ظˆظٹط© ظˆط§ظ„طھط±ظƒظٹط²ط§طھ ظˆط§ظ„ط£ط³ط¹ط§ط± ظˆط§ظ„ط¨ط¯ط§ط¦ظ„
+/// نافذة محرك البحث الدوائي المثبتة بأعلى الصفحة (Top-Docked Spotlight Search Engine)
+/// تفتح فوراً بأعلى الشاشة عند الضغط على شريط البحث لتوفير رؤية كاملة للأدوية والتركيزات والأسعار والبدائل
 class TopSpotlightDrugSearchModal extends StatefulWidget {
   final ValueChanged<PrescribedItem> onDrugConfirmed;
 
@@ -20,7 +20,7 @@ class TopSpotlightDrugSearchModal extends StatefulWidget {
     return showGeneralDialog(
       context: context,
       barrierDismissible: true,
-      barrierLabel: 'ط¥ط؛ظ„ط§ظ‚ ظ…ط­ط±ظƒ ط§ظ„ط¨ط­ط«',
+      barrierLabel: 'إغلاق محرك البحث',
       barrierColor: Colors.black.withValues(alpha: 0.72),
       transitionDuration: const Duration(milliseconds: 220),
       pageBuilder: (ctx, anim1, anim2) {
@@ -54,12 +54,12 @@ class _TopSpotlightDrugSearchModalState extends State<TopSpotlightDrugSearchModa
   List<DrugEntity> _equivalents = [];
   bool _isLoadingCloud = false;
 
-  // ط­ظ‚ظˆظ„ طھط­ط¯ظٹط¯ ط§ظ„ط¬ط±ط¹ط© ط§ظ„ط³ط±ظٹط¹ط© ط¨ط¹ط¯ ط§ط®طھظٹط§ط± ط§ظ„ط¯ظˆط§ط،
-  final TextEditingController _dosageCtrl = TextEditingController(text: 'ظ‚ط±طµ ظˆط§ط­ط¯');
-  String _frequency = 'ظƒظ„ 12 ط³ط§ط¹ط©';
-  String _timing = 'ط¨ط¹ط¯ ط§ظ„ط£ظƒظ„';
-  String _duration = 'ظ„ظ…ط¯ط© 5 ط£ظٹط§ظ…';
-  String _quantity = '1 ط¹ظ„ط¨ط©';
+  // حقول تحديد الجرعة السريعة بعد اختيار الدواء
+  final TextEditingController _dosageCtrl = TextEditingController(text: 'قرص واحد');
+  String _frequency = 'كل 12 ساعة';
+  String _timing = 'بعد الأكل';
+  String _duration = 'لمدة 5 أيام';
+  String _quantity = '1 علبة';
   final TextEditingController _notesCtrl = TextEditingController();
 
   @override
@@ -97,7 +97,7 @@ class _TopSpotlightDrugSearchModalState extends State<TopSpotlightDrugSearchModa
   void _selectDrugForDosage(DrugEntity drug) {
     setState(() {
       _selectedForDosage = drug;
-      _dosageCtrl.text = drug.defaultDosage.isNotEmpty ? drug.defaultDosage : 'ظ‚ط±طµ ظˆط§ط­ط¯';
+      _dosageCtrl.text = drug.defaultDosage.isNotEmpty ? drug.defaultDosage : 'قرص واحد';
       _equivalents = DrugSearchEngine.instance.findEquivalents(drug, limit: 8);
     });
   }
@@ -111,7 +111,7 @@ class _TopSpotlightDrugSearchModalState extends State<TopSpotlightDrugSearchModa
       tradeName: drug?.tradeName ?? _searchCtrl.text.trim(),
       arabicName: drug?.arabicName ?? '',
       genericName: drug?.genericName ?? '',
-      form: drug?.form.isNotEmpty == true ? drug!.form : 'ط£ظ‚ط±ط§طµ',
+      form: drug?.form.isNotEmpty == true ? drug!.form : 'أقراص',
       dosage: _dosageCtrl.text.trim(),
       frequency: _frequency,
       timing: _timing,
@@ -154,7 +154,7 @@ class _TopSpotlightDrugSearchModalState extends State<TopSpotlightDrugSearchModa
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // 1. ط§ظ„ط´ط±ظٹط· ط§ظ„ط¹ظ„ظˆظٹ ظ„ظ…ط­ط±ظƒ ط§ظ„ط¨ط­ط« ط§ظ„ظ…ط«ط¨طھ ط¨ط£ط¹ظ„ظ‰ ط§ظ„طµظپط­ط©
+              // 1. الشريط العلوي لمحرك البحث المثبت بأعلى الصفحة
               Container(
                 padding: EdgeInsets.fromLTRB(isMobile ? 14 : 18, 14, isMobile ? 14 : 18, 12),
                 decoration: BoxDecoration(
@@ -179,7 +179,7 @@ class _TopSpotlightDrugSearchModalState extends State<TopSpotlightDrugSearchModa
                             children: [
                               const Flexible(
                                 child: Text(
-                                  'ظ…ط­ط±ظƒ ط§ظ„ط¨ط­ط« ط§ظ„ط¯ظˆط§ط¦ظٹ',
+                                  'محرك البحث الدوائي',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
@@ -193,7 +193,7 @@ class _TopSpotlightDrugSearchModalState extends State<TopSpotlightDrugSearchModa
                                   borderRadius: BorderRadius.circular(999),
                                 ),
                                 child: Text(
-                                  '${DrugSearchEngine.instance.totalLoadedDrugs}+ ط¯ظˆط§ط،',
+                                  '${DrugSearchEngine.instance.totalLoadedDrugs}+ دواء',
                                   style: TextStyle(color: palette.primaryEmerald, fontSize: 11, fontWeight: FontWeight.w800),
                                 ),
                               ),
@@ -222,7 +222,7 @@ class _TopSpotlightDrugSearchModalState extends State<TopSpotlightDrugSearchModa
                       onChanged: _onQueryChanged,
                       style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                       decoration: InputDecoration(
-                        hintText: 'ط§ط¨ط­ط« ط¨ط§ط³ظ… ط§ظ„ط¯ظˆط§ط،طŒ ط§ظ„ظ…ط§ط¯ط© ط§ظ„ظپط¹ط§ظ„ط©طŒ ط£ظˆ *gm*n*600 ...',
+                        hintText: 'ابحث باسم الدواء، المادة الفعالة، أو *gm*n*600 ...',
                         prefixIcon: Icon(Icons.search_rounded, color: palette.primaryEmerald),
                         suffixIcon: _searchCtrl.text.isNotEmpty
                             ? IconButton(
@@ -236,18 +236,18 @@ class _TopSpotlightDrugSearchModalState extends State<TopSpotlightDrugSearchModa
                       ),
                     ),
                     const SizedBox(height: 10),
-                    // ط£ط²ط±ط§ط± ظ†ظ…ط· ط§ظ„ط¨ط­ط«
+                    // أزرار نمط البحث
                     SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       child: Row(
                         children: [
-                          _buildModeChip('ALL', 'ط¨ط­ط« ط´ط§ظ…ظ„'),
+                          _buildModeChip('ALL', 'بحث شامل'),
                           const SizedBox(width: 8),
-                          _buildModeChip('TRADE', 'ط§ظ„ط§ط³ظ… ط§ظ„طھط¬ط§ط±ظٹ'),
+                          _buildModeChip('TRADE', 'الاسم التجاري'),
                           const SizedBox(width: 8),
-                          _buildModeChip('GENERIC', 'ط§ظ„ظ…ط§ط¯ط© ط§ظ„ظپط¹ط§ظ„ط©'),
+                          _buildModeChip('GENERIC', 'المادة الفعالة'),
                           const SizedBox(width: 8),
-                          _buildModeChip('MANUAL', 'ط¥ط¯ط®ط§ظ„ ظٹط¯ظˆظٹ'),
+                          _buildModeChip('MANUAL', 'إدخال يدوي'),
                         ],
                       ),
                     ),
@@ -255,7 +255,7 @@ class _TopSpotlightDrugSearchModalState extends State<TopSpotlightDrugSearchModa
                 ),
               ),
 
-              // 2. ظ„ظˆط­ط© ط¶ط¨ط· ط§ظ„ط¬ط±ط¹ط© ظˆط§ظ„ط¨ط¯ط§ط¦ظ„ ط¹ظ†ط¯ ط§ط®طھظٹط§ط± ط¯ظˆط§ط،طŒ ط£ظˆ ظ‚ط§ط¦ظ…ط© ط§ظ„ظ†طھط§ط¦ط¬ ط§ظ„ظپظˆط±ظٹط©
+              // 2. لوحة ضبط الجرعة والبدائل عند اختيار دواء، أو قائمة النتائج الفورية
               Flexible(
                 child: _selectedForDosage != null || _searchMode == 'MANUAL'
                     ? _buildDosageAndEquivalentsPane()
@@ -293,7 +293,7 @@ class _TopSpotlightDrugSearchModalState extends State<TopSpotlightDrugSearchModa
           children: [
             Icon(Icons.medication_liquid_rounded, size: 46, color: AppPalette.of(context).textMuted),
             const SizedBox(height: 10),
-            const Text('ظ„ط§ طھظˆط¬ط¯ ظ†طھط§ط¦ط¬ ظ…ط·ط§ط¨ظ‚ط©'),
+            const Text('لا توجد نتائج مطابقة'),
             const SizedBox(height: 12),
             ElevatedButton.icon(
               onPressed: () {
@@ -302,7 +302,7 @@ class _TopSpotlightDrugSearchModalState extends State<TopSpotlightDrugSearchModa
                 });
               },
               icon: const Icon(Icons.add_circle_outline_rounded),
-              label: Text('ط¥ط¶ط§ظپط© "${_searchCtrl.text}" ظƒط¯ظˆط§ط، ظ…ط®طµطµ'),
+              label: Text('إضافة "${_searchCtrl.text}" كدواء مخصص'),
             ),
           ],
         ),
@@ -368,7 +368,7 @@ class _TopSpotlightDrugSearchModalState extends State<TopSpotlightDrugSearchModa
                         children: [
                           if (d.genericName.isNotEmpty)
                             Text(
-                              'ط§ظ„ظ…ط§ط¯ط© ط§ظ„ظپط¹ط§ظ„ط©: ${d.genericName}',
+                              'المادة الفعالة: ${d.genericName}',
                               style: TextStyle(color: AppPalette.of(context).textSecondary, fontSize: 11.5),
                             ),
                           if (d.form.isNotEmpty)
@@ -388,7 +388,7 @@ class _TopSpotlightDrugSearchModalState extends State<TopSpotlightDrugSearchModa
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
-                                '${d.priceEgp!.toStringAsFixed(1)} ط¬.ظ…',
+                                '${d.priceEgp!.toStringAsFixed(1)} ج.م',
                                 style: const TextStyle(
                                   color: AppColors.vipGold,
                                   fontWeight: FontWeight.w800,
@@ -417,20 +417,20 @@ class _TopSpotlightDrugSearchModalState extends State<TopSpotlightDrugSearchModa
 
     final dosageField = TextField(
       controller: _dosageCtrl,
-      decoration: const InputDecoration(labelText: 'ط§ظ„ط¬ط±ط¹ط©'),
+      decoration: const InputDecoration(labelText: 'الجرعة'),
     );
 
     final frequencyField = DropdownButtonFormField<String>(
       initialValue: _frequency,
       isExpanded: true,
-      decoration: const InputDecoration(labelText: 'ط§ظ„طھظƒط±ط§ط±'),
+      decoration: const InputDecoration(labelText: 'التكرار'),
       items: const [
-        'ظ…ط±ط© ظˆط§ط­ط¯ط© ظٹظˆظ…ظٹط§ظ‹',
-        'ظƒظ„ 12 ط³ط§ط¹ط©',
-        'ظƒظ„ 8 ط³ط§ط¹ط§طھ',
-        'ظƒظ„ 6 ط³ط§ط¹ط§طھ',
-        'ط¹ظ†ط¯ ط§ظ„ظ„ط²ظˆظ…',
-        'ظ‚ط¨ظ„ ط§ظ„ظ†ظˆظ… ظٹظˆظ…ظٹط§ظ‹',
+        'مرة واحدة يومياً',
+        'كل 12 ساعة',
+        'كل 8 ساعات',
+        'كل 6 ساعات',
+        'عند اللزوم',
+        'قبل النوم يومياً',
       ].map((e) => DropdownMenuItem(value: e, child: Text(e, overflow: TextOverflow.ellipsis))).toList(),
       onChanged: (v) => setState(() => _frequency = v ?? _frequency),
     );
@@ -438,13 +438,13 @@ class _TopSpotlightDrugSearchModalState extends State<TopSpotlightDrugSearchModa
     final timingField = DropdownButtonFormField<String>(
       initialValue: _timing,
       isExpanded: true,
-      decoration: const InputDecoration(labelText: 'ط§ظ„طھظˆظ‚ظٹطھ'),
+      decoration: const InputDecoration(labelText: 'التوقيت'),
       items: const [
-        'ط¨ط¹ط¯ ط§ظ„ط£ظƒظ„',
-        'ظ‚ط¨ظ„ ط§ظ„ط£ظƒظ„ ط¨ظ†طµظپ ط³ط§ط¹ط©',
-        'ظˆط³ط· ط§ظ„ط£ظƒظ„',
-        'ط¹ظ„ظ‰ ظ…ط¹ط¯ط© ظپط§ط±ط؛ط©',
-        'ظ…ط³ط§ط،ظ‹ ظ‚ط¨ظ„ ط§ظ„ظ†ظˆظ…',
+        'بعد الأكل',
+        'قبل الأكل بنصف ساعة',
+        'وسط الأكل',
+        'على معدة فارغة',
+        'مساءً قبل النوم',
       ].map((e) => DropdownMenuItem(value: e, child: Text(e, overflow: TextOverflow.ellipsis))).toList(),
       onChanged: (v) => setState(() => _timing = v ?? _timing),
     );
@@ -452,14 +452,14 @@ class _TopSpotlightDrugSearchModalState extends State<TopSpotlightDrugSearchModa
     final durationField = DropdownButtonFormField<String>(
       initialValue: _duration,
       isExpanded: true,
-      decoration: const InputDecoration(labelText: 'ط§ظ„ظ…ط¯ط©'),
+      decoration: const InputDecoration(labelText: 'المدة'),
       items: const [
-        'ظ„ظ…ط¯ط© 3 ط£ظٹط§ظ…',
-        'ظ„ظ…ط¯ط© 5 ط£ظٹط§ظ…',
-        'ظ„ظ…ط¯ط© 7 ط£ظٹط§ظ…',
-        'ظ„ظ…ط¯ط© 10 ط£ظٹط§ظ…',
-        'ظ„ظ…ط¯ط© ط£ط³ط¨ظˆط¹ظٹظ†',
-        'ظ„ظ…ط¯ط© ط´ظ‡ط± (ط¹ظ„ط§ط¬ ظ…ط³طھظ…ط±)',
+        'لمدة 3 أيام',
+        'لمدة 5 أيام',
+        'لمدة 7 أيام',
+        'لمدة 10 أيام',
+        'لمدة أسبوعين',
+        'لمدة شهر (علاج مستمر)',
       ].map((e) => DropdownMenuItem(value: e, child: Text(e, overflow: TextOverflow.ellipsis))).toList(),
       onChanged: (v) => setState(() => _duration = v ?? _duration),
     );
@@ -467,13 +467,13 @@ class _TopSpotlightDrugSearchModalState extends State<TopSpotlightDrugSearchModa
     final quantityField = DropdownButtonFormField<String>(
       initialValue: _quantity,
       isExpanded: true,
-      decoration: const InputDecoration(labelText: 'ط§ظ„ظƒظ…ظٹط©'),
+      decoration: const InputDecoration(labelText: 'الكمية'),
       items: const [
-        '1 ط¹ظ„ط¨ط©',
-        '2 ط¹ظ„ط¨ط©',
-        '3 ط¹ظ„ط¨',
-        'ط´ط±ظٹط· ظˆط§ط­ط¯',
-        'ط£ظ…ط¨ظˆظ„ ظˆط§ط­ط¯',
+        '1 علبة',
+        '2 علبة',
+        '3 علب',
+        'شريط واحد',
+        'أمبول واحد',
       ].map((e) => DropdownMenuItem(value: e, child: Text(e, overflow: TextOverflow.ellipsis))).toList(),
       onChanged: (v) => setState(() => _quantity = v ?? _quantity),
     );
@@ -499,7 +499,7 @@ class _TopSpotlightDrugSearchModalState extends State<TopSpotlightDrugSearchModa
                   if (_searchMode == 'MANUAL') _searchMode = 'ALL';
                 }),
                 icon: const Icon(Icons.arrow_forward_rounded, size: 16),
-                label: const Text('ط§ظ„ظ†طھط§ط¦ط¬'),
+                label: const Text('النتائج'),
               ),
             ],
           ),
@@ -537,13 +537,13 @@ class _TopSpotlightDrugSearchModalState extends State<TopSpotlightDrugSearchModa
           TextField(
             controller: _notesCtrl,
             decoration: const InputDecoration(
-              labelText: 'ظ…ظ„ط§ط­ط¸ط§طھ ط§ظ„ط¯ظˆط§ط، (ط§ط®طھظٹط§ط±ظٹ)',
+              labelText: 'ملاحظات الدواء (اختياري)',
             ),
           ),
           if (_equivalents.isNotEmpty) ...[
             const SizedBox(height: 14),
             const Text(
-              'ط§ظ„ط¨ط¯ط§ط¦ظ„ ظˆط§ظ„ظ…ط«ط§ط¦ظ„',
+              'البدائل والمثائل',
               style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.accentCyan),
             ),
             const SizedBox(height: 8),
@@ -553,7 +553,7 @@ class _TopSpotlightDrugSearchModalState extends State<TopSpotlightDrugSearchModa
               children: _equivalents.map((eq) {
                 return ActionChip(
                   label: Text(
-                    '${eq.tradeName}${eq.priceEgp != null ? " (${eq.priceEgp!.toStringAsFixed(0)} ط¬.ظ…)" : ""}',
+                    '${eq.tradeName}${eq.priceEgp != null ? " (${eq.priceEgp!.toStringAsFixed(0)} ج.م)" : ""}',
                     style: const TextStyle(fontSize: 12),
                   ),
                   onPressed: () => _selectDrugForDosage(eq),
@@ -567,7 +567,7 @@ class _TopSpotlightDrugSearchModalState extends State<TopSpotlightDrugSearchModa
             child: ElevatedButton.icon(
               onPressed: _confirmAndAdd,
               icon: const Icon(Icons.check_circle_rounded),
-              label: const Text('ط¥ط¶ط§ظپط© ظ„ظ„ط±ظˆط´طھط©'),
+              label: const Text('إضافة للروشتة'),
             ),
           ),
         ],

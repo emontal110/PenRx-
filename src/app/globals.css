@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;700;800;900&family=Almarai:wght@400;700;800&family=Amiri:ital,wght@0,400;0,700;1,400&family=Aref+Ruqaa:wght@400;700&family=Cairo:wght@400;600;700;800;900&family=El+Messiri:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Readex+Pro:wght@400;600;700&family=Tajawal:wght@400;500;700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;700;800;900&family=Almarai:wght@400;700;800&family=Amiri:ital,wght@0,400;0,700;1,400&family=Aref+Ruqaa:wght@400;700&family=Cairo:wght@400;500;600;700;800;900&family=El+Messiri:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Readex+Pro:wght@400;600;700&family=Tajawal:wght@400;500;700;800;900&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -7,12 +7,21 @@
 :root {
   --background: #020617;
   --foreground: #f8fafc;
+  --royal-navy: #1e3a5f;
+  --royal-navy-dark: #132843;
+  --royal-gold: #d4af37;
+  --royal-gold-dark: #9a7412;
+  --royal-gold-soft: #fcf6e3;
+}
+
+html,
+body {
+  font-family: 'Cairo', 'Noto Sans Arabic', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
 body {
   color: var(--foreground);
   background: var(--background);
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   overflow-x: hidden;
   direction: rtl;
   -webkit-tap-highlight-color: transparent;
@@ -67,7 +76,6 @@ nav,
     print-color-adjust: exact !important;
   }
 
-  /* Completely collapse interactive and non-print blocks */
   header,
   nav,
   aside,
@@ -80,7 +88,6 @@ nav,
     display: none !important;
   }
 
-  /* Force display on any parent container of #prescription-print-sheet */
   div:has(> #prescription-print-sheet),
   div:has(#prescription-print-sheet),
   .print-force-visible {
@@ -96,12 +103,10 @@ nav,
     position: static !important;
   }
 
-  /* Hide everything else on the page visually */
   body * {
     visibility: hidden;
   }
 
-  /* Make ONLY the prescription print sheet and its contents visible with exact colors */
   #prescription-print-sheet,
   #prescription-print-sheet * {
     visibility: visible !important;
@@ -150,7 +155,6 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   border-radius: 4px;
 }
 
-/* Splash Ping-Pong Beam Animation (Right & Left) */
 @keyframes splash-beam-pingpong {
   0% {
     transform: translateX(-110%);
@@ -167,7 +171,6 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   animation: splash-beam-pingpong 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
-/* Remove number input spin buttons / up-down steppers across all browsers */
 input[type="number"]::-webkit-outer-spin-button,
 input[type="number"]::-webkit-inner-spin-button {
   -webkit-appearance: none !important;
@@ -178,56 +181,114 @@ input[type="number"] {
   appearance: textfield !important;
 }
 
-
-
 /* ============================================================================
-   PENRX+ v2.0 — PROFESSIONAL CLINICAL LIGHT MODE (الوضع النهاري الطبي الاحترافي)
-   Applies high-contrast, glare-free clinical daylight surfaces while keeping
-   #prescription-print-sheet untouched for 100% print fidelity.
+   PENRX+ v2.1 — UNIFIED ROYAL NAVY & GOLD LIGHT MODE
+   (الوضع النهاري الملكي الموحد: الذهبي الملكي #D4AF37 مع الكحلي الملكي #1E3A5F)
+   Complete coverage across all pages, cards, modals, gradients, inputs & portal
+   while keeping #prescription-print-sheet untouched for 100% print fidelity.
    ============================================================================ */
 html.light {
-  --background: #f1f5f9;
-  --foreground: #0f172a;
+  --background: #f6f8fb;
+  --foreground: #1e3a5f;
   color-scheme: light;
 }
 
 html.light body {
-  background-color: #f1f5f9 !important;
-  color: #0f172a !important;
+  background-color: #f6f8fb !important;
+  color: #1e3a5f !important;
 }
 
-/* Surfaces & Backgrounds (excluding print sheet) */
-html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).bg-slate-950,
-html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).bg-slate-950\/95,
-html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).bg-slate-950\/90,
-html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).bg-slate-950\/80 {
-  background-color: rgba(255, 255, 255, 0.96) !important;
+html.light input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: none;
 }
 
-html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).bg-slate-900,
-html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).bg-slate-900\/95,
-html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).bg-slate-900\/90,
-html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).bg-slate-900\/80,
-html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).bg-slate-900\/70,
-html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).bg-slate-900\/60,
-html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).bg-slate-900\/50,
-html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).bg-slate-900\/40 {
-  background-color: #f8fafc !important;
+/* Page & Sticky Header Surfaces */
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *)[class*="bg-slate-950"],
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *)[class*="bg-[#020617]"],
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *)[class*="bg-[#060A12]"],
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *)[class*="bg-gray-950"],
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *)[class*="bg-zinc-950"] {
+  background-color: #f6f8fb !important;
 }
 
-html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).bg-slate-800,
-html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).bg-slate-800\/80,
-html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).bg-slate-800\/60,
-html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).bg-slate-800\/50 {
-  background-color: #e2e8f0 !important;
+html.light header[class*="bg-slate-950"],
+html.light nav[class*="bg-slate-950"],
+html.light .sticky[class*="bg-slate-950"] {
+  background-color: rgba(255, 255, 255, 0.97) !important;
+  border-color: rgba(212, 175, 55, 0.38) !important;
+  box-shadow: 0 4px 20px rgba(30, 58, 95, 0.07) !important;
 }
 
-/* Typography & Contrast */
+/* Card & Panel Surfaces */
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *)[class*="bg-slate-900"],
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *)[class*="bg-[#0D1526]"],
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *)[class*="bg-[#0F172A]"],
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *)[class*="bg-gray-900"],
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *)[class*="bg-zinc-900"] {
+  background-color: #ffffff !important;
+  box-shadow: 0 4px 18px rgba(30, 58, 95, 0.06);
+}
+
+/* Secondary / Elevated Surfaces */
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *)[class*="bg-slate-800"],
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *)[class*="bg-slate-700"],
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *)[class*="bg-gray-800"],
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *)[class*="bg-zinc-800"] {
+  background-color: #eef3fa !important;
+}
+
+/* Dark Tinted Gradients -> Royal Ivory & Gold Tint */
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *)[class*="from-slate-950"],
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *)[class*="from-slate-900"],
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *)[class*="from-slate-800"],
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *)[class*="bg-emerald-950"],
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *)[class*="bg-teal-950"],
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *)[class*="bg-cyan-950"] {
+  background-image: linear-gradient(135deg, #eef3fa 0%, #fcf6e3 100%) !important;
+  background-color: #ffffff !important;
+}
+
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *)[class*="bg-amber-950"] {
+  background-color: #fcf6e3 !important;
+}
+
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *)[class*="bg-rose-950"] {
+  background-color: #fff1f2 !important;
+}
+
+/* Modal Backdrops stay semi-transparent dark navy */
+html.light .fixed.inset-0[class*="bg-black"],
+html.light .fixed.inset-0[class*="bg-slate-950"] {
+  background-color: rgba(19, 40, 67, 0.52) !important;
+}
+
+/* Form Controls */
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *) input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *) select,
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *) textarea {
+  background-color: #eef3fa !important;
+  color: #1e3a5f !important;
+  border-color: #cbd5e1 !important;
+}
+
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *) input:focus,
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *) select:focus,
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *) textarea:focus {
+  background-color: #ffffff !important;
+  border-color: #d4af37 !important;
+  box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.2) !important;
+}
+
+html.light ::placeholder {
+  color: #64748b !important;
+}
+
+/* Typography & Contrast (Royal Navy Hierarchy) */
 html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).text-white,
 html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).text-slate-50,
 html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).text-slate-100,
 html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).text-slate-200 {
-  color: #0f172a !important;
+  color: #1e3a5f !important;
 }
 
 html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).text-slate-300,
@@ -239,30 +300,48 @@ html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).text
   color: #64748b !important;
 }
 
-/* Keep White Text on Solid Primary Accent Buttons */
-html.light button.bg-emerald-600,
-html.light button.bg-emerald-500,
-html.light button.bg-rose-600,
-html.light button.bg-cyan-600,
-html.light a.bg-emerald-600,
-html.light .from-emerald-500 {
+/* Royal Navy & Gold Primary Buttons (Keep crisp white text on solid accent buttons) */
+html.light button[class*="bg-emerald-600"],
+html.light button[class*="bg-emerald-500"],
+html.light button[class*="from-emerald-500"],
+html.light a[class*="bg-emerald-600"],
+html.light a[class*="bg-emerald-500"],
+html.light a[class*="from-emerald-500"] {
+  background: linear-gradient(135deg, #1e3a5f 0%, #132843 100%) !important;
+  color: #ffffff !important;
+  border-color: rgba(212, 175, 55, 0.7) !important;
+  box-shadow: 0 6px 18px rgba(30, 58, 95, 0.22) !important;
+}
+
+html.light button[class*="bg-emerald-600"] *,
+html.light button[class*="bg-emerald-500"] *,
+html.light button[class*="from-emerald-500"] *,
+html.light a[class*="bg-emerald-600"] *,
+html.light a[class*="bg-emerald-500"] *,
+html.light a[class*="from-emerald-500"] *,
+html.light button[class*="bg-rose-600"],
+html.light button[class*="bg-rose-600"] *,
+html.light button[class*="bg-cyan-600"],
+html.light button[class*="bg-cyan-600"] * {
   color: #ffffff !important;
 }
 
-/* Readable Accent Text in Daylight */
+/* Readable Royal Navy & Gold Accents in Daylight */
 html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).text-emerald-300,
-html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).text-emerald-400 {
-  color: #047857 !important;
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).text-emerald-400,
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).text-teal-300,
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).text-teal-400 {
+  color: #1e3a5f !important;
 }
 
 html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).text-cyan-300,
 html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).text-cyan-400 {
-  color: #0369a1 !important;
+  color: #9a7412 !important;
 }
 
 html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).text-amber-300,
 html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).text-amber-400 {
-  color: #b45309 !important;
+  color: #9a7412 !important;
 }
 
 html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).text-rose-300,
@@ -270,24 +349,39 @@ html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).text
   color: #be123c !important;
 }
 
-/* Crisp Daylight Borders & Dividers */
-html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).border-slate-800,
-html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).border-slate-800\/90,
-html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).border-slate-800\/80,
-html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).border-slate-800\/70,
-html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).border-slate-700,
-html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *).border-slate-700\/80 {
-  border-color: #cbd5e1 !important;
+/* Active Pills / Soft Accent Badges -> Soft Gold Tint with Navy Text */
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *)[class*="bg-emerald-500/"],
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *)[class*="bg-teal-500/"],
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *)[class*="bg-cyan-500/"] {
+  background-color: rgba(212, 175, 55, 0.14) !important;
+  border-color: rgba(212, 175, 55, 0.48) !important;
 }
 
-/* Light Scrollbars */
+/* Crisp Royal Borders & Dividers */
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *)[class*="border-slate-800"],
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *)[class*="border-slate-700"],
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *)[class*="border-gray-800"],
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *)[class*="border-white/"] {
+  border-color: #dce3ee !important;
+}
+
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *)[class*="border-emerald-500"],
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *)[class*="border-teal-500"] {
+  border-color: rgba(212, 175, 55, 0.55) !important;
+}
+
+html.light :not(#prescription-print-sheet):not(#prescription-print-sheet *)[class*="divide-slate-800"] > :not([hidden]) ~ :not([hidden]) {
+  border-color: #dce3ee !important;
+}
+
+/* Light Scrollbars (Royal Navy & Gold) */
 html.light ::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: #f6f8fb;
 }
 html.light ::-webkit-scrollbar-thumb {
   background: #cbd5e1;
-  border: 1px solid #f8fafc;
+  border: 1px solid #f6f8fb;
 }
 html.light ::-webkit-scrollbar-thumb:hover {
-  background: #059669;
+  background: #d4af37;
 }

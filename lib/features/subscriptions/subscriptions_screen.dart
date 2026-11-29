@@ -1,4 +1,4 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import '../../core/config/app_config.dart';
@@ -23,7 +23,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
   Future<void> _submitSubscriptionRequest() async {
     if (_senderPhoneCtrl.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('ظٹط±ط¬ظ‰ ط¥ط¯ط®ط§ظ„ ط±ظ‚ظ… ط§ظ„ظ‡ط§طھظپ ط§ظ„ظ…ط­ظˆظ„ ظ…ظ†ظ‡ ظ„طھط£ظƒظٹط¯ ط§ظ„طھظپط¹ظٹظ„')),
+        const SnackBar(content: Text('يرجى إدخال رقم الهاتف المحول منه لتأكيد التفعيل')),
       );
       return;
     }
@@ -49,13 +49,13 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
       ).timeout(const Duration(seconds: 8));
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('طھظ… ط¥ط±ط³ط§ظ„ ط·ظ„ط¨ ط§ظ„طھظپط¹ظٹظ„ ط¨ظ†ط¬ط§ط­ ظ„ط¨ظˆط§ط¨ط© ط§ظ„ط¥ط¯ط§ط±ط©! ط³ظٹطھظ… ط§ظ„طھظپط¹ظٹظ„ ط§ظ„ظپظˆط±ظٹ.')),
+          const SnackBar(content: Text('تم إرسال طلب التفعيل بنجاح لبوابة الإدارة! سيتم التفعيل الفوري.')),
         );
       }
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('طھظ… ط­ظپط¸ ط·ظ„ط¨ ط§ظ„طھظپط¹ظٹظ„ ظˆط³ظٹطھظ… ط¥ط±ط³ط§ظ„ظ‡ طھظ„ظ‚ط§ط¦ظٹط§ظ‹ ظپظˆط± طھظˆظپط± ط§ظ„ط¥ظ†طھط±ظ†طھ.')),
+          const SnackBar(content: Text('تم حفظ طلب التفعيل وسيتم إرساله تلقائياً فور توفر الإنترنت.')),
         );
       }
     } finally {
@@ -88,11 +88,11 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'ط­ط§ظ„ط© ط§ظ„ط§ط´طھط±ط§ظƒ ط§ظ„ط­ط§ظ„ظٹ: ${ctrl.subscriptionStatus} â€¢ ظ…طھط¨ظ‚ظٹ ${ctrl.daysRemaining} ظٹظˆظ…ط§ظ‹',
+                        'حالة الاشتراك الحالي: ${ctrl.subscriptionStatus} • متبقي ${ctrl.daysRemaining} يوماً',
                         style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
                       ),
                       Text(
-                        'ط¨طµظ…ط© ط§ظ„ط¬ظ‡ط§ط² ط§ظ„ظ…ط¹طھظ…ط¯ط©: ${ctrl.deviceId} â€¢ ظٹط¯ط¹ظ… ط±ط¨ط· ط­طھظ‰ ${AppConfig.maxDevicesPerSubscription} ط£ط¬ظ‡ط²ط© ط¨ظ†ظپط³ ط§ظ„ط§ط´طھط±ط§ظƒ (ظƒظ…ط¨ظٹظˆطھط± + ط£ظ†ط¯ط±ظˆظٹط¯ + ط¢ظٹظپظˆظ†)',
+                        'بصمة الجهاز المعتمدة: ${ctrl.deviceId} • يدعم ربط حتى ${AppConfig.maxDevicesPerSubscription} أجهزة بنفس الاشتراك (كمبيوتر + أندرويد + آيفون)',
                         style: TextStyle(color: AppPalette.of(context).textSecondary, fontSize: 12.5),
                       ),
                     ],
@@ -102,7 +102,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
             ),
           ),
           const SizedBox(height: 18),
-          const Text('ط¨ط§ظ‚ط§طھ ط§ظ„ط§ط´طھط±ط§ظƒ ط§ظ„ظ…ط¹طھظ…ط¯ط©:', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+          const Text('باقات الاشتراك المعتمدة:', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
           const SizedBox(height: 12),
           Wrap(
             spacing: 14,
@@ -145,13 +145,13 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
                       Text(plan.nameAr, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
                       const SizedBox(height: 4),
                       Text(
-                        '${plan.priceEgp} ط¬.ظ… / ${plan.durationDays} ظٹظˆظ…',
+                        '${plan.priceEgp} ج.م / ${plan.durationDays} يوم',
                         style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: AppColors.primaryEmerald),
                       ),
                       const SizedBox(height: 10),
                       ...plan.features.map((f) => Padding(
                             padding: const EdgeInsets.only(bottom: 4),
-                            child: Text('âœ“ $f', style: TextStyle(fontSize: 11.5, color: AppPalette.of(context).textSecondary)),
+                            child: Text('✓ $f', style: TextStyle(fontSize: 11.5, color: AppPalette.of(context).textSecondary)),
                           )),
                     ],
                   ),
@@ -167,12 +167,12 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'ط¨ظٹط§ظ†ط§طھ ط§ظ„طھط­ظˆظٹظ„ ظˆط§ظ„طھظپط¹ظٹظ„ ط§ظ„ظپظˆط±ظٹ (ظپظˆط¯ط§ظپظˆظ† ظƒط§ط´ ط£ظˆ ط¥ظ†ط³طھط§ط¨ط§ظٹ)',
+                    'بيانات التحويل والتفعيل الفوري (فودافون كاش أو إنستاباي)',
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
                   ),
                   const SizedBox(height: 6),
                   const Text(
-                    'ط±ظ‚ظ… ط§ظ„طھط­ظˆظٹظ„ ط§ظ„ط±ط³ظ…ظٹ ط§ظ„ظ…ط¹طھظ…ط¯: ${AppConfig.officialTransferNumber}',
+                    'رقم التحويل الرسمي المعتمد: ${AppConfig.officialTransferNumber}',
                     style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: AppColors.vipGold),
                   ),
                   const SizedBox(height: 12),
@@ -181,12 +181,12 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
                     runSpacing: 8,
                     children: [
                       ChoiceChip(
-                        label: const Text('ظپظˆط¯ط§ظپظˆظ† ظƒط§ط´ (Vodafone Cash)'),
+                        label: const Text('فودافون كاش (Vodafone Cash)'),
                         selected: _paymentMethod == 'VODAFONE_CASH',
                         onSelected: (_) => setState(() => _paymentMethod = 'VODAFONE_CASH'),
                       ),
                       ChoiceChip(
-                        label: const Text('ط¥ظ†ط³طھط§ط¨ط§ظٹ (InstaPay)'),
+                        label: const Text('إنستاباي (InstaPay)'),
                         selected: _paymentMethod == 'INSTAPAY',
                         onSelected: (_) => setState(() => _paymentMethod = 'INSTAPAY'),
                       ),
@@ -196,12 +196,12 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
                   if (isMobile) ...[
                     TextField(
                       controller: _senderPhoneCtrl,
-                      decoration: const InputDecoration(labelText: 'ط§ظ„ط±ظ‚ظ… ط§ظ„ظ…ط­ظˆظ„ ظ…ظ†ظ‡ ط£ظˆ ط­ط³ط§ط¨ InstaPay'),
+                      decoration: const InputDecoration(labelText: 'الرقم المحول منه أو حساب InstaPay'),
                     ),
                     const SizedBox(height: 10),
                     TextField(
                       controller: _receiptRefCtrl,
-                      decoration: const InputDecoration(labelText: 'ط±ظ‚ظ… ط§ظ„ط¹ظ…ظ„ظٹط© ط§ظ„ظ…ط±ط¬ط¹ظٹ (ط§ط®طھظٹط§ط±ظٹ)'),
+                      decoration: const InputDecoration(labelText: 'رقم العملية المرجعي (اختياري)'),
                     ),
                     const SizedBox(height: 12),
                     SizedBox(
@@ -209,7 +209,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
                       child: ElevatedButton.icon(
                         onPressed: _submitting ? null : _submitSubscriptionRequest,
                         icon: const Icon(Icons.verified_rounded),
-                        label: Text(_submitting ? 'ط¬ط§ط±ظٹ ط§ظ„ط¥ط±ط³ط§ظ„...' : 'ط¥ط±ط³ط§ظ„ ط·ظ„ط¨ ط§ظ„طھظپط¹ظٹظ„'),
+                        label: Text(_submitting ? 'جاري الإرسال...' : 'إرسال طلب التفعيل'),
                       ),
                     ),
                   ] else
@@ -218,21 +218,21 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
                         Expanded(
                           child: TextField(
                             controller: _senderPhoneCtrl,
-                            decoration: const InputDecoration(labelText: 'ط§ظ„ط±ظ‚ظ… ط§ظ„ظ…ط­ظˆظ„ ظ…ظ†ظ‡ ط£ظˆ ط­ط³ط§ط¨ InstaPay'),
+                            decoration: const InputDecoration(labelText: 'الرقم المحول منه أو حساب InstaPay'),
                           ),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: TextField(
                             controller: _receiptRefCtrl,
-                            decoration: const InputDecoration(labelText: 'ط±ظ‚ظ… ط§ظ„ط¹ظ…ظ„ظٹط© ط§ظ„ظ…ط±ط¬ط¹ظٹ (ط§ط®طھظٹط§ط±ظٹ)'),
+                            decoration: const InputDecoration(labelText: 'رقم العملية المرجعي (اختياري)'),
                           ),
                         ),
                         const SizedBox(width: 10),
                         ElevatedButton.icon(
                           onPressed: _submitting ? null : _submitSubscriptionRequest,
                           icon: const Icon(Icons.verified_rounded),
-                          label: Text(_submitting ? 'ط¬ط§ط±ظٹ ط§ظ„ط¥ط±ط³ط§ظ„...' : 'ط¥ط±ط³ط§ظ„ ط·ظ„ط¨ ط§ظ„طھظپط¹ظٹظ„'),
+                          label: Text(_submitting ? 'جاري الإرسال...' : 'إرسال طلب التفعيل'),
                         ),
                       ],
                     ),

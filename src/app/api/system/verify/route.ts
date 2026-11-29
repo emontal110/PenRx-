@@ -9,7 +9,7 @@ import {
 } from "@/lib/apiHttp";
 import { checkRateLimit, rateLimitExceededResponse } from "@/lib/rateLimiter";
 import { hasCloudCredentials, proxyToCloud } from "@/lib/cloudProxy";
-import { resolveDeviceSubscription } from "@/lib/subscriptionService";
+import { resolveDeviceSubscription, resolveDeviceBinding } from "@/lib/subscriptionService";
 
 export const dynamic = "force-dynamic";
 
@@ -69,6 +69,7 @@ export async function GET(request: Request) {
     ? Math.max(0, Math.ceil((expiryTime - now) / 86_400_000))
     : sub.durationDays;
 
+  const binding = resolveDeviceBinding(sub, machineId);
   return apiJson(request, {
     success: true,
     status: "active",
@@ -76,5 +77,8 @@ export async function GET(request: Request) {
     daysRemaining,
     expiresAt: sub.expiresAt,
     token: sub.signatureToken,
+    deviceRole: binding.role,
+    assignedBranchId: binding.branchId,
+    deviceLabel: binding.label || "",
   });
 }

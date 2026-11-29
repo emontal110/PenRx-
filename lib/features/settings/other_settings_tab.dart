@@ -1,10 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart' as intl;
-import 'package:url_launcher/url_launcher.dart';
+import '../../core/services/in_app_updater_service.dart';
 import '../../core/config/app_config.dart';
 import '../../core/security/device_security_service.dart';
 import '../../core/services/sync_and_backup_service.dart';
@@ -211,10 +212,32 @@ class _OtherSettingsTabState extends State<OtherSettingsTab> {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: () async {
+                  try {
+                    final picked = await FilePicker.platform.pickFiles(
+                      type: FileType.image,
+                      allowMultiple: false,
+                    );
+                    final p = picked?.files.single.path;
+                    if (p != null && p.isNotEmpty) {
+                      pathCtrl.text = p;
+                    }
+                  } catch (_) {
+                    _showMsg('تعذر فتح منتقي الصور', isError: true);
+                  }
+                },
+                icon: const Icon(Icons.photo_library_rounded, size: 18),
+                label: const Text('اختيار صورة الشعار من الجهاز'),
+              ),
+            ),
+            const SizedBox(height: 10),
             TextField(
               controller: pathCtrl,
               decoration: const InputDecoration(
-                labelText: 'مسار صورة الشعار (PNG / JPG)',
+                labelText: 'أو مسار صورة الشعار (PNG / JPG)',
                 hintText: 'C:\\...\\logo.png',
               ),
             ),
@@ -449,32 +472,15 @@ class _OtherSettingsTabState extends State<OtherSettingsTab> {
   }
 
   Future<void> _checkForUpdates() async {
+    if (_isCheckingUpdate) return;
     setState(() => _isCheckingUpdate = true);
-    final res = await SyncAndBackupService.instance.checkOnlineUpdatesAndDeltaSync();
+    final res = await InAppUpdaterService.instance.checkForUpdate(force: true);
     if (!mounted) return;
     setState(() => _isCheckingUpdate = false);
     if (res['ok'] == true && res['hasUpdate'] == true) {
-      final url = (res['downloadUrl'] ?? '').toString();
-      final latest = (res['latestVersion'] ?? AppConfig.appVersion).toString();
-      showDialog<void>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: Text('تحديث جديد متاح (v$latest)', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-          content: Text((res['releaseNotes'] ?? '').toString()),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('لاحقاً')),
-            ElevatedButton(
-              onPressed: () async {
-                Navigator.pop(ctx);
-                if (url.isNotEmpty) {
-                  await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-                }
-              },
-              child: const Text('تنزيل التحديث'),
-            ),
-          ],
-        ),
-      );
+      await InAppUpdaterService.instance.showUpdateDialog(context, res);
+    } else if (res['ok'] == false) {
+      _showMsg('تعذر الاتصال بخادم التحديثات حالياً، يرجى التحقق من الإنترنت.', isError: true);
     } else {
       _showMsg('أنت تستخدم أحدث إصدار حالياً (v${AppConfig.appVersion})');
     }
@@ -499,6 +505,65 @@ class _OtherSettingsTabState extends State<OtherSettingsTab> {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
+    final ctrl = widget.controller;
+    if (ctrl.isReceptionDevice) {
+      final isDark = ctrl.themeMode == ThemeMode.dark;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  Icon(Icons.support_agent_rounded, color: palette.primaryEmerald, size: 24),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('وضع جهاز الاستقبال والسكرتارية', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5, color: palette.textPrimary)),
+                        Text('الفرع المرتبط: ${ctrl.assignedBranchId == 'ALL' ? 'الرئيسي' : ctrl.assignedBranchId} • متزامن مع الطبيب', style: TextStyle(fontSize: 12, color: palette.textSecondary)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Card(
+            child: SwitchListTile(
+              secondary: Icon(isDark ? Icons.nightlight_round : Icons.wb_sunny_rounded, color: isDark ? AppColors.vipGold : AppColors.royalNavy),
+              title: Text(isDark ? 'الوضع الليلي الفاخر' : 'الوضع النهاري الملكي', style: TextStyle(fontWeight: FontWeight.w800, color: palette.textPrimary)),
+              subtitle: Text('تبديل مظهر شاشة الاستقبال', style: TextStyle(fontSize: 12, color: palette.textSecondary)),
+              value: !isDark,
+              onChanged: (_) => ctrl.toggleThemeMode(),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text('تحديثات البرنامج (v${AppConfig.appVersion})', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: palette.textPrimary)),
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    onPressed: _isCheckingUpdate ? null : _checkForUpdates,
+                    icon: _isCheckingUpdate
+                        ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                        : const Icon(Icons.system_update_alt_rounded, size: 18),
+                    label: Text(_isCheckingUpdate ? 'جاري التحقق...' : 'التحقق من التحديثات'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -512,12 +577,13 @@ class _OtherSettingsTabState extends State<OtherSettingsTab> {
           child: Row(
             children: [
               _innerTabButton(palette, 0, 'الإعدادات العامة', Icons.tune_rounded),
-              _innerTabButton(palette, 1, 'النسخ الاحتياطي والكاش', Icons.cloud_upload_outlined),
+              if (ctrl.isOwnerDoctor)
+                _innerTabButton(palette, 1, 'النسخ الاحتياطي والكاش', Icons.cloud_upload_outlined),
             ],
           ),
         ),
         const SizedBox(height: 14),
-        if (_innerTab == 0) _buildGeneralSettings(palette) else _buildBackupAndCache(palette),
+        if (_innerTab == 0 || !ctrl.isOwnerDoctor) _buildGeneralSettings(palette) else _buildBackupAndCache(palette),
       ],
     );
   }
@@ -1003,14 +1069,20 @@ class _OtherSettingsTabState extends State<OtherSettingsTab> {
                 onPressed: _isLoadingBackups
                     ? null
                     : () async {
-                        await SyncAndBackupService.instance.createLocalEncryptedBackup(
-                          settings: ctrl.settings,
-                          branches: ctrl.branches,
-                          prescriptions: ctrl.prescriptions,
-                          customDrugs: ctrl.customDrugs,
-                        );
-                        await _loadBackupData();
-                        _showMsg('تم إنشاء النسخة الاحتياطية بنجاح');
+                        try {
+                          await SyncAndBackupService.instance.createLocalEncryptedBackup(
+                            settings: ctrl.settings,
+                            branches: ctrl.branches,
+                            prescriptions: ctrl.prescriptions,
+                            customDrugs: ctrl.customDrugs,
+                            clinicalProtocols: ctrl.clinicalProtocols,
+                            staffProfiles: ctrl.staffProfiles,
+                          );
+                          await _loadBackupData();
+                          _showMsg('تم إنشاء النسخة الاحتياطية المشفرة بنجاح');
+                        } catch (e) {
+                          _showMsg('تعذر إنشاء النسخة الاحتياطية: $e', isError: true);
+                        }
                       },
                 icon: const Icon(Icons.backup_outlined, size: 17),
                 label: const Text('إنشاء نسخة احتياطية', maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -1034,16 +1106,22 @@ class _OtherSettingsTabState extends State<OtherSettingsTab> {
           children: [
             Expanded(
               child: ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF059669)),
+                style: ElevatedButton.styleFrom(backgroundColor: palette.primaryEmerald),
                 onPressed: () async {
-                  final file = await SyncAndBackupService.instance.createLocalEncryptedBackup(
-                    settings: ctrl.settings,
-                    branches: ctrl.branches,
-                    prescriptions: ctrl.prescriptions,
-                    customDrugs: ctrl.customDrugs,
-                  );
-                  await _loadBackupData();
-                  await SyncAndBackupService.instance.shareBackupFile(file);
+                  try {
+                    final file = await SyncAndBackupService.instance.createLocalEncryptedBackup(
+                      settings: ctrl.settings,
+                      branches: ctrl.branches,
+                      prescriptions: ctrl.prescriptions,
+                      customDrugs: ctrl.customDrugs,
+                      clinicalProtocols: ctrl.clinicalProtocols,
+                      staffProfiles: ctrl.staffProfiles,
+                    );
+                    await _loadBackupData();
+                    await SyncAndBackupService.instance.shareBackupFile(file);
+                  } catch (e) {
+                    _showMsg('تعذر تصدير أو مشاركة النسخة الاحتياطية: $e', isError: true);
+                  }
                 },
                 icon: const Icon(Icons.save_alt_rounded, size: 17),
                 label: const Text('حفظ نسخة احتياطية', maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -1147,16 +1225,22 @@ class _OtherSettingsTabState extends State<OtherSettingsTab> {
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF059669)),
+                    style: ElevatedButton.styleFrom(backgroundColor: palette.primaryEmerald),
                     onPressed: _isUploadingCloud
                         ? null
                         : () async {
                             setState(() => _isUploadingCloud = true);
+                            if (ctrl.deviceToken.isEmpty) {
+                              await ctrl.refreshSubscriptionStatus();
+                            }
                             final ok = await SyncAndBackupService.instance.syncCloudBackup(
                               settings: ctrl.settings,
                               branches: ctrl.branches,
                               prescriptions: ctrl.prescriptions,
                               customDrugs: ctrl.customDrugs,
+                              clinicalProtocols: ctrl.clinicalProtocols,
+                              staffProfiles: ctrl.staffProfiles,
+                              deviceToken: ctrl.deviceToken,
                             );
                             if (mounted) {
                               setState(() => _isUploadingCloud = false);
@@ -1192,14 +1276,39 @@ class _OtherSettingsTabState extends State<OtherSettingsTab> {
                             TextButton(
                               onPressed: () async {
                                 final rawB64 = (item['payloadBase64'] ?? '').toString();
-                                if (rawB64.isEmpty) return;
+                                if (rawB64.isEmpty) {
+                                  _showMsg('بيانات النسخة السحابية غير مكتملة', isError: true);
+                                  return;
+                                }
+                                final confirm = await showDialog<bool>(
+                                  context: context,
+                                  builder: (ctx) => AlertDialog(
+                                    title: const Text('تأكيد استعادة النسخة السحابية', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                                    content: const Text('سيتم حفظ نسخة أمان تلقائية للبيانات الحالية أولاً ثم استعادة النسخة السحابية. هل تريد المتابعة؟'),
+                                    actions: [
+                                      TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+                                      ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('استعادة')),
+                                    ],
+                                  ),
+                                );
+                                if (confirm != true) return;
                                 try {
+                                  await SyncAndBackupService.instance.createLocalEncryptedBackup(
+                                    settings: ctrl.settings,
+                                    branches: ctrl.branches,
+                                    prescriptions: ctrl.prescriptions,
+                                    customDrugs: ctrl.customDrugs,
+                                    clinicalProtocols: ctrl.clinicalProtocols,
+                                    staffProfiles: ctrl.staffProfiles,
+                                    isAuto: true,
+                                  );
                                   final decoded = utf8.decode(base64Decode(rawB64));
-                                  final map = SyncAndBackupService.instance.decryptBackupContent(decoded);
+                                  final map = await SyncAndBackupService.instance.decryptBackupContentAsync(decoded);
                                   await ctrl.restoreFromBackupPayload(map);
+                                  await _loadBackupData();
                                   _showMsg('تمت استعادة النسخة السحابية بنجاح');
                                 } catch (_) {
-                                  _showMsg('تعذر فك تشفير النسخة', isError: true);
+                                  _showMsg('تعذر فك تشفير أو استعادة النسخة السحابية', isError: true);
                                 }
                               },
                               child: const Text('استعادة'),
@@ -1370,8 +1479,19 @@ class _OtherSettingsTabState extends State<OtherSettingsTab> {
     );
     if (ok == true) {
       try {
+        final ctrl = widget.controller;
+        await SyncAndBackupService.instance.createLocalEncryptedBackup(
+          settings: ctrl.settings,
+          branches: ctrl.branches,
+          prescriptions: ctrl.prescriptions,
+          customDrugs: ctrl.customDrugs,
+          clinicalProtocols: ctrl.clinicalProtocols,
+          staffProfiles: ctrl.staffProfiles,
+          isAuto: true,
+        );
         final payload = await SyncAndBackupService.instance.readAndDecryptBackupFile(file.path);
-        await widget.controller.restoreFromBackupPayload(payload);
+        await ctrl.restoreFromBackupPayload(payload);
+        await _loadBackupData();
         _showMsg('تمت استعادة البيانات بنجاح');
       } catch (_) {
         _showMsg('تعذر قراءة أو فك تشفير النسخة', isError: true);
@@ -1381,15 +1501,52 @@ class _OtherSettingsTabState extends State<OtherSettingsTab> {
 
   Future<void> _openImportBackupDialog() async {
     final pathCtrl = TextEditingController();
+    final passCtrl = TextEditingController();
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('استيراد نسخة من الجهاز', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
-        content: TextField(
-          controller: pathCtrl,
-          decoration: const InputDecoration(
-            labelText: 'مسار ملف النسخة (.penrx)',
-          ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: () async {
+                  try {
+                    final picked = await FilePicker.platform.pickFiles(
+                      type: FileType.custom,
+                      allowedExtensions: const ['penrx', 'json'],
+                      allowMultiple: false,
+                    );
+                    final p = picked?.files.single.path;
+                    if (p != null && p.isNotEmpty) {
+                      pathCtrl.text = p;
+                    }
+                  } catch (_) {
+                    _showMsg('تعذر فتح منتقي الملفات', isError: true);
+                  }
+                },
+                icon: const Icon(Icons.folder_open_rounded, size: 18),
+                label: const Text('اختيار ملف النسخة (.penrx) من الجهاز'),
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: pathCtrl,
+              decoration: const InputDecoration(
+                labelText: 'مسار ملف النسخة (.penrx)',
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: passCtrl,
+              obscureText: true,
+              decoration: const InputDecoration(
+                labelText: 'كلمة مرور النسخة (اختياري للنسخ المحمية بكلمة مرور)',
+              ),
+            ),
+          ],
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
@@ -1398,15 +1555,29 @@ class _OtherSettingsTabState extends State<OtherSettingsTab> {
               final raw = pathCtrl.text.trim().replaceAll('"', '');
               if (raw.isEmpty) return;
               try {
-                final payload = await SyncAndBackupService.instance.readAndDecryptBackupFile(raw);
-                await widget.controller.restoreFromBackupPayload(payload);
+                final ctrl = widget.controller;
+                await SyncAndBackupService.instance.createLocalEncryptedBackup(
+                  settings: ctrl.settings,
+                  branches: ctrl.branches,
+                  prescriptions: ctrl.prescriptions,
+                  customDrugs: ctrl.customDrugs,
+                  clinicalProtocols: ctrl.clinicalProtocols,
+                  staffProfiles: ctrl.staffProfiles,
+                  isAuto: true,
+                );
+                final payload = await SyncAndBackupService.instance.readAndDecryptBackupFile(
+                  raw,
+                  customPassphrase: passCtrl.text.trim(),
+                );
+                await ctrl.restoreFromBackupPayload(payload);
+                await _loadBackupData();
                 if (ctx.mounted) Navigator.pop(ctx);
                 _showMsg('تم استيراد واستعادة النسخة بنجاح');
               } catch (_) {
-                _showMsg('تعذر استيراد الملف، تأكد من المسار', isError: true);
+                _showMsg('تعذر استيراد الملف، تأكد من المسار أو كلمة المرور', isError: true);
               }
             },
-            child: const Text('استيراد'),
+            child: const Text('استيراد واستعادة'),
           ),
         ],
       ),

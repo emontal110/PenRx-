@@ -3,6 +3,7 @@ import { analyzePrescriptionWithGemini } from "@/lib/gemini";
 import { analyzePrescriptionInteractionsLocally } from "@/lib/clinicalInteractionChecker";
 import { checkRateLimit, rateLimitExceededResponse } from "@/lib/rateLimiter";
 import { corsHeaders, securityHeaders } from "@/lib/httpSecurity";
+import { readDeviceToken } from "@/lib/deviceAuth";
 
 export const dynamic = "force-dynamic";
 

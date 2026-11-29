@@ -519,3 +519,7 @@ CREATE TABLE IF NOT EXISTS "ClinicalProtocol" (
 ALTER TABLE "ClinicStaffProfile" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "ReceptionQueue" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "ClinicalProtocol" ENABLE ROW LEVEL SECURITY;
+
+-- PenRX+ v2.1 Multi-Device Roles & Reception Prescription Sharing Migration (Idempotent)
+ALTER TABLE "Subscription" ADD COLUMN IF NOT EXISTS "deviceBindingsJson" JSONB NOT NULL DEFAULT '[]'::jsonb;
+ALTER TABLE "ReceptionQueue" ADD COLUMN IF NOT EXISTS "prescriptionJson" JSONB;

@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import '../../core/models/models.dart';
 import '../../core/state/app_controller.dart';
 import '../../core/theme/app_theme.dart';
@@ -14,9 +14,9 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  int _subTab = 0; // 0: ظ‡ظˆظٹط© ط§ظ„ط±ظˆط´طھط© | 1: ط§ظ„ط¹ظٹط§ط¯ط© ظˆط§ظ„ظپط±ظˆط¹ | 2: ط¥ط¹ط¯ط§ط¯ط§طھ ط£ط®ط±ظ‰
+  int _subTab = 0; // 0: هوية الروشتة | 1: العيادة والفروع | 2: إعدادات أخرى
 
-  // ط­ظ‚ظˆظ„ ظ‡ظˆظٹط© ط§ظ„ط±ظˆط´طھط©
+  // حقول هوية الروشتة
   late TextEditingController _clinicArCtrl;
   late TextEditingController _clinicEnCtrl;
   late TextEditingController _docArCtrl;
@@ -29,7 +29,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late TextEditingController _reExamFeeCtrl;
   late TextEditingController _consultFeeCtrl;
 
-  // ط¥ط¶ط§ظپط© ظپط±ط¹ ط£ظˆ ظ…ط³طھط®ط¯ظ… ط¬ط¯ظٹط¯
+  // إضافة فرع أو مستخدم جديد
   final TextEditingController _branchNameCtrl = TextEditingController();
   final TextEditingController _branchAddrCtrl = TextEditingController();
   final TextEditingController _staffNameCtrl = TextEditingController();
@@ -62,28 +62,35 @@ class _SettingsScreenState extends State<SettingsScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'ط§ظ„ط¥ط¹ط¯ط§ط¯ط§طھ',
+            'الإعدادات',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(fontSize: isMobile ? 18 : 21, fontWeight: FontWeight.w900, color: palette.textPrimary),
           ),
           const SizedBox(height: 12),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                _tabBtn(palette, 0, 'ظ‡ظˆظٹط© ط§ظ„ط±ظˆط´طھط©', Icons.palette_outlined),
-                const SizedBox(width: 8),
-                _tabBtn(palette, 1, 'ط§ظ„ط¹ظٹط§ط¯ط© ظˆط§ظ„ظپط±ظˆط¹', Icons.account_tree_outlined),
-                const SizedBox(width: 8),
-                _tabBtn(palette, 2, 'ط¥ط¹ط¯ط§ط¯ط§طھ ط£ط®ط±ظ‰', Icons.tune_rounded),
-              ],
+          if (widget.controller.isReceptionDevice) ...[
+            OtherSettingsTab(controller: widget.controller),
+          ] else ...[
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  _tabBtn(palette, 0, 'هوية الروشتة', Icons.palette_outlined),
+                  if (widget.controller.isOwnerDoctor) ...[
+                    const SizedBox(width: 8),
+                    _tabBtn(palette, 1, 'العيادة والفروع', Icons.account_tree_outlined),
+                  ],
+                  const SizedBox(width: 8),
+                  _tabBtn(palette, 2, 'إعدادات أخرى', Icons.tune_rounded),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: 16),
-          if (_subTab == 0) _buildIdentityAndTemplatesTab(palette),
-          if (_subTab == 1) _buildClinicModeBranchesStaffTab(palette),
-          if (_subTab == 2) OtherSettingsTab(controller: widget.controller),
+            const SizedBox(height: 16),
+            if (_subTab == 0) _buildIdentityAndTemplatesTab(palette),
+            if (_subTab == 1 && widget.controller.isOwnerDoctor) _buildClinicModeBranchesStaffTab(palette),
+            if (_subTab == 2 || (_subTab == 1 && !widget.controller.isOwnerDoctor))
+              OtherSettingsTab(controller: widget.controller),
+          ],
         ],
       ),
     );
@@ -114,14 +121,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final s = widget.controller.settings;
     final isMobile = MediaQuery.of(context).size.width < 640;
 
-    final clinicArField = TextField(controller: _clinicArCtrl, onChanged: (_) => setState(() {}), decoration: const InputDecoration(labelText: 'ط§ط³ظ… ط§ظ„ط¹ظٹط§ط¯ط© (ط¹ط±ط¨ظٹ)'));
-    final clinicEnField = TextField(controller: _clinicEnCtrl, onChanged: (_) => setState(() {}), decoration: const InputDecoration(labelText: 'ط§ط³ظ… ط§ظ„ط¹ظٹط§ط¯ط© (ط¥ظ†ط¬ظ„ظٹط²ظٹ)'));
-    final docArField = TextField(controller: _docArCtrl, onChanged: (_) => setState(() {}), decoration: const InputDecoration(labelText: 'ط§ط³ظ… ط§ظ„ط·ط¨ظٹط¨'));
-    final titleArField = TextField(controller: _titleArCtrl, onChanged: (_) => setState(() {}), decoration: const InputDecoration(labelText: 'ط§ظ„ط¯ط±ط¬ط© ط§ظ„ط¹ظ„ظ…ظٹط© / ط§ظ„ظ„ظ‚ط¨'));
-    final phoneField = TextField(controller: _phoneCtrl, onChanged: (_) => setState(() {}), decoration: const InputDecoration(labelText: 'ظ‡ط§طھظپ ط§ظ„ط¹ظٹط§ط¯ط©'));
-    final addrField = TextField(controller: _addrCtrl, onChanged: (_) => setState(() {}), decoration: const InputDecoration(labelText: 'ط¹ظ†ظˆط§ظ† ط§ظ„ط¹ظٹط§ط¯ط©'));
-    final hoursField = TextField(controller: _hoursCtrl, onChanged: (_) => setState(() {}), decoration: const InputDecoration(labelText: 'ظ…ظˆط§ط¹ظٹط¯ ط§ظ„ط¹ظ…ظ„'));
-    final footerField = TextField(controller: _footerCtrl, onChanged: (_) => setState(() {}), decoration: const InputDecoration(labelText: 'طھط°ظٹظٹظ„ ط§ظ„ط±ظˆط´طھط©'));
+    final clinicArField = TextField(controller: _clinicArCtrl, onChanged: (_) => setState(() {}), decoration: const InputDecoration(labelText: 'اسم العيادة (عربي)'));
+    final clinicEnField = TextField(controller: _clinicEnCtrl, onChanged: (_) => setState(() {}), decoration: const InputDecoration(labelText: 'اسم العيادة (إنجليزي)'));
+    final docArField = TextField(controller: _docArCtrl, onChanged: (_) => setState(() {}), decoration: const InputDecoration(labelText: 'اسم الطبيب'));
+    final titleArField = TextField(controller: _titleArCtrl, onChanged: (_) => setState(() {}), decoration: const InputDecoration(labelText: 'الدرجة العلمية / اللقب'));
+    final phoneField = TextField(controller: _phoneCtrl, onChanged: (_) => setState(() {}), decoration: const InputDecoration(labelText: 'هاتف العيادة'));
+    final addrField = TextField(controller: _addrCtrl, onChanged: (_) => setState(() {}), decoration: const InputDecoration(labelText: 'عنوان العيادة'));
+    final hoursField = TextField(controller: _hoursCtrl, onChanged: (_) => setState(() {}), decoration: const InputDecoration(labelText: 'مواعيد العمل'));
+    final footerField = TextField(controller: _footerCtrl, onChanged: (_) => setState(() {}), decoration: const InputDecoration(labelText: 'تذييل الروشتة'));
 
     return Card(
       child: Padding(
@@ -129,7 +136,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('ظ‡ظˆظٹط© ط§ظ„ط¹ظٹط§ط¯ط© ظˆطھطµظ…ظٹظ… ط§ظ„ط±ظˆط´طھط©', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: palette.textPrimary)),
+            Text('هوية العيادة وتصميم الروشتة', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: palette.textPrimary)),
             const SizedBox(height: 12),
             if (isMobile) ...[
               clinicArField,
@@ -148,7 +155,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             DropdownButtonFormField<String>(
               initialValue: MedicalSpecialties.all.contains(s.specialtyAr) ? s.specialtyAr : MedicalSpecialties.all.first,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'ط§ظ„طھط®طµطµ ط§ظ„ط·ط¨ظٹ'),
+              decoration: const InputDecoration(labelText: 'التخصص الطبي'),
               items: MedicalSpecialties.all.map((sp) => DropdownMenuItem(value: sp, child: Text(sp, overflow: TextOverflow.ellipsis))).toList(),
               onChanged: (v) {
                 if (v != null) widget.controller.updateSettings(s.copyWith(specialtyAr: v));
@@ -169,7 +176,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               Row(children: [Expanded(child: hoursField), const SizedBox(width: 10), Expanded(child: footerField)]),
             ],
             const SizedBox(height: 14),
-            Text('ط£ظ„ظˆط§ظ† ط§ظ„ظ‡ظˆظٹط©:', style: TextStyle(fontWeight: FontWeight.w800, color: palette.textPrimary)),
+            Text('ألوان الهوية:', style: TextStyle(fontWeight: FontWeight.w800, color: palette.textPrimary)),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -186,7 +193,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               }).toList(),
             ),
             const SizedBox(height: 14),
-            Text('ظ…ظ‚ط§ط³ ط§ظ„ظˆط±ظ‚:', style: TextStyle(fontWeight: FontWeight.w800, color: palette.textPrimary)),
+            Text('مقاس الورق:', style: TextStyle(fontWeight: FontWeight.w800, color: palette.textPrimary)),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -197,7 +204,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   )).toList(),
             ),
             const SizedBox(height: 14),
-            Text('ظ‚ظˆط§ظ„ط¨ ط§ظ„ط±ظˆط´طھط§طھ (10):', style: TextStyle(fontWeight: FontWeight.w800, color: palette.textPrimary)),
+            Text('قوالب الروشتات (10):', style: TextStyle(fontWeight: FontWeight.w800, color: palette.textPrimary)),
             const SizedBox(height: 8),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -218,7 +225,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            Text('ظ…ط¹ط§ظٹظ†ط© ط§ظ„ظ‚ط§ظ„ط¨:', style: TextStyle(fontWeight: FontWeight.w800, color: palette.textPrimary)),
+            Text('معاينة القالب:', style: TextStyle(fontWeight: FontWeight.w800, color: palette.textPrimary)),
             const SizedBox(height: 10),
             Container(
               width: double.infinity,
@@ -246,8 +253,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         footerNotes: _footerCtrl.text.trim().isEmpty ? s.footerNotes : _footerCtrl.text.trim(),
                       ),
                       patient: const PatientVitals(
-                        name: 'ط£ط­ظ…ط¯ ظ…ط­ظ…ط¯ ط¹ظ„ظٹ',
-                        age: '34 ط³ظ†ط©',
+                        name: 'أحمد محمد علي',
+                        age: '34 سنة',
                         gender: 'MALE',
                         phone: '01012345678',
                         weightKg: '78',
@@ -257,31 +264,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         PrescribedItem(
                           id: 'preview-1',
                           tradeName: 'Augmentin 1g Tab',
-                          arabicName: 'ط£ظˆط¬ظ…ظ†طھظٹظ† 1 ط¬ظ…',
+                          arabicName: 'أوجمنتين 1 جم',
                           genericName: 'Amoxicillin + Clavulanic Acid',
-                          form: 'ظ‚ط±طµ',
-                          dosage: '1 ط¬ظ…',
-                          frequency: 'ظ‚ط±طµ ظƒظ„ 12 ط³ط§ط¹ط©',
-                          duration: '7 ط£ظٹط§ظ…',
-                          timing: 'ط¨ط¹ط¯ ط§ظ„ط£ظƒظ„',
-                          quantity: '1 ط¹ظ„ط¨ط©',
+                          form: 'قرص',
+                          dosage: '1 جم',
+                          frequency: 'قرص كل 12 ساعة',
+                          duration: '7 أيام',
+                          timing: 'بعد الأكل',
+                          quantity: '1 علبة',
                           notes: '',
                         ),
                         PrescribedItem(
                           id: 'preview-2',
                           tradeName: 'Panadol Extra Tab',
-                          arabicName: 'ط¨ظ†ط§ط¯ظˆظ„ ط¥ظƒط³طھط±ط§',
+                          arabicName: 'بنادول إكسترا',
                           genericName: 'Paracetamol + Caffeine',
-                          form: 'ظ‚ط±طµ',
-                          dosage: '500 ظ…ط¬ظ…',
-                          frequency: 'ط¹ظ†ط¯ ط§ظ„ظ„ط²ظˆظ… ظƒظ„ 8 ط³ط§ط¹ط§طھ',
-                          duration: '5 ط£ظٹط§ظ…',
-                          timing: 'ط¨ط¹ط¯ ط§ظ„ط£ظƒظ„',
-                          quantity: '1 ط¹ظ„ط¨ط©',
+                          form: 'قرص',
+                          dosage: '500 مجم',
+                          frequency: 'عند اللزوم كل 8 ساعات',
+                          duration: '5 أيام',
+                          timing: 'بعد الأكل',
+                          quantity: '1 علبة',
                           notes: '',
                         ),
                       ],
-                      generalNotes: 'ط§ظ„ط±ط§ط­ط© ط§ظ„طھط§ظ…ط© ظˆط§ظ„ط¥ظƒط«ط§ط± ظ…ظ† ط´ط±ط¨ ط§ظ„ط³ظˆط§ط¦ظ„ ط§ظ„ط¯ط§ظپط¦ط©.',
+                      generalNotes: 'الراحة التامة والإكثار من شرب السوائل الدافئة.',
                     ),
                   ),
                 ),
@@ -303,11 +310,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     footerNotes: _footerCtrl.text.trim(),
                   ));
                   if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('طھظ… ط­ظپط¸ ط§ظ„ظ‡ظˆظٹط© ظˆط§ظ„ظ‚ط§ظ„ط¨ ط¨ظ†ط¬ط§ط­')));
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم حفظ الهوية والقالب بنجاح')));
                   }
                 },
                 icon: const Icon(Icons.check_circle_rounded),
-                label: const Text('ط­ظپط¸ ط¥ط¹ط¯ط§ط¯ط§طھ ط§ظ„ط±ظˆط´طھط©'),
+                label: const Text('حفظ إعدادات الروشتة'),
               ),
             ),
           ],
@@ -330,21 +337,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
               children: [
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('ظˆط¶ط¹ ط§ظ„ط·ط¨ظٹط¨ ط§ظ„ظ…ظ†ظپط±ط¯', style: TextStyle(fontWeight: FontWeight.w800)),
-                  subtitle: const Text('ط¥ط®ظپط§ط، ط´ط§ط´ط© ط§ظ„ط§ط³طھظ‚ط¨ط§ظ„ ظˆط§ظ„ط·ط§ط¨ظˆط±'),
+                  title: const Text('وضع الطبيب المنفرد', style: TextStyle(fontWeight: FontWeight.w800)),
+                  subtitle: const Text('إخفاء شاشة الاستقبال والطابور'),
                   value: s.soloClinicMode,
                   onChanged: (v) => ctrl.updateSettings(s.copyWith(soloClinicMode: v)),
                 ),
                 const Divider(),
-                Text('ط§ظ„ط£ط³ط¹ط§ط± ط§ظ„ط§ظپطھط±ط§ط¶ظٹط© (ط¬.ظ…):', style: TextStyle(fontWeight: FontWeight.w800, color: palette.textPrimary)),
+                Text('الأسعار الافتراضية (ج.م):', style: TextStyle(fontWeight: FontWeight.w800, color: palette.textPrimary)),
                 const SizedBox(height: 10),
                 if (isMobile) ...[
                   Row(children: [
-                    Expanded(child: TextField(controller: _examFeeCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'ط§ظ„ظƒط´ظپ'))),
+                    Expanded(child: TextField(controller: _examFeeCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'الكشف'))),
                     const SizedBox(width: 8),
-                    Expanded(child: TextField(controller: _reExamFeeCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'ط§ظ„ط¥ط¹ط§ط¯ط©'))),
+                    Expanded(child: TextField(controller: _reExamFeeCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'الإعادة'))),
                     const SizedBox(width: 8),
-                    Expanded(child: TextField(controller: _consultFeeCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'ط§ظ„ط§ط³طھط´ط§ط±ط©'))),
+                    Expanded(child: TextField(controller: _consultFeeCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'الاستشارة'))),
                   ]),
                   const SizedBox(height: 10),
                   SizedBox(
@@ -356,19 +363,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           defaultReExamFee: double.tryParse(_reExamFeeCtrl.text) ?? 100,
                           defaultConsultationFee: double.tryParse(_consultFeeCtrl.text) ?? 0,
                         ));
-                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('طھظ… ط­ظپط¸ ط£ط³ط¹ط§ط± ط§ظ„ظƒط´ظˆظپط§طھ')));
+                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم حفظ أسعار الكشوفات')));
                       },
-                      child: const Text('ط­ظپط¸ ط§ظ„ط£ط³ط¹ط§ط±'),
+                      child: const Text('حفظ الأسعار'),
                     ),
                   ),
                 ] else
                   Row(
                     children: [
-                      Expanded(child: TextField(controller: _examFeeCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'ط±ط³ظˆظ… ط§ظ„ظƒط´ظپ'))),
+                      Expanded(child: TextField(controller: _examFeeCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'رسوم الكشف'))),
                       const SizedBox(width: 8),
-                      Expanded(child: TextField(controller: _reExamFeeCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'ط¥ط¹ط§ط¯ط© ط§ظ„ظƒط´ظپ'))),
+                      Expanded(child: TextField(controller: _reExamFeeCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'إعادة الكشف'))),
                       const SizedBox(width: 8),
-                      Expanded(child: TextField(controller: _consultFeeCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'ط§ظ„ط§ط³طھط´ط§ط±ط© ط§ظ„ط·ط¨ظٹط©'))),
+                      Expanded(child: TextField(controller: _consultFeeCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'الاستشارة الطبية'))),
                       const SizedBox(width: 8),
                       ElevatedButton(
                         onPressed: () {
@@ -377,9 +384,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             defaultReExamFee: double.tryParse(_reExamFeeCtrl.text) ?? 100,
                             defaultConsultationFee: double.tryParse(_consultFeeCtrl.text) ?? 0,
                           ));
-                          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('طھظ… ط­ظپط¸ ط£ط³ط¹ط§ط± ط§ظ„ظƒط´ظˆظپط§طھ')));
+                          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم حفظ أسعار الكشوفات')));
                         },
-                        child: const Text('ط­ظپط¸'),
+                        child: const Text('حفظ'),
                       ),
                     ],
                   ),
@@ -395,31 +402,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('ط§ظ„ظ…ط³طھط®ط¯ظ…ظˆظ† ظˆط§ظ„طµظ„ط§ط­ظٹط§طھ', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900, color: palette.textPrimary)),
+                Text('المستخدمون والصلاحيات', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900, color: palette.textPrimary)),
                 const SizedBox(height: 10),
                 ...ctrl.staffProfiles.map((st) => ListTile(
                       contentPadding: EdgeInsets.zero,
                       leading: Icon(st.role == 'RECEPTIONIST' ? Icons.support_agent_rounded : Icons.medical_information_rounded, color: palette.primaryEmerald),
                       title: Text(st.fullName, style: const TextStyle(fontWeight: FontWeight.w800)),
-                      subtitle: Text('${st.roleAr} â€¢ ${st.specialty}'),
+                      subtitle: Text('${st.roleAr} • ${st.specialty}'),
                       trailing: ctrl.activeStaffId == st.id
-                          ? Chip(label: const Text('ظ†ط´ط·'), backgroundColor: palette.primaryEmerald.withValues(alpha: 0.2))
-                          : OutlinedButton(onPressed: () => ctrl.switchActiveStaff(st.id), child: const Text('طھط¨ط¯ظٹظ„')),
+                          ? Chip(label: const Text('نشط'), backgroundColor: palette.primaryEmerald.withValues(alpha: 0.2))
+                          : OutlinedButton(onPressed: () => ctrl.switchActiveStaff(st.id), child: const Text('تبديل')),
                     )),
                 const Divider(),
                 if (isMobile) ...[
-                  TextField(controller: _staffNameCtrl, decoration: const InputDecoration(labelText: 'ط§ط³ظ… ط§ظ„ظ…ط³طھط®ط¯ظ… / ط§ظ„ط·ط¨ظٹط¨ ط§ظ„ط¬ط¯ظٹط¯')),
+                  TextField(controller: _staffNameCtrl, decoration: const InputDecoration(labelText: 'اسم المستخدم / الطبيب الجديد')),
                   const SizedBox(height: 8),
                   Row(children: [
                     Expanded(
                       child: DropdownButtonFormField<String>(
                         initialValue: _newStaffRole,
                         isExpanded: true,
-                        decoration: const InputDecoration(labelText: 'ط§ظ„طµظ„ط§ط­ظٹط©'),
+                        decoration: const InputDecoration(labelText: 'الصلاحية'),
                         items: const [
-                          DropdownMenuItem(value: 'DOCTOR', child: Text('ط·ط¨ظٹط¨')),
-                          DropdownMenuItem(value: 'RECEPTIONIST', child: Text('ظ…ظˆط¸ظپ ط§ط³طھظ‚ط¨ط§ظ„')),
-                          DropdownMenuItem(value: 'ASSISTANT', child: Text('ط·ط¨ظٹط¨ ظ…ط³ط§ط¹ط¯')),
+                          DropdownMenuItem(value: 'DOCTOR', child: Text('طبيب')),
+                          DropdownMenuItem(value: 'RECEPTIONIST', child: Text('موظف استقبال')),
+                          DropdownMenuItem(value: 'ASSISTANT', child: Text('طبيب مساعد')),
                         ],
                         onChanged: (v) => setState(() => _newStaffRole = v ?? 'RECEPTIONIST'),
                       ),
@@ -437,23 +444,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ));
                         _staffNameCtrl.clear();
                       },
-                      child: const Text('ط¥ط¶ط§ظپط©'),
+                      child: const Text('إضافة'),
                     ),
                   ]),
                 ] else
                   Row(
                     children: [
-                      Expanded(flex: 2, child: TextField(controller: _staffNameCtrl, decoration: const InputDecoration(labelText: 'ط§ط³ظ… ط§ظ„ظ…ط³طھط®ط¯ظ… / ط§ظ„ط·ط¨ظٹط¨ ط§ظ„ط¬ط¯ظٹط¯'))),
+                      Expanded(flex: 2, child: TextField(controller: _staffNameCtrl, decoration: const InputDecoration(labelText: 'اسم المستخدم / الطبيب الجديد'))),
                       const SizedBox(width: 8),
                       Expanded(
                         child: DropdownButtonFormField<String>(
                           initialValue: _newStaffRole,
                           isExpanded: true,
-                          decoration: const InputDecoration(labelText: 'ط§ظ„طµظ„ط§ط­ظٹط©'),
+                          decoration: const InputDecoration(labelText: 'الصلاحية'),
                           items: const [
-                            DropdownMenuItem(value: 'DOCTOR', child: Text('ط·ط¨ظٹط¨')),
-                            DropdownMenuItem(value: 'RECEPTIONIST', child: Text('ظ…ظˆط¸ظپ ط§ط³طھظ‚ط¨ط§ظ„')),
-                            DropdownMenuItem(value: 'ASSISTANT', child: Text('ط·ط¨ظٹط¨ ظ…ط³ط§ط¹ط¯')),
+                            DropdownMenuItem(value: 'DOCTOR', child: Text('طبيب')),
+                            DropdownMenuItem(value: 'RECEPTIONIST', child: Text('موظف استقبال')),
+                            DropdownMenuItem(value: 'ASSISTANT', child: Text('طبيب مساعد')),
                           ],
                           onChanged: (v) => setState(() => _newStaffRole = v ?? 'RECEPTIONIST'),
                         ),
@@ -471,7 +478,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ));
                           _staffNameCtrl.clear();
                         },
-                        child: const Text('ط¥ط¶ط§ظپط©'),
+                        child: const Text('إضافة'),
                       ),
                     ],
                   ),
@@ -487,7 +494,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('ظپط±ظˆط¹ ط§ظ„ط¹ظٹط§ط¯ط© (${ctrl.branches.length})', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900, color: palette.textPrimary)),
+                Text('فروع العيادة (${ctrl.branches.length})', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900, color: palette.textPrimary)),
                 ...ctrl.branches.map((b) => ListTile(
                       contentPadding: EdgeInsets.zero,
                       leading: Icon(b.isDefault ? Icons.star_rounded : Icons.location_on_outlined, color: AppColors.vipGold),
@@ -495,9 +502,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       subtitle: Text(b.address),
                     )),
                 if (isMobile) ...[
-                  TextField(controller: _branchNameCtrl, decoration: const InputDecoration(labelText: 'ط§ط³ظ… ط§ظ„ظپط±ط¹')),
+                  TextField(controller: _branchNameCtrl, decoration: const InputDecoration(labelText: 'اسم الفرع')),
                   const SizedBox(height: 8),
-                  TextField(controller: _branchAddrCtrl, decoration: const InputDecoration(labelText: 'ط¹ظ†ظˆط§ظ† ط§ظ„ظپط±ط¹')),
+                  TextField(controller: _branchAddrCtrl, decoration: const InputDecoration(labelText: 'عنوان الفرع')),
                   const SizedBox(height: 8),
                   SizedBox(
                     width: double.infinity,
@@ -516,15 +523,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         _branchNameCtrl.clear();
                         _branchAddrCtrl.clear();
                       },
-                      child: const Text('ط¥ط¶ط§ظپط© ظپط±ط¹'),
+                      child: const Text('إضافة فرع'),
                     ),
                   ),
                 ] else
                   Row(
                     children: [
-                      Expanded(child: TextField(controller: _branchNameCtrl, decoration: const InputDecoration(labelText: 'ط§ط³ظ… ط§ظ„ظپط±ط¹'))),
+                      Expanded(child: TextField(controller: _branchNameCtrl, decoration: const InputDecoration(labelText: 'اسم الفرع'))),
                       const SizedBox(width: 8),
-                      Expanded(child: TextField(controller: _branchAddrCtrl, decoration: const InputDecoration(labelText: 'ط¹ظ†ظˆط§ظ† ط§ظ„ظپط±ط¹'))),
+                      Expanded(child: TextField(controller: _branchAddrCtrl, decoration: const InputDecoration(labelText: 'عنوان الفرع'))),
                       const SizedBox(width: 8),
                       ElevatedButton(
                         onPressed: () {
@@ -541,7 +548,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           _branchNameCtrl.clear();
                           _branchAddrCtrl.clear();
                         },
-                        child: const Text('ط¥ط¶ط§ظپط© ظپط±ط¹'),
+                        child: const Text('إضافة فرع'),
                       ),
                     ],
                   ),

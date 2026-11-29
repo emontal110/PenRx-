@@ -146,7 +146,7 @@
         <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/30 text-[10px] font-black uppercase tracking-wider">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
           <span>بوابة الإدارة المركزية • MASTER ADMIN</span>
-          <span class="portal-pkg-version font-mono font-bold text-emerald-300 bg-emerald-500/20 px-2 py-0.5 rounded-full border border-emerald-500/40 text-[9px]">v2.1.16</span>
+          <span class="portal-pkg-version font-mono font-bold text-emerald-300 bg-emerald-500/20 px-2 py-0.5 rounded-full border border-emerald-500/40 text-[9px]">v2.1.17</span>
         </div>
 
         <h1 id="auth-title" class="text-2xl sm:text-3xl font-black text-slate-100 tracking-tight leading-snug">
@@ -295,7 +295,7 @@
                 <span class="hidden xs:inline-block px-1.5 sm:px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 text-[9px] sm:text-[10px] font-black border border-emerald-500/40 whitespace-nowrap">
                   MASTER ADMIN
                 </span>
-                <span class="portal-pkg-version px-1.5 sm:px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 font-mono font-bold text-[9px] sm:text-[10px] border border-emerald-500/40 whitespace-nowrap">v2.1.16</span>
+                <span class="portal-pkg-version px-1.5 sm:px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 font-mono font-bold text-[9px] sm:text-[10px] border border-emerald-500/40 whitespace-nowrap">v2.1.17</span>
               </div>
               <p class="text-[10px] sm:text-[11px] text-slate-400 font-bold truncate">لوحة إدارة تراخيص الأطباء وتعدد الأجهزة</p>
             </div>
@@ -1480,15 +1480,25 @@
 
       openDetailsSubIds.add(id);
 
-      const res = await executeAdminAction(id, "ADD_DEVICE", { machineId: newMachineId });
+      const roleSel = document.getElementById(`add-device-role-${id}`);
+      const branchSel = document.getElementById(`add-device-branch-${id}`);
+      const role = roleSel ? roleSel.value : "DOCTOR_OWNER";
+      const branchId = role === "DOCTOR_OWNER" ? "ALL" : (branchSel ? branchSel.value : "main");
+
+      const res = await executeAdminAction(id, "ADD_DEVICE", {
+        machineId: newMachineId,
+        role,
+        branchId
+      });
 
       if (res.success) {
         const docName = sub.doctorName || "المشترك";
+        const roleAr = role === "RECEPTION" ? "استقبال وسكرتارية" : (role === "DOCTOR_BRANCH" ? "طبيب فرع" : "طبيب رئيسي");
         showActionNotification({
           type: "DEVICE_ADD",
           title: "تم ربط الجهاز بنجاح 📱",
-          message: `تم اعتماد وتصريح الجهاز (${newMachineId}) لحساب د. ${docName}.`,
-          details: `كود الجهاز: ${newMachineId}`
+          message: `تم اعتماد الجهاز (${newMachineId}) بدور (${roleAr}) لحساب د. ${docName}.`,
+          details: `كود الجهاز: ${newMachineId} | الدور: ${roleAr} | الفرع: ${branchId}`
         });
         if (input) input.value = "";
         fetchSubscriptions(true);
@@ -1497,6 +1507,32 @@
           type: "ERROR",
           title: "فشل إضافة الجهاز",
           message: res.error || "تعذر إضافة الجهاز."
+        });
+      }
+    };
+
+
+    window.setDeviceRole = async function(id, machineId, role, branchId) {
+      openDetailsSubIds.add(id);
+      const effectiveBranch = role === "DOCTOR_OWNER" ? "ALL" : (branchId && branchId !== "ALL" ? branchId : "main");
+      const res = await executeAdminAction(id, "SET_DEVICE_ROLE", {
+        machineId,
+        role,
+        branchId: effectiveBranch
+      });
+      if (res.success) {
+        const roleAr = role === "RECEPTION" ? "استقبال وسكرتارية" : (role === "DOCTOR_BRANCH" ? "طبيب فرع" : "طبيب رئيسي");
+        showActionNotification({
+          type: "DEVICE_ADD",
+          title: "تم تحديث صلاحية الجهاز ✅",
+          message: `تم تعيين الجهاز (${machineId}) كـ (${roleAr}) للفرع (${effectiveBranch}).`
+        });
+        fetchSubscriptions(true);
+      } else {
+        showActionNotification({
+          type: "ERROR",
+          title: "فشل تحديث الصلاحية",
+          message: res.error || "تعذر تحديث دور الجهاز."
         });
       }
     };
@@ -2120,18 +2156,45 @@
                       </div>
                     ` : devices.map((dev) => {
                       const sDev = escAttrScript(dev);
+                      const bindings = Array.isArray(sub.deviceBindings) ? sub.deviceBindings : [];
+                      const bnd = bindings.find((b) => String(b.machineId || '').toUpperCase() === String(dev || '').toUpperCase()) || { role: 'DOCTOR_OWNER', branchId: 'ALL' };
+                      const devRole = bnd.role || 'DOCTOR_OWNER';
+                      const devBranch = bnd.branchId || (devRole === 'DOCTOR_OWNER' ? 'ALL' : 'main');
+                      const roleBadgeClass = devRole === 'RECEPTION'
+                        ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+                        : (devRole === 'DOCTOR_BRANCH' ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40' : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30');
                       return `
-                      <div class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800/90 text-[11px] font-mono hover:border-slate-700 transition-colors">
-                        <div class="flex items-center gap-2 min-w-0">
+                      <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800/90 text-[11px] font-mono hover:border-slate-700 transition-colors">
+                        <div class="flex items-center gap-2 min-w-0 flex-wrap">
                           <i data-lucide="${dev === primaryMachine ? 'laptop' : 'smartphone'}" class="w-3.5 h-3.5 ${dev === primaryMachine ? 'text-emerald-400' : 'text-cyan-400'} shrink-0"></i>
                           <span dir="ltr" class="font-bold select-all truncate ${dev === primaryMachine ? 'text-emerald-300' : 'text-slate-200'}">${esc(dev)}</span>
                           ${dev === primaryMachine ? `
                             <span class="px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[9px] font-black shrink-0">أساسي ⭐</span>
                           ` : `
                             <button onclick="setAsPrimaryDevice('${sId}', '${sDev}')" class="px-1.5 py-0.5 rounded-md bg-slate-900 hover:bg-emerald-600/30 text-slate-400 hover:text-emerald-300 border border-slate-800 text-[9px] font-bold transition-all shrink-0 cursor-pointer" title="تعيين هذا الجهاز كجهاز أساسي">
-                              ★ تعيين كأساسي
+                              ★ أساسي
                             </button>
                           `}
+                          <select
+                            onchange="setDeviceRole('${sId}', '${sDev}', this.value, '${escAttrScript(devBranch)}')"
+                            class="px-2 py-0.5 rounded-lg border text-[10px] font-sans font-bold cursor-pointer ${roleBadgeClass}"
+                            title="تغيير دور هذا الجهاز"
+                          >
+                            <option value="DOCTOR_OWNER" ${devRole === 'DOCTOR_OWNER' ? 'selected' : ''}>طبيب رئيسي (كامل)</option>
+                            <option value="DOCTOR_BRANCH" ${devRole === 'DOCTOR_BRANCH' ? 'selected' : ''}>طبيب فرع</option>
+                            <option value="RECEPTION" ${devRole === 'RECEPTION' ? 'selected' : ''}>استقبال وسكرتارية</option>
+                          </select>
+                          ${devRole !== 'DOCTOR_OWNER' ? `
+                            <select
+                              onchange="setDeviceRole('${sId}', '${sDev}', '${devRole}', this.value)"
+                              class="px-2 py-0.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 text-[10px] font-sans font-bold cursor-pointer"
+                              title="الفرع المرتبط بهذا الجهاز"
+                            >
+                              <option value="main" ${devBranch === 'main' ? 'selected' : ''}>الفرع الرئيسي</option>
+                              <option value="branch_2" ${devBranch === 'branch_2' ? 'selected' : ''}>فرع 2</option>
+                              <option value="branch_3" ${devBranch === 'branch_3' ? 'selected' : ''}>فرع 3</option>
+                            </select>
+                          ` : ''}
                         </div>
                         <div class="flex items-center gap-1 shrink-0">
                           <button onclick="copyText('${sDev}', 'كود الجهاز')" class="p-1 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition-colors cursor-pointer" title="نسخ المعرف">
@@ -2147,14 +2210,30 @@
                       </div>
                     `; }).join('')}
                   </div>
-                  <div class="flex items-center gap-2 pt-1">
+                  <div class="flex flex-wrap items-center gap-2 pt-1">
                     <input
                       id="add-device-${sub.id}"
                       type="text"
                       placeholder="كود جهاز جديد لربطه..."
                       onkeydown="if(event.key==='Enter') addDevice('${sId}')"
-                      class="flex-1 max-w-xs px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-mono font-bold text-slate-200 focus:outline-none focus:border-cyan-500"
+                      class="flex-1 min-w-[170px] max-w-xs px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-mono font-bold text-slate-200 focus:outline-none focus:border-cyan-500"
                     />
+                    <select
+                      id="add-device-role-${sub.id}"
+                      class="px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-sans font-bold text-slate-200"
+                    >
+                      <option value="RECEPTION">استقبال وسكرتارية</option>
+                      <option value="DOCTOR_BRANCH">طبيب فرع</option>
+                      <option value="DOCTOR_OWNER">طبيب رئيسي (كامل)</option>
+                    </select>
+                    <select
+                      id="add-device-branch-${sub.id}"
+                      class="px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-sans font-bold text-slate-200"
+                    >
+                      <option value="main">الفرع الرئيسي</option>
+                      <option value="branch_2">فرع 2</option>
+                      <option value="branch_3">فرع 3</option>
+                    </select>
                     <button
                       onclick="addDevice('${sId}')"
                       class="px-3.5 py-1.5 rounded-xl bg-cyan-600/20 hover:bg-cyan-600 text-cyan-300 hover:text-white border border-cyan-500/40 text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer shadow-sm shadow-cyan-950/30"
@@ -2189,51 +2268,155 @@
     checkAuth();
   </script>
 
-<!-- PenRX+ v2.0 Day / Night Mode Toggle for Standalone Pages -->
+<!-- PenRX+ v2.1 Unified Royal Navy & Gold Light Mode (Controlled from Settings Only) -->
 <style>
-  html.light body { background: #f1f5f9 !important; color: #0f172a !important; }
-  html.light .bg-slate-950, html.light .bg-slate-900, html.light card, html.light .card, html.light .glass-card {
-    background: #ffffff !important; color: #0f172a !important; border-color: #cbd5e1 !important;
+  html, body {
+    font-family: 'Cairo', 'Noto Sans Arabic', system-ui, -apple-system, sans-serif !important;
   }
-  html.light .text-white, html.light .text-slate-100, html.light .text-slate-200 { color: #0f172a !important; }
-  html.light .text-slate-300, html.light .text-slate-400 { color: #475569 !important; }
-  #penrx-standalone-theme-toggle {
-    position: fixed; bottom: 18px; left: 18px; z-index: 9999;
-    padding: 9px 14px; border-radius: 14px; font-family: 'Cairo', sans-serif;
-    font-weight: 800; font-size: 12px; cursor: pointer;
-    background: #0f172a; color: #f8fafc; border: 1px solid rgba(16, 185, 129, 0.5);
-    box-shadow: 0 10px 25px rgba(0,0,0,0.35); transition: all 0.2s ease;
+  html.light {
+    color-scheme: light;
+    background: #f6f8fb !important;
   }
-  html.light #penrx-standalone-theme-toggle {
-    background: #ffffff; color: #0f172a; border-color: #059669;
-    box-shadow: 0 10px 25px rgba(15,23,42,0.12);
+  html.light body {
+    background: #f6f8fb !important;
+    background-image: radial-gradient(circle at top right, rgba(212, 175, 55, 0.14), transparent 45%), radial-gradient(circle at bottom left, rgba(30, 58, 95, 0.08), transparent 45%) !important;
+    color: #1e3a5f !important;
+  }
+  html.light [class*="bg-slate-950"],
+  html.light [class*="bg-[#020617]"],
+  html.light [class*="bg-[#060A12]"],
+  html.light [class*="bg-gray-950"] {
+    background-color: #f6f8fb !important;
+  }
+  html.light header,
+  html.light nav {
+    background-color: rgba(255, 255, 255, 0.96) !important;
+    border-color: rgba(212, 175, 55, 0.4) !important;
+    box-shadow: 0 4px 20px rgba(30, 58, 95, 0.07) !important;
+  }
+  html.light [class*="bg-slate-900"],
+  html.light [class*="bg-gray-900"],
+  html.light .card,
+  html.light .glass-card,
+  html.light .glass,
+  html.light .glass-panel {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    color: #1e3a5f !important;
+    border-color: rgba(212, 175, 55, 0.38) !important;
+    box-shadow: 0 8px 26px rgba(30, 58, 95, 0.07) !important;
+  }
+  html.light [class*="bg-slate-800"],
+  html.light [class*="bg-slate-700"] {
+    background-color: #eef3fa !important;
+    color: #1e3a5f !important;
+  }
+  html.light [class*="from-slate-950"],
+  html.light [class*="from-slate-900"],
+  html.light [class*="bg-emerald-950"],
+  html.light [class*="bg-teal-950"],
+  html.light [class*="bg-cyan-950"] {
+    background-image: linear-gradient(135deg, #eef3fa 0%, #fcf6e3 100%) !important;
+    background-color: #ffffff !important;
+  }
+  html.light .text-white,
+  html.light .text-slate-50,
+  html.light .text-slate-100,
+  html.light .text-slate-200 {
+    color: #1e3a5f !important;
+  }
+  html.light .text-slate-300,
+  html.light .text-slate-400 {
+    color: #475569 !important;
+  }
+  html.light .text-slate-500 {
+    color: #64748b !important;
+  }
+  html.light .text-emerald-300,
+  html.light .text-emerald-400,
+  html.light .text-teal-300,
+  html.light .text-teal-400 {
+    color: #1e3a5f !important;
+  }
+  html.light .text-cyan-300,
+  html.light .text-cyan-400,
+  html.light .text-amber-300,
+  html.light .text-amber-400 {
+    color: #9a7412 !important;
+  }
+  html.light [class*="bg-emerald-500/"],
+  html.light [class*="bg-teal-500/"],
+  html.light [class*="bg-cyan-500/"] {
+    background-color: rgba(212, 175, 55, 0.14) !important;
+    border-color: rgba(212, 175, 55, 0.45) !important;
+  }
+  html.light [class*="border-slate-800"],
+  html.light [class*="border-slate-700"],
+  html.light [class*="border-white/"] {
+    border-color: #dce3ee !important;
+  }
+  html.light [class*="border-emerald-500"],
+  html.light [class*="border-teal-500"] {
+    border-color: rgba(212, 175, 55, 0.55) !important;
+  }
+  html.light button[class*="bg-emerald-600"],
+  html.light button[class*="bg-emerald-500"],
+  html.light button[class*="from-emerald-500"],
+  html.light a[class*="bg-emerald-600"],
+  html.light a[class*="bg-emerald-500"],
+  html.light a[class*="from-emerald-500"],
+  html.light a[class*="from-cyan-500"],
+  html.light button[class*="bg-cyan-600"] {
+    background: linear-gradient(135deg, #1e3a5f 0%, #132843 100%) !important;
+    color: #ffffff !important;
+    border-color: rgba(212, 175, 55, 0.7) !important;
+  }
+  html.light button[class*="bg-emerald-600"] *,
+  html.light button[class*="bg-emerald-500"] *,
+  html.light button[class*="from-emerald-500"] *,
+  html.light a[class*="bg-emerald-600"] *,
+  html.light a[class*="bg-emerald-500"] *,
+  html.light a[class*="from-emerald-500"] *,
+  html.light a[class*="from-cyan-500"] *,
+  html.light button[class*="bg-cyan-600"] *,
+  html.light button[class*="bg-rose-600"],
+  html.light button[class*="bg-rose-600"] * {
+    color: #ffffff !important;
+  }
+  html.light input,
+  html.light select,
+  html.light textarea {
+    background-color: #eef3fa !important;
+    color: #1e3a5f !important;
+    border-color: #cbd5e1 !important;
+  }
+  html.light input:focus,
+  html.light select:focus,
+  html.light textarea:focus {
+    background-color: #ffffff !important;
+    border-color: #d4af37 !important;
   }
 </style>
-<button id="penrx-standalone-theme-toggle" type="button" onclick="window.__togglePenRxTheme()">
-  ☀️ الوضع النهاري / 🌙 الليلي
-</button>
 <script>
   (function() {
     function applyTheme(m) {
       var d = document.documentElement;
-      var btn = document.getElementById('penrx-standalone-theme-toggle');
       if (m === 'light') {
         d.classList.add('light');
         d.classList.remove('dark');
-        if (btn) btn.innerHTML = '🌙 التبديل للوضع الليلي';
+        d.setAttribute('data-theme', 'light');
       } else {
         d.classList.remove('light');
         d.classList.add('dark');
-        if (btn) btn.innerHTML = '☀️ التبديل للوضع النهاري';
+        d.setAttribute('data-theme', 'dark');
       }
     }
-    window.__togglePenRxTheme = function() {
-      var cur = localStorage.getItem('penrx_theme_mode') || 'dark';
-      var next = cur === 'dark' ? 'light' : 'dark';
-      localStorage.setItem('penrx_theme_mode', next);
-      applyTheme(next);
-    };
     applyTheme(localStorage.getItem('penrx_theme_mode') || 'dark');
+    window.addEventListener('storage', function(e) {
+      if (e.key === 'penrx_theme_mode') {
+        applyTheme(e.newValue || 'dark');
+      }
+    });
   })();
 </script>
 </body>

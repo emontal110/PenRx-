@@ -2,11 +2,10 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:window_manager/window_manager.dart';
 import 'core/config/app_config.dart';
 import 'core/security/device_security_service.dart';
-import 'core/services/sync_and_backup_service.dart';
+import 'core/services/in_app_updater_service.dart';
 import 'core/state/app_controller.dart';
 import 'core/theme/app_theme.dart';
 import 'features/dashboard/dashboard_screen.dart';
@@ -80,7 +79,7 @@ class _PenRxPlusUnifiedAppState extends State<PenRxPlusUnifiedApp> with WidgetsB
           ).catchError((_) {});
         }
         return MaterialApp(
-          title: 'PenRX+ v2.1 â€” ط§ظ„ظ…ظ†ط¸ظˆظ…ط© ط§ظ„ط´ط§ظ…ظ„ط© ظ„ظ„ط¹ظٹط§ط¯ط§طھ ظˆط§ظ„ط±ظˆط´طھط§طھ ط§ظ„ط°ظƒظٹط©',
+          title: 'PenRX+ v2.1 — المنظومة الشاملة للعيادات والروشتات الذكية',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.lightClinicalTheme,
           darkTheme: AppTheme.darkLuxuryTheme,
@@ -165,7 +164,7 @@ class _BiometricLockScreenState extends State<_BiometricLockScreen> {
                   ),
                   const SizedBox(height: 16),
                   const Text(
-                    'ط§ظ„ط¹ظٹط§ط¯ط© ظ…ط­ظ…ظٹط© ط¨ط§ظ„ط¨طµظ…ط© ط§ظ„ط­ظٹظˆظٹط©',
+                    'العيادة محمية بالبصمة الحيوية',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 18.5, fontWeight: FontWeight.w900),
                   ),
@@ -176,7 +175,7 @@ class _BiometricLockScreenState extends State<_BiometricLockScreen> {
                       obscureText: true,
                       keyboardType: TextInputType.number,
                       textAlign: TextAlign.center,
-                      decoration: const InputDecoration(hintText: 'ط±ظ…ط² ط§ظ„ط¹ظٹط§ط¯ط© ط§ظ„ط³ط±ظٹ (PIN)'),
+                      decoration: const InputDecoration(hintText: 'رمز العيادة السري (PIN)'),
                       onSubmitted: (v) {
                         if (DeviceSecurityService.verifyPin(v, widget.controller.settings.clinicPin)) {
                           widget.controller.unlockApp();
@@ -191,7 +190,7 @@ class _BiometricLockScreenState extends State<_BiometricLockScreen> {
                         child: ElevatedButton.icon(
                           onPressed: _tryBiometrics,
                           icon: const Icon(Icons.fingerprint_rounded),
-                          label: const Text('ظپطھط­ ط¨ط§ظ„ط¨طµظ…ط©'),
+                          label: const Text('فتح بالبصمة'),
                         ),
                       ),
                       if (widget.controller.settings.clinicPin.trim().isNotEmpty) ...[
@@ -203,7 +202,7 @@ class _BiometricLockScreenState extends State<_BiometricLockScreen> {
                                 widget.controller.unlockApp();
                               }
                             },
-                            child: const Text('طھط£ظƒظٹط¯'),
+                            child: const Text('تأكيد'),
                           ),
                         ),
                       ],
@@ -239,75 +238,50 @@ class _MainResponsiveShellState extends State<_MainResponsiveShell> {
   Future<void> _checkUpdateOnStartup() async {
     if (_checkedUpdate) return;
     _checkedUpdate = true;
-    await Future.delayed(const Duration(seconds: 2));
-    if (!mounted) return;
-    try {
-      final res = await SyncAndBackupService.instance.checkOnlineUpdatesAndDeltaSync();
-      if (!mounted) return;
-      if (res['ok'] == true && res['hasUpdate'] == true) {
-        final latest = (res['latestVersion'] ?? '').toString();
-        final url = (res['downloadUrl'] ?? '').toString();
-        if (latest.isEmpty) return;
-        showDialog<void>(
-          context: context,
-          builder: (ctx) => AlertDialog(
-            title: Row(
-              children: [
-                Icon(Icons.system_update_alt_rounded, color: AppPalette.of(ctx).primaryEmerald),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'ظٹطھظˆظپط± طھط­ط¯ظٹط« ط¬ط¯ظٹط¯ (v$latest)',
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
-                  ),
-                ),
-              ],
-            ),
-            content: const Text('ظٹطھظˆظپط± ط¥طµط¯ط§ط± ط£ط­ط¯ط« ظ…ظ† PenRX+ ط¨طھط­ط³ظٹظ†ط§طھ ظˆط¥طµظ„ط§ط­ط§طھ ط¬ط¯ظٹط¯ط©. ظ‡ظ„ طھط±ط؛ط¨ ظپظٹ طھظ†ط²ظٹظ„ظ‡ ط§ظ„ط¢ظ†طں'),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('ظ„ط§ط­ظ‚ط§ظ‹'),
-              ),
-              ElevatedButton.icon(
-                onPressed: () async {
-                  Navigator.pop(ctx);
-                  if (url.isNotEmpty) {
-                    await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-                  }
-                },
-                icon: const Icon(Icons.download_rounded, size: 18),
-                label: const Text('طھظ†ط²ظٹظ„ ط§ظ„طھط­ط¯ظٹط«'),
-              ),
-            ],
-          ),
-        );
-      }
-    } catch (_) {}
+    await InAppUpdaterService.instance.checkOnStartupOnce(context);
   }
 
   AppController get controller => widget.controller;
 
   List<Map<String, dynamic>> get _destinations {
-    if (controller.settings.soloClinicMode) {
+    if (controller.isReceptionDevice) {
       return [
         {
-          'label': 'ط§ظ„ط±ط¦ظٹط³ظٹط©',
-          'icon': Icons.dashboard_rounded,
-          'page': DashboardScreen(controller: controller)
+          'label': 'الاستقبال والحسابات',
+          'icon': Icons.support_agent_rounded,
+          'page': ReceptionScreen(controller: controller)
         },
         {
-          'label': 'ط§ظ„ط±ظˆط´طھط©',
-          'icon': Icons.edit_document,
-          'page': PrescriptionWriterScreen(controller: controller)
-        },
-        {
-          'label': 'ط§ظ„ط³ط¬ظ„',
+          'label': 'السجل والطباعة',
           'icon': Icons.inventory_2_rounded,
           'page': HistoryScreen(controller: controller)
         },
         {
-          'label': 'ط§ظ„ط¥ط¹ط¯ط§ط¯ط§طھ',
+          'label': 'الإعدادات',
+          'icon': Icons.settings_suggest_rounded,
+          'page': SettingsScreen(controller: controller)
+        },
+      ];
+    }
+    if (controller.settings.soloClinicMode) {
+      return [
+        {
+          'label': 'الرئيسية',
+          'icon': Icons.dashboard_rounded,
+          'page': DashboardScreen(controller: controller)
+        },
+        {
+          'label': 'الروشتة',
+          'icon': Icons.edit_document,
+          'page': PrescriptionWriterScreen(controller: controller)
+        },
+        {
+          'label': 'السجل',
+          'icon': Icons.inventory_2_rounded,
+          'page': HistoryScreen(controller: controller)
+        },
+        {
+          'label': 'الإعدادات',
           'icon': Icons.settings_suggest_rounded,
           'page': SettingsScreen(controller: controller)
         },
@@ -315,27 +289,27 @@ class _MainResponsiveShellState extends State<_MainResponsiveShell> {
     }
     return [
       {
-        'label': 'ط§ظ„ط±ط¦ظٹط³ظٹط©',
+        'label': 'الرئيسية',
         'icon': Icons.dashboard_rounded,
         'page': DashboardScreen(controller: controller)
       },
       {
-        'label': 'ط§ظ„ط§ط³طھظ‚ط¨ط§ظ„',
+        'label': 'الاستقبال',
         'icon': Icons.support_agent_rounded,
         'page': ReceptionScreen(controller: controller)
       },
       {
-        'label': 'ط§ظ„ط±ظˆط´طھط©',
+        'label': 'الروشتة',
         'icon': Icons.edit_document,
         'page': PrescriptionWriterScreen(controller: controller)
       },
       {
-        'label': 'ط§ظ„ط³ط¬ظ„',
+        'label': 'السجل',
         'icon': Icons.inventory_2_rounded,
         'page': HistoryScreen(controller: controller)
       },
       {
-        'label': 'ط§ظ„ط¥ط¹ط¯ط§ط¯ط§طھ',
+        'label': 'الإعدادات',
         'icon': Icons.settings_suggest_rounded,
         'page': SettingsScreen(controller: controller)
       },
@@ -350,11 +324,11 @@ class _MainResponsiveShellState extends State<_MainResponsiveShell> {
     final tabs = _destinations;
     final safeIdx = controller.currentTabIndex.clamp(0, tabs.length - 1);
     final clinicTitle = controller.settings.clinicNameAr.trim().isNotEmpty
-        ? '${AppConfig.appName} â€” ${controller.settings.clinicNameAr}'
+        ? '${AppConfig.appName} — ${controller.settings.clinicNameAr}'
         : AppConfig.appName;
-    final modeLabel = controller.settings.soloClinicMode ? 'ظˆط¶ط¹ ط§ظ„ط·ط¨ظٹط¨ ط§ظ„ظ…ظ†ظپط±ط¯' : 'ط§ظ„ط¹ظٹط§ط¯ط© ط§ظ„ظ…طھظƒط§ظ…ظ„ط©';
+    final modeLabel = controller.settings.soloClinicMode ? 'وضع الطبيب المنفرد' : 'العيادة المتكاملة';
     final subTitle = controller.activeStaff.fullName.trim().isNotEmpty
-        ? '${controller.activeStaff.fullName} â€¢ $modeLabel'
+        ? '${controller.activeStaff.fullName} • $modeLabel'
         : modeLabel;
 
     return Scaffold(

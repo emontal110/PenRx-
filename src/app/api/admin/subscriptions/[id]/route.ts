@@ -13,6 +13,7 @@ import {
   removeAllowedDevice,
   setPrimaryDevice,
   suspendSubscription,
+  updateDeviceBinding,
 } from "@/lib/subscriptionService";
 
 export const dynamic = "force-dynamic";
@@ -57,6 +58,9 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     machineId?: string;
     oldMachineId?: string;
     newMachineId?: string;
+    role?: "DOCTOR_OWNER" | "DOCTOR_BRANCH" | "RECEPTION";
+    branchId?: string;
+    label?: string;
   }>(request);
   if (!body.ok) return apiError(request, "محتوى الطلب غير صالح.", 400);
 
@@ -100,9 +104,24 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     case "ADD_DEVICE": {
       const machineId = cleanMachineId(body.data.machineId);
       if (!machineId) return apiError(request, "معرّف جهاز غير صالح.", 400);
-      const updated = await addAllowedDevice(existing.id, machineId);
+      const updated = await addAllowedDevice(existing.id, machineId, undefined, {
+        role: body.data.role,
+        branchId: body.data.branchId,
+        label: body.data.label,
+      });
       if (!updated) return apiError(request, "تعذر إضافة الجهاز.", 500);
-      await audit({ machineId });
+      await audit({ machineId, role: body.data.role || "DOCTOR_OWNER", branchId: body.data.branchId || "ALL" });
+      return apiJson(request, { success: true, subscription: updated });
+    }
+
+    case "SET_DEVICE_ROLE": {
+      const machineId = cleanMachineId(body.data.machineId);
+      if (!machineId) return apiError(request, "معرّف جهاز غير صالح.", 400);
+      const role = body.data.role || "DOCTOR_OWNER";
+      const branchId = body.data.branchId || (role === "DOCTOR_OWNER" ? "ALL" : "main");
+      const updated = await updateDeviceBinding(existing.id, machineId, role, branchId, body.data.label);
+      if (!updated) return apiError(request, "تعذر تحديث دور الجهاز.", 500);
+      await audit({ machineId, role, branchId });
       return apiJson(request, { success: true, subscription: updated });
     }
 

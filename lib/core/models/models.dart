@@ -462,6 +462,7 @@ class ReceptionQueueEntry {
   final PatientVitals patient;
   final DateTime createdAt;
   final String? assignedDoctorId;
+  final SavedPrescription? prescription;
 
   const ReceptionQueueEntry({
     required this.id,
@@ -473,6 +474,7 @@ class ReceptionQueueEntry {
     required this.patient,
     required this.createdAt,
     this.assignedDoctorId,
+    this.prescription,
   });
 
   String get visitTypeAr {
@@ -504,6 +506,7 @@ class ReceptionQueueEntry {
     double? feeEgp,
     PatientVitals? patient,
     String? visitType,
+    SavedPrescription? prescription,
   }) {
     return ReceptionQueueEntry(
       id: id,
@@ -515,6 +518,7 @@ class ReceptionQueueEntry {
       patient: patient ?? this.patient,
       createdAt: createdAt,
       assignedDoctorId: assignedDoctorId,
+      prescription: prescription ?? this.prescription,
     );
   }
 
@@ -528,21 +532,32 @@ class ReceptionQueueEntry {
     'patient': patient.toJson(),
     'createdAt': createdAt.toIso8601String(),
     'assignedDoctorId': assignedDoctorId,
+    if (prescription != null) 'prescription': prescription!.toJson(),
   };
 
-  factory ReceptionQueueEntry.fromJson(Map<String, dynamic> j) => ReceptionQueueEntry(
-    id: (j['id'] ?? '').toString(),
-    queueNumber: (j['queueNumber'] as num?)?.toInt() ?? 1,
-    branchId: (j['branchId'] ?? 'main').toString(),
-    visitType: (j['visitType'] ?? 'EXAM').toString(),
-    status: (j['status'] ?? 'WAITING').toString(),
-    feeEgp: (j['feeEgp'] as num?)?.toDouble() ?? 0,
-    patient: PatientVitals.fromJson(
-      Map<String, dynamic>.from((j['patient'] ?? j['patientJson'] ?? {}) as Map),
-    ),
-    createdAt: DateTime.tryParse((j['createdAt'] ?? '').toString()) ?? DateTime.now(),
-    assignedDoctorId: j['assignedDoctorId']?.toString(),
-  );
+  factory ReceptionQueueEntry.fromJson(Map<String, dynamic> j) {
+    SavedPrescription? parsedRx;
+    final rawRx = j['prescription'] ?? j['prescriptionJson'];
+    if (rawRx is Map) {
+      try {
+        parsedRx = SavedPrescription.fromJson(Map<String, dynamic>.from(rawRx));
+      } catch (_) {}
+    }
+    return ReceptionQueueEntry(
+      id: (j['id'] ?? '').toString(),
+      queueNumber: (j['queueNumber'] as num?)?.toInt() ?? 1,
+      branchId: (j['branchId'] ?? 'main').toString(),
+      visitType: (j['visitType'] ?? 'EXAM').toString(),
+      status: (j['status'] ?? 'WAITING').toString(),
+      feeEgp: (j['feeEgp'] as num?)?.toDouble() ?? 0,
+      patient: PatientVitals.fromJson(
+        Map<String, dynamic>.from((j['patient'] ?? j['patientJson'] ?? {}) as Map),
+      ),
+      createdAt: DateTime.tryParse((j['createdAt'] ?? '').toString()) ?? DateTime.now(),
+      assignedDoctorId: j['assignedDoctorId']?.toString(),
+      prescription: parsedRx,
+    );
+  }
 }
 
 /// بروتوكول روشتة سريعة (One-Tap Clinical Protocol)

@@ -5,7 +5,7 @@
 ; ============================================================================
 
 #define MyAppName "PenRX+"
-#define MyAppVersion "2.1.16"
+#define MyAppVersion "2.1.17"
 #define MyAppPublisher "PenRX+ Medical Systems"
 #define MyAppURL "https://pen-rx.vercel.app"
 #define MyAppExeName "penrx_plus.exe"
@@ -33,6 +33,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequired=lowest
 DisableProgramGroupPage=yes
 CloseApplications=yes
+RestartApplications=yes
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
@@ -49,4 +50,4 @@ Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\{#MyAppExeName}"; Description: "Launch {#MyAppName} now"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#MyAppExeName}"; Description: "Launch {#MyAppName} now"; Flags: nowait postinstall runasoriginaluser

@@ -1,4 +1,5 @@
 "use client";
+import { deviceAuthHeaders } from "@/lib/deviceAuthClient";
 
 import React, { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
@@ -104,7 +105,7 @@ export default function ReceptionPage() {
     try {
       await fetch("/api/reception/queue", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: deviceAuthHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ ...rec, clinicDeviceId: localStorage.getItem("penrx_machine_id") || "WEB" }),
       });
     } catch {}
