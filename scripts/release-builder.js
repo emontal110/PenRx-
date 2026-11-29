@@ -318,13 +318,22 @@ if (shouldPush) {
   } catch {}
 }
 
-// Cleanup old versioned binaries in releases/ (keep latest + unversioned)
+// Cleanup old versioned binaries in releases/ and dist-windows/ (keep latest + unversioned)
 try {
   for (const f of fs.readdirSync(releasesDir)) {
     if (
-      (f.startsWith("PenRX-Plus-v") && f !== `PenRX-Plus-v${activeVersion}.apk` && f !== `PenRX-Plus-Setup-v${activeVersion}.exe`)
+      f.startsWith("PenRX-Plus-v") && f !== `PenRX-Plus-v${activeVersion}.apk` ||
+      f.startsWith("PenRX-Plus-Setup-v") && f !== `PenRX-Plus-Setup-v${activeVersion}.exe`
     ) {
       fs.unlinkSync(path.join(releasesDir, f));
+    }
+  }
+  const distWinDir = path.join(rootDir, "dist-windows");
+  if (fs.existsSync(distWinDir)) {
+    for (const f of fs.readdirSync(distWinDir)) {
+      if (f.startsWith("PenRX-Plus-Setup-v") && f !== `PenRX-Plus-Setup-v${activeVersion}.exe`) {
+        fs.unlinkSync(path.join(distWinDir, f));
+      }
     }
   }
 } catch {}
