@@ -5,7 +5,7 @@
 ; ============================================================================
 
 #define MyAppName "PenRX+"
-#define MyAppVersion "2.1.10"
+#define MyAppVersion "2.1.12"
 #define MyAppPublisher "PenRX+ Medical Systems"
 #define MyAppURL "https://pen-rx.vercel.app"
 #define MyAppExeName "penrx_plus.exe"
@@ -23,6 +23,8 @@ DefaultGroupName={#MyAppName}
 AllowNoIcons=yes
 OutputDir=..\dist-windows
 OutputBaseFilename=PenRX-Plus-Setup-v{#MyAppVersion}
+SetupIconFile=..\windows\runner\resources\app_icon.ico
+UninstallDisplayIcon={app}\{#MyAppExeName}
 Compression=lzma2/ultra64
 SolidCompression=yes
 WizardStyle=modern
@@ -43,8 +45,8 @@ Name: "desktopicon"; Description: "Create a Desktop shortcut for PenRX+"; GroupD
 Source: "..\build\windows\x64\runner\Release\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
-Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
+Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\{#MyAppExeName}"
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "Launch {#MyAppName} now"; Flags: nowait postinstall skipifsilent

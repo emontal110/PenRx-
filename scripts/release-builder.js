@@ -87,9 +87,11 @@ function run(command, cwd = rootDir) {
 }
 
 function findInnoSetup() {
+  const localApp = process.env.LOCALAPPDATA || "";
   const candidates = [
     "C:\\Program Files (x86)\\Inno Setup 6\\ISCC.exe",
     "C:\\Program Files\\Inno Setup 6\\ISCC.exe",
+    ...(localApp ? [path.join(localApp, "Programs", "Inno Setup 6", "ISCC.exe")] : []),
   ];
   for (const c of candidates) {
     if (fs.existsSync(c)) return `"${c}"`;

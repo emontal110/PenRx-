@@ -100,6 +100,6 @@ app/src/main/assets/capacitor.config.json
 app/src/main/assets/capacitor.plugins.json
 app/src/main/res/xml/config.xml
 
-# Release keystores
+# Release keystores (kept local only — never commit to Git)
 *.jks
-!app/penrx-release.keystore
+*.keystore

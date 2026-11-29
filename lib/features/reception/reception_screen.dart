@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/models/models.dart';
 import '../../core/state/app_controller.dart';
@@ -25,7 +25,7 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
   String _gender = 'MALE';
   String _bloodType = 'O+';
   String _sugarType = 'RANDOM'; // FASTING | POST_MEAL | RANDOM
-  String _visitType = 'EXAM'; // EXAM كشف | RE_EXAM إعادة كشف | CONSULTATION استشارة طبية
+  String _visitType = 'EXAM'; // EXAM ظƒط´ظپ | RE_EXAM ط¥ط¹ط§ط¯ط© ظƒط´ظپ | CONSULTATION ط§ط³طھط´ط§ط±ط© ط·ط¨ظٹط©
 
   @override
   void initState() {
@@ -63,7 +63,7 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
   Future<void> _registerAndBookQueue() async {
     if (_nameCtrl.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('يرجى إدخال اسم المريض أولاً')),
+        const SnackBar(content: Text('ظٹط±ط¬ظ‰ ط¥ط¯ط®ط§ظ„ ط§ط³ظ… ط§ظ„ظ…ط±ظٹط¶ ط£ظˆظ„ط§ظ‹')),
       );
       return;
     }
@@ -83,7 +83,7 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
     setState(() {});
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تم حجز الدور رقم #${entry.queueNumber} (${entry.visitTypeAr}) بنجاح ومزامنته مع الطبيب')),
+        SnackBar(content: Text('طھظ… ط­ط¬ط² ط§ظ„ط¯ظˆط± ط±ظ‚ظ… #${entry.queueNumber} (${entry.visitTypeAr}) ط¨ظ†ط¬ط§ط­ ظˆظ…ط²ط§ظ…ظ†طھظ‡ ظ…ط¹ ط§ظ„ط·ط¨ظٹط¨')),
       );
     }
   }
@@ -106,7 +106,7 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
                   children: [
                     Expanded(
                       child: Text(
-                        '${ctrl.settings.clinicNameAr} — صالة الانتظار',
+                        '${ctrl.settings.clinicNameAr} â€” طµط§ظ„ط© ط§ظ„ط§ظ†طھط¸ط§ط±',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(color: Colors.white, fontSize: isMobile ? 17 : 22, fontWeight: FontWeight.w900),
@@ -119,7 +119,7 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
                   ],
                 ),
                 const Spacer(),
-                Text('الدور الحالي بغرفة الكشف', textAlign: TextAlign.center, style: TextStyle(color: const Color(0xFF94A3B8), fontSize: isMobile ? 18 : 24)),
+                Text('ط§ظ„ط¯ظˆط± ط§ظ„ط­ط§ظ„ظٹ ط¨ط؛ط±ظپط© ط§ظ„ظƒط´ظپ', textAlign: TextAlign.center, style: TextStyle(color: const Color(0xFF94A3B8), fontSize: isMobile ? 18 : 24)),
                 const SizedBox(height: 16),
                 Container(
                   padding: EdgeInsets.symmetric(horizontal: isMobile ? 40 : 60, vertical: isMobile ? 24 : 34),
@@ -134,13 +134,13 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
                 ),
                 const SizedBox(height: 20),
                 Text(
-                  current != null ? '${current.patient.name} (${current.visitTypeAr})' : 'لا يوجد مرضى في الانتظار حالياً',
+                  current != null ? '${current.patient.name} (${current.visitTypeAr})' : 'ظ„ط§ ظٹظˆط¬ط¯ ظ…ط±ط¶ظ‰ ظپظٹ ط§ظ„ط§ظ†طھط¸ط§ط± ط­ط§ظ„ظٹط§ظ‹',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Colors.white, fontSize: isMobile ? 20 : 28, fontWeight: FontWeight.w800),
                 ),
                 const Spacer(),
                 Text(
-                  '${ctrl.settings.doctorNameAr} • ${ctrl.settings.specialtyAr}',
+                  '${ctrl.settings.doctorNameAr} â€¢ ${ctrl.settings.specialtyAr}',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: const Color(0xFF10B981), fontSize: isMobile ? 15 : 18, fontWeight: FontWeight.w700),
                 ),
@@ -167,13 +167,13 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 1. شريط الاستقبال وصندوق الحسابات اليومي + شاشة الانتظار
+          // 1. ط´ط±ظٹط· ط§ظ„ط§ط³طھظ‚ط¨ط§ظ„ ظˆطµظ†ط¯ظˆظ‚ ط§ظ„ط­ط³ط§ط¨ط§طھ ط§ظ„ظٹظˆظ…ظٹ + ط´ط§ط´ط© ط§ظ„ط§ظ†طھط¸ط§ط±
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
               gradient: LinearGradient(colors: palette.heroBannerGradient),
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: palette.primaryEmerald.withOpacity(0.4)),
+              border: Border.all(color: palette.primaryEmerald.withValues(alpha: 0.4)),
             ),
             child: Wrap(
               spacing: 16,
@@ -184,9 +184,9 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('منظومة الاستقبال وحجز الأدوار الذكية', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: palette.textPrimary)),
+                    Text('ظ…ظ†ط¸ظˆظ…ط© ط§ظ„ط§ط³طھظ‚ط¨ط§ظ„ ظˆط­ط¬ط² ط§ظ„ط£ط¯ظˆط§ط± ط§ظ„ط°ظƒظٹط©', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: palette.textPrimary)),
                     Text(
-                      'إجمالي أدوار اليوم: ${queue.length} • صندوق الحسابات اليومي: ${ctrl.todayCashboxTotal.toStringAsFixed(0)} ج.م',
+                      'ط¥ط¬ظ…ط§ظ„ظٹ ط£ط¯ظˆط§ط± ط§ظ„ظٹظˆظ…: ${queue.length} â€¢ طµظ†ط¯ظˆظ‚ ط§ظ„ط­ط³ط§ط¨ط§طھ ط§ظ„ظٹظˆظ…ظٹ: ${ctrl.todayCashboxTotal.toStringAsFixed(0)} ط¬.ظ…',
                       style: TextStyle(color: palette.textSecondary, fontSize: 13),
                     ),
                   ],
@@ -198,12 +198,12 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
                     OutlinedButton.icon(
                       onPressed: () => ctrl.syncQueueFromCloud(),
                       icon: const Icon(Icons.sync_rounded, size: 18),
-                      label: const Text('مزامنة فورية'),
+                      label: const Text('ظ…ط²ط§ظ…ظ†ط© ظپظˆط±ظٹط©'),
                     ),
                     ElevatedButton.icon(
                       onPressed: _openWaitingRoomTvMode,
                       icon: const Icon(Icons.tv_rounded, size: 18),
-                      label: const Text('شاشة انتظار المرضى TV'),
+                      label: const Text('ط´ط§ط´ط© ط§ظ†طھط¸ط§ط± ط§ظ„ظ…ط±ط¶ظ‰ TV'),
                     ),
                   ],
                 ),
@@ -212,7 +212,7 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
           ),
           const SizedBox(height: 16),
 
-          // 2. تنبيه مواعيد الاستشارة المستحقة اليوم (Smart Follow-Up Reminders)
+          // 2. طھظ†ط¨ظٹظ‡ ظ…ظˆط§ط¹ظٹط¯ ط§ظ„ط§ط³طھط´ط§ط±ط© ط§ظ„ظ…ط³طھط­ظ‚ط© ط§ظ„ظٹظˆظ… (Smart Follow-Up Reminders)
           if (followUps.isNotEmpty) ...[
             Card(
               child: Padding(
@@ -220,7 +220,7 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('تذكير مواعيد الاستشارة اليوم (${followUps.length})', style: TextStyle(fontWeight: FontWeight.w900, color: palette.primaryEmerald)),
+                    Text('طھط°ظƒظٹط± ظ…ظˆط§ط¹ظٹط¯ ط§ظ„ط§ط³طھط´ط§ط±ط© ط§ظ„ظٹظˆظ… (${followUps.length})', style: TextStyle(fontWeight: FontWeight.w900, color: palette.primaryEmerald)),
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 8,
@@ -228,9 +228,9 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
                       children: followUps.map((rx) {
                         return ActionChip(
                           avatar: const Icon(Icons.notifications_active_rounded, size: 16, color: AppColors.vipGold),
-                          label: Text('${rx.patient.name} — إرسال تذكير واتساب'),
+                          label: Text('${rx.patient.name} â€” ط¥ط±ط³ط§ظ„ طھط°ظƒظٹط± ظˆط§طھط³ط§ط¨'),
                           onPressed: () async {
-                            final msg = 'مرحباً ${rx.patient.name}، نذكركم بموعد الاستشارة اليوم في ${ctrl.settings.clinicNameAr}.';
+                            final msg = 'ظ…ط±ط­ط¨ط§ظ‹ ${rx.patient.name}طŒ ظ†ط°ظƒط±ظƒظ… ط¨ظ…ظˆط¹ط¯ ط§ظ„ط§ط³طھط´ط§ط±ط© ط§ظ„ظٹظˆظ… ظپظٹ ${ctrl.settings.clinicNameAr}.';
                             final uri = Uri.parse('https://wa.me/${rx.patient.phone.replaceAll(RegExp(r"[^0-9]"), "")}?text=${Uri.encodeComponent(msg)}');
                             await launchUrl(uri, mode: LaunchMode.externalApplication);
                           },
@@ -244,7 +244,7 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
             const SizedBox(height: 14),
           ],
 
-          // 3. نموذج تسجيل المريض وحجز الدور + قائمة الطابور
+          // 3. ظ†ظ…ظˆط°ط¬ طھط³ط¬ظٹظ„ ط§ظ„ظ…ط±ظٹط¶ ظˆط­ط¬ط² ط§ظ„ط¯ظˆط± + ظ‚ط§ط¦ظ…ط© ط§ظ„ط·ط§ط¨ظˆط±
           LayoutBuilder(
             builder: (ctx, constraints) {
               final isWide = constraints.maxWidth > 940;
@@ -280,13 +280,13 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
     final nameField = TextField(
       controller: _nameCtrl,
       onChanged: (_) => setState(() {}),
-      decoration: const InputDecoration(labelText: 'اسم المريض ثلاثياً *', prefixIcon: Icon(Icons.person_rounded)),
+      decoration: const InputDecoration(labelText: 'ط§ط³ظ… ط§ظ„ظ…ط±ظٹط¶ ط«ظ„ط§ط«ظٹط§ظ‹ *', prefixIcon: Icon(Icons.person_rounded)),
     );
     final phoneField = TextField(
       controller: _phoneCtrl,
       keyboardType: TextInputType.phone,
       decoration: const InputDecoration(
-        labelText: 'رقم الواتساب *',
+        labelText: 'ط±ظ‚ظ… ط§ظ„ظˆط§طھط³ط§ط¨ *',
         hintText: '010xxxxxxxx',
         prefixIcon: Icon(Icons.chat_rounded, color: AppColors.primaryEmerald),
       ),
@@ -295,22 +295,22 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
       controller: _ageCtrl,
       keyboardType: TextInputType.number,
       onChanged: (_) => setState(() {}),
-      decoration: const InputDecoration(labelText: 'السن'),
+      decoration: const InputDecoration(labelText: 'ط§ظ„ط³ظ†'),
     );
     final genderField = DropdownButtonFormField<String>(
-      value: _gender,
+      initialValue: _gender,
       isExpanded: true,
-      decoration: const InputDecoration(labelText: 'النوع'),
+      decoration: const InputDecoration(labelText: 'ط§ظ„ظ†ظˆط¹'),
       items: const [
-        DropdownMenuItem(value: 'MALE', child: Text('ذكر')),
-        DropdownMenuItem(value: 'FEMALE', child: Text('أنثى')),
+        DropdownMenuItem(value: 'MALE', child: Text('ط°ظƒط±')),
+        DropdownMenuItem(value: 'FEMALE', child: Text('ط£ظ†ط«ظ‰')),
       ],
       onChanged: (v) => setState(() => _gender = v ?? 'MALE'),
     );
     final bloodField = DropdownButtonFormField<String>(
-      value: _bloodType,
+      initialValue: _bloodType,
       isExpanded: true,
-      decoration: const InputDecoration(labelText: 'الفصيلة'),
+      decoration: const InputDecoration(labelText: 'ط§ظ„ظپطµظٹظ„ط©'),
       items: BloodTypeCatalog.allTypes.map((bt) => DropdownMenuItem(value: bt, child: Text(bt))).toList(),
       onChanged: (v) => setState(() => _bloodType = v ?? 'O+'),
     );
@@ -318,40 +318,40 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
       controller: _heightCtrl,
       keyboardType: TextInputType.number,
       onChanged: (_) => setState(() {}),
-      decoration: const InputDecoration(labelText: 'الطول (سم)'),
+      decoration: const InputDecoration(labelText: 'ط§ظ„ط·ظˆظ„ (ط³ظ…)'),
     );
     final weightField = TextField(
       controller: _weightCtrl,
       keyboardType: TextInputType.number,
       onChanged: (_) => setState(() {}),
-      decoration: const InputDecoration(labelText: 'الوزن (كجم)'),
+      decoration: const InputDecoration(labelText: 'ط§ظ„ظˆط²ظ† (ظƒط¬ظ…)'),
     );
     final bpField = TextField(
       controller: _bpCtrl,
       onChanged: (_) => setState(() {}),
-      decoration: const InputDecoration(labelText: 'الضغط (120/80)'),
+      decoration: const InputDecoration(labelText: 'ط§ظ„ط¶ط؛ط· (120/80)'),
     );
     final sugarField = TextField(
       controller: _sugarCtrl,
       keyboardType: TextInputType.number,
       onChanged: (_) => setState(() {}),
-      decoration: const InputDecoration(labelText: 'السكر (mg/dL)'),
+      decoration: const InputDecoration(labelText: 'ط§ظ„ط³ظƒط± (mg/dL)'),
     );
     final sugarTypeField = DropdownButtonFormField<String>(
-      value: _sugarType,
+      initialValue: _sugarType,
       isExpanded: true,
-      decoration: const InputDecoration(labelText: 'نوع السكر'),
+      decoration: const InputDecoration(labelText: 'ظ†ظˆط¹ ط§ظ„ط³ظƒط±'),
       items: const [
-        DropdownMenuItem(value: 'RANDOM', child: Text('عشوائي')),
-        DropdownMenuItem(value: 'FASTING', child: Text('صائم')),
-        DropdownMenuItem(value: 'POST_MEAL', child: Text('فاطر')),
+        DropdownMenuItem(value: 'RANDOM', child: Text('ط¹ط´ظˆط§ط¦ظٹ')),
+        DropdownMenuItem(value: 'FASTING', child: Text('طµط§ط¦ظ…')),
+        DropdownMenuItem(value: 'POST_MEAL', child: Text('ظپط§ط·ط±')),
       ],
       onChanged: (v) => setState(() => _sugarType = v ?? 'RANDOM'),
     );
     final feeField = TextField(
       controller: _feeCtrl,
       keyboardType: TextInputType.number,
-      decoration: const InputDecoration(labelText: 'الرسوم (ج.م)'),
+      decoration: const InputDecoration(labelText: 'ط§ظ„ط±ط³ظˆظ… (ط¬.ظ…)'),
     );
 
     return Card(
@@ -360,7 +360,7 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('تسجيل مريض وحجز دور', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900, color: palette.textPrimary)),
+            Text('طھط³ط¬ظٹظ„ ظ…ط±ظٹط¶ ظˆط­ط¬ط² ط¯ظˆط±', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900, color: palette.textPrimary)),
             const SizedBox(height: 12),
 
             Wrap(
@@ -368,17 +368,17 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
               runSpacing: 8,
               children: [
                 ChoiceChip(
-                  label: const Text('كشف جديد'),
+                  label: const Text('ظƒط´ظپ ط¬ط¯ظٹط¯'),
                   selected: _visitType == 'EXAM',
                   onSelected: (_) => _onVisitTypeChanged('EXAM'),
                 ),
                 ChoiceChip(
-                  label: const Text('إعادة كشف'),
+                  label: const Text('ط¥ط¹ط§ط¯ط© ظƒط´ظپ'),
                   selected: _visitType == 'RE_EXAM',
                   onSelected: (_) => _onVisitTypeChanged('RE_EXAM'),
                 ),
                 ChoiceChip(
-                  label: const Text('استشارة طبية'),
+                  label: const Text('ط§ط³طھط´ط§ط±ط© ط·ط¨ظٹط©'),
                   selected: _visitType == 'CONSULTATION',
                   onSelected: (_) => _onVisitTypeChanged('CONSULTATION'),
                 ),
@@ -448,7 +448,7 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
               ]),
             ],
 
-            // لوحة التحليلات الحيوية الذكية الفورية (BMI + الوزن الزائد + الضغط + السكر)
+            // ظ„ظˆط­ط© ط§ظ„طھط­ظ„ظٹظ„ط§طھ ط§ظ„ط­ظٹظˆظٹط© ط§ظ„ط°ظƒظٹط© ط§ظ„ظپظˆط±ظٹط© (BMI + ط§ظ„ظˆط²ظ† ط§ظ„ط²ط§ط¦ط¯ + ط§ظ„ط¶ط؛ط· + ط§ظ„ط³ظƒط±)
             if (insights.isNotEmpty) ...[
               const SizedBox(height: 14),
               Container(
@@ -456,12 +456,12 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
                 decoration: BoxDecoration(
                   color: palette.bgElevated,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: palette.primaryEmerald.withOpacity(0.4)),
+                  border: Border.all(color: palette.primaryEmerald.withValues(alpha: 0.4)),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('التحليل الحيوي الذكي التلقائي للقياسات:', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5, color: palette.primaryEmerald)),
+                    Text('ط§ظ„طھط­ظ„ظٹظ„ ط§ظ„ط­ظٹظˆظٹ ط§ظ„ط°ظƒظٹ ط§ظ„طھظ„ظ‚ط§ط¦ظٹ ظ„ظ„ظ‚ظٹط§ط³ط§طھ:', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5, color: palette.primaryEmerald)),
                     const SizedBox(height: 6),
                     ...insights.map((ins) {
                       final col = ins.severity == 'CRITICAL'
@@ -475,7 +475,7 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
                             Icon(Icons.analytics_rounded, size: 16, color: col),
                             const SizedBox(width: 6),
                             Expanded(
-                              child: Text('${ins.labelAr} — ${ins.summaryAr}', style: TextStyle(fontSize: 11.5, color: palette.textPrimary, fontWeight: FontWeight.w600)),
+                              child: Text('${ins.labelAr} â€” ${ins.summaryAr}', style: TextStyle(fontSize: 11.5, color: palette.textPrimary, fontWeight: FontWeight.w600)),
                             ),
                           ],
                         ),
@@ -492,7 +492,7 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
               child: ElevatedButton.icon(
                 onPressed: _registerAndBookQueue,
                 icon: const Icon(Icons.confirmation_number_rounded),
-                label: const Text('تسجيل المريض وحجز الدور وإرساله لقائمة الطبيب'),
+                label: const Text('طھط³ط¬ظٹظ„ ط§ظ„ظ…ط±ظٹط¶ ظˆط­ط¬ط² ط§ظ„ط¯ظˆط± ظˆط¥ط±ط³ط§ظ„ظ‡ ظ„ظ‚ط§ط¦ظ…ط© ط§ظ„ط·ط¨ظٹط¨'),
               ),
             ),
           ],
@@ -508,13 +508,13 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('قائمة الانتظار وحجز الأدوار اليوم (${queue.length})', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: palette.textPrimary)),
+            Text('ظ‚ط§ط¦ظ…ط© ط§ظ„ط§ظ†طھط¸ط§ط± ظˆط­ط¬ط² ط§ظ„ط£ط¯ظˆط§ط± ط§ظ„ظٹظˆظ… (${queue.length})', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: palette.textPrimary)),
             const SizedBox(height: 12),
             if (queue.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 30),
                 child: Center(
-                  child: Text('لا يوجد مرضى في قائمة الانتظار اليوم بعد.', style: TextStyle(color: palette.textSecondary)),
+                  child: Text('ظ„ط§ ظٹظˆط¬ط¯ ظ…ط±ط¶ظ‰ ظپظٹ ظ‚ط§ط¦ظ…ط© ط§ظ„ط§ظ†طھط¸ط§ط± ط§ظ„ظٹظˆظ… ط¨ط¹ط¯.', style: TextStyle(color: palette.textSecondary)),
                 ),
               )
             else
@@ -528,12 +528,12 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
                   decoration: BoxDecoration(
                     color: palette.bgElevated,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: statusColor.withOpacity(0.5)),
+                    border: Border.all(color: statusColor.withValues(alpha: 0.5)),
                   ),
                   child: Row(
                     children: [
                       CircleAvatar(
-                        backgroundColor: statusColor.withOpacity(0.2),
+                        backgroundColor: statusColor.withValues(alpha: 0.2),
                         child: Text('#${q.queueNumber}', style: TextStyle(color: statusColor, fontWeight: FontWeight.w900)),
                       ),
                       const SizedBox(width: 12),
@@ -543,12 +543,12 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
                           children: [
                             Text(q.patient.name, style: TextStyle(fontWeight: FontWeight.w800, color: palette.textPrimary)),
                             Text(
-                              '${q.visitTypeAr} • ${q.statusAr} • ${q.feeEgp.toStringAsFixed(0)} ج.م',
+                              '${q.visitTypeAr} â€¢ ${q.statusAr} â€¢ ${q.feeEgp.toStringAsFixed(0)} ط¬.ظ…',
                               style: TextStyle(fontSize: 11.5, color: statusColor, fontWeight: FontWeight.w700),
                             ),
                             if (q.patient.bloodPressure.isNotEmpty || q.patient.bloodSugarMgDl.isNotEmpty)
                               Text(
-                                'ضغط: ${q.patient.bloodPressure} | سكر: ${q.patient.bloodSugarMgDl} | فصيلة: ${q.patient.bloodType}',
+                                'ط¶ط؛ط·: ${q.patient.bloodPressure} | ط³ظƒط±: ${q.patient.bloodSugarMgDl} | ظپطµظٹظ„ط©: ${q.patient.bloodType}',
                                 style: TextStyle(fontSize: 11, color: palette.textSecondary),
                               ),
                           ],
@@ -558,7 +558,7 @@ class _ReceptionScreenState extends State<ReceptionScreen> {
                         ElevatedButton.icon(
                           onPressed: () => ctrl.callPatientToDoctorRoom(q),
                           icon: const Icon(Icons.medical_services_rounded, size: 16),
-                          label: const Text('استدعاء'),
+                          label: const Text('ط§ط³طھط¯ط¹ط§ط،'),
                         ),
                     ],
                   ),
