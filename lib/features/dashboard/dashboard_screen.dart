@@ -37,6 +37,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
     });
   }
 
+  List<MapEntry<String, int>> get _topPrescribedDrugs {
+    final counts = <String, int>{};
+    for (final rx in widget.controller.prescriptions) {
+      if (rx.isArchived) continue;
+      for (final item in rx.items) {
+        final name = item.tradeName.trim();
+        if (name.isEmpty) continue;
+        counts[name] = (counts[name] ?? 0) + 1;
+      }
+    }
+    final sorted = counts.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    return sorted.take(5).toList();
+  }
+
   @override
   Widget build(BuildContext context) {
     final ctrl = widget.controller;
@@ -136,50 +151,102 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
           const SizedBox(height: 14),
 
-          // 2. شريط استدعاء المريض التالي
+          // 2. بطاقة المريض التالي في الطابور (Next Patient Spotlight)
           if (!ctrl.settings.soloClinicMode && nextPatient != null) ...[
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              decoration: BoxDecoration(
-                color: palette.bgSurface,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: palette.accentCyan.withValues(alpha: 0.55)),
-              ),
-              child: Row(
-                children: [
-                  CircleAvatar(
-                    radius: 20,
-                    backgroundColor: palette.accentCyan.withValues(alpha: 0.18),
-                    child: Text('#${nextPatient.queueNumber}', style: TextStyle(color: palette.accentCyan, fontWeight: FontWeight.w900, fontSize: 13)),
+            Builder(
+              builder: (_) {
+                final np = nextPatient.patient;
+                final vitalsChips = <String>[
+                  if (np.age.isNotEmpty) 'السن: ${np.age}',
+                  if (np.bloodPressure.isNotEmpty) 'الضغط: ${np.bloodPressure}',
+                  if (np.bloodSugarMgDl.isNotEmpty) 'السكر: ${np.bloodSugarMgDl}',
+                  if (np.bmi != null) 'BMI: ${np.bmi}',
+                ];
+                return Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: palette.bgSurface,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: palette.accentCyan.withValues(alpha: 0.55), width: 1.4),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'التالي: ${nextPatient.patient.name}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontWeight: FontWeight.w900, color: palette.textPrimary, fontSize: 13.5),
-                        ),
-                        Text(
-                          '${nextPatient.visitTypeAr} • ${nextPatient.patient.phone}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 11.5, color: palette.textSecondary),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 22,
+                            backgroundColor: palette.accentCyan.withValues(alpha: 0.16),
+                            child: Text(
+                              '#${nextPatient.queueNumber}',
+                              style: TextStyle(color: palette.accentCyan, fontWeight: FontWeight.w900, fontSize: 13.5),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: palette.primaryEmerald.withValues(alpha: 0.14),
+                                        borderRadius: BorderRadius.circular(999),
+                                      ),
+                                      child: Text(
+                                        'المريض التالي في الطابور • ${nextPatient.visitTypeAr}',
+                                        style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: palette.primaryEmerald),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  np.name.isEmpty ? 'مريض العيادة' : np.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(fontWeight: FontWeight.w900, color: palette.textPrimary, fontSize: 15),
+                                ),
+                                if (np.phone.isNotEmpty)
+                                  Text(
+                                    'واتساب: ${np.phone}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(fontSize: 11.5, color: palette.textSecondary),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          ElevatedButton.icon(
+                            onPressed: () => ctrl.callPatientToDoctorRoom(nextPatient),
+                            icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                            label: const Text('بدء الكشف الآن'),
+                          ),
+                        ],
+                      ),
+                      if (vitalsChips.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: vitalsChips.map((chip) => Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: palette.bgElevated,
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(color: palette.borderSubtle),
+                            ),
+                            child: Text(chip, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: palette.textSecondary)),
+                          )).toList(),
                         ),
                       ],
-                    ),
+                    ],
                   ),
-                  const SizedBox(width: 8),
-                  ElevatedButton.icon(
-                    onPressed: () => ctrl.callPatientToDoctorRoom(nextPatient),
-                    icon: const Icon(Icons.play_arrow_rounded, size: 18),
-                    label: const Text('بدء الكشف'),
-                  ),
-                ],
-              ),
+                );
+              },
             ),
             const SizedBox(height: 14),
           ],
@@ -332,6 +399,108 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 );
               }
               return Column(children: [chartCard, const SizedBox(height: 14), recentCard]);
+            },
+          ),
+          const SizedBox(height: 14),
+
+          // 5. أكثر الأدوية استخداماً في عيادتك (Top Prescribed Drugs)
+          Builder(
+            builder: (_) {
+              final topDrugs = _topPrescribedDrugs;
+              final maxCount = topDrugs.isEmpty ? 1 : topDrugs.first.value;
+              return Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(Icons.medication_rounded, color: palette.primaryEmerald, size: 20),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'أكثر الأدوية استخداماً في عيادتك',
+                              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: palette.textPrimary),
+                            ),
+                          ),
+                          if (topDrugs.isNotEmpty)
+                            Text(
+                              'أعلى ${topDrugs.length}',
+                              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: palette.primaryEmerald),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      if (topDrugs.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          child: Center(
+                            child: Text(
+                              'ستظهر هنا أكثر الأدوية استخداماً فور حفظ أول روشتة.',
+                              style: TextStyle(color: palette.textSecondary, fontSize: 12.5),
+                            ),
+                          ),
+                        )
+                      else
+                        ...topDrugs.asMap().entries.map((entry) {
+                          final rank = entry.key + 1;
+                          final drug = entry.value;
+                          final ratio = (drug.value / maxCount).clamp(0.08, 1.0);
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Container(
+                                      width: 22,
+                                      height: 22,
+                                      alignment: Alignment.center,
+                                      decoration: BoxDecoration(
+                                        color: palette.primaryEmerald.withValues(alpha: 0.14),
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Text(
+                                        '$rank',
+                                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: palette.primaryEmerald),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        drug.key,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: palette.textPrimary),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      '${drug.value} مرة',
+                                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: palette.accentCyan),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 5),
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(999),
+                                  child: LinearProgressIndicator(
+                                    value: ratio,
+                                    minHeight: 6,
+                                    backgroundColor: palette.bgElevated,
+                                    valueColor: AlwaysStoppedAnimation<Color>(palette.primaryEmerald),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        }),
+                    ],
+                  ),
+                ),
+              );
             },
           ),
         ],

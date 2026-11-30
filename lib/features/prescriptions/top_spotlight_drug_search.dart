@@ -46,6 +46,7 @@ class TopSpotlightDrugSearchModal extends StatefulWidget {
 class _TopSpotlightDrugSearchModalState extends State<TopSpotlightDrugSearchModal> {
   final TextEditingController _searchCtrl = TextEditingController();
   final FocusNode _focusNode = FocusNode();
+  final ScrollController _dosageScrollCtrl = ScrollController();
 
   String _searchMode = 'ALL'; // 'ALL' | 'TRADE' | 'GENERIC' | 'MANUAL'
   final String _selectedLetter = 'ALL';
@@ -53,6 +54,7 @@ class _TopSpotlightDrugSearchModalState extends State<TopSpotlightDrugSearchModa
   DrugEntity? _selectedForDosage;
   List<DrugEntity> _equivalents = [];
   bool _isLoadingCloud = false;
+  bool _showFloatingAddBtn = false;
 
   // حقول تحديد الجرعة السريعة بعد اختيار الدواء
   static const List<String> _dosageOptions = ['1', '2', '3', '4', '5'];
@@ -66,10 +68,31 @@ class _TopSpotlightDrugSearchModalState extends State<TopSpotlightDrugSearchModa
   @override
   void initState() {
     super.initState();
+    _dosageScrollCtrl.addListener(_updateFloatingAddVisibility);
     _results = DrugSearchEngine.instance.searchLocal('', limit: 30);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _focusNode.requestFocus();
     });
+  }
+
+  @override
+  void dispose() {
+    _dosageScrollCtrl.removeListener(_updateFloatingAddVisibility);
+    _dosageScrollCtrl.dispose();
+    _searchCtrl.dispose();
+    _notesCtrl.dispose();
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  void _updateFloatingAddVisibility() {
+    if (!mounted || !_dosageScrollCtrl.hasClients) return;
+    final pos = _dosageScrollCtrl.position;
+    final remaining = pos.maxScrollExtent - pos.pixels;
+    final shouldShow = pos.maxScrollExtent > 24 && remaining > 52;
+    if (shouldShow != _showFloatingAddBtn) {
+      setState(() => _showFloatingAddBtn = shouldShow);
+    }
   }
 
   void _onQueryChanged(String q) async {
@@ -101,12 +124,22 @@ class _TopSpotlightDrugSearchModalState extends State<TopSpotlightDrugSearchModa
       final candidate = drug.defaultDosage.trim();
       _dosage = _dosageOptions.contains(candidate) ? candidate : '1';
       _equivalents = DrugSearchEngine.instance.findEquivalents(drug, limit: 8);
+      _showFloatingAddBtn = false;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_dosageScrollCtrl.hasClients) {
+        _dosageScrollCtrl.jumpTo(0);
+      }
+      _updateFloatingAddVisibility();
     });
   }
 
   void _confirmAndAdd() {
     final drug = _selectedForDosage;
     if (drug == null && _searchCtrl.text.trim().isEmpty) return;
+    if (_showFloatingAddBtn) {
+      setState(() => _showFloatingAddBtn = false);
+    }
 
     final item = PrescribedItem(
       id: 'ITEM-${DateTime.now().microsecondsSinceEpoch}',
@@ -485,100 +518,131 @@ class _TopSpotlightDrugSearchModalState extends State<TopSpotlightDrugSearchModa
       onChanged: (v) => setState(() => _quantity = v ?? _quantity),
     );
 
-    return SingleChildScrollView(
-      padding: EdgeInsets.all(isMobile ? 14 : 18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  d != null ? d.tradeName : _searchCtrl.text,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: AppColors.primaryEmerald),
+    final pad = isMobile ? 14.0 : 18.0;
+    return Stack(
+      children: [
+        NotificationListener<ScrollMetricsNotification>(
+          onNotification: (_) {
+            WidgetsBinding.instance.addPostFrameCallback((_) => _updateFloatingAddVisibility());
+            return false;
+          },
+          child: SingleChildScrollView(
+            controller: _dosageScrollCtrl,
+            padding: EdgeInsets.fromLTRB(pad, pad, pad, _showFloatingAddBtn ? 76 : pad),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        d != null ? d.tradeName : _searchCtrl.text,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: AppColors.primaryEmerald),
+                      ),
+                    ),
+                    TextButton.icon(
+                      onPressed: () => setState(() {
+                        _selectedForDosage = null;
+                        _showFloatingAddBtn = false;
+                        if (_searchMode == 'MANUAL') _searchMode = 'ALL';
+                      }),
+                      icon: const Icon(Icons.arrow_forward_rounded, size: 16),
+                      label: const Text('النتائج'),
+                    ),
+                  ],
                 ),
-              ),
-              TextButton.icon(
-                onPressed: () => setState(() {
-                  _selectedForDosage = null;
-                  if (_searchMode == 'MANUAL') _searchMode = 'ALL';
-                }),
-                icon: const Icon(Icons.arrow_forward_rounded, size: 16),
-                label: const Text('النتائج'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          if (isMobile) ...[
-            dosageField,
-            const SizedBox(height: 10),
-            Row(children: [
-              Expanded(child: frequencyField),
-              const SizedBox(width: 8),
-              Expanded(child: timingField),
-            ]),
-            const SizedBox(height: 10),
-            Row(children: [
-              Expanded(child: durationField),
-              const SizedBox(width: 8),
-              Expanded(child: quantityField),
-            ]),
-          ] else ...[
-            Row(children: [
-              Expanded(child: dosageField),
-              const SizedBox(width: 10),
-              Expanded(child: frequencyField),
-            ]),
-            const SizedBox(height: 10),
-            Row(children: [
-              Expanded(child: timingField),
-              const SizedBox(width: 10),
-              Expanded(child: durationField),
-              const SizedBox(width: 10),
-              Expanded(child: quantityField),
-            ]),
-          ],
-          const SizedBox(height: 10),
-          TextField(
-            controller: _notesCtrl,
-            decoration: const InputDecoration(
-              labelText: 'ملاحظات الدواء (اختياري)',
-            ),
-          ),
-          if (_equivalents.isNotEmpty) ...[
-            const SizedBox(height: 14),
-            const Text(
-              'البدائل والمثائل',
-              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.accentCyan),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: _equivalents.map((eq) {
-                return ActionChip(
-                  label: Text(
-                    '${eq.tradeName}${eq.priceEgp != null ? " (${eq.priceEgp!.toStringAsFixed(0)} ج.م)" : ""}',
-                    style: const TextStyle(fontSize: 12),
+                const SizedBox(height: 10),
+                if (isMobile) ...[
+                  dosageField,
+                  const SizedBox(height: 10),
+                  Row(children: [
+                    Expanded(child: frequencyField),
+                    const SizedBox(width: 8),
+                    Expanded(child: timingField),
+                  ]),
+                  const SizedBox(height: 10),
+                  Row(children: [
+                    Expanded(child: durationField),
+                    const SizedBox(width: 8),
+                    Expanded(child: quantityField),
+                  ]),
+                ] else ...[
+                  Row(children: [
+                    Expanded(child: dosageField),
+                    const SizedBox(width: 10),
+                    Expanded(child: frequencyField),
+                  ]),
+                  const SizedBox(height: 10),
+                  Row(children: [
+                    Expanded(child: timingField),
+                    const SizedBox(width: 10),
+                    Expanded(child: durationField),
+                    const SizedBox(width: 10),
+                    Expanded(child: quantityField),
+                  ]),
+                ],
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _notesCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'ملاحظات الدواء (اختياري)',
                   ),
-                  onPressed: () => _selectDrugForDosage(eq),
-                );
-              }).toList(),
-            ),
-          ],
-          const SizedBox(height: 16),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton.icon(
-              onPressed: _confirmAndAdd,
-              icon: const Icon(Icons.check_circle_rounded),
-              label: const Text('إضافة للروشتة'),
+                ),
+                if (_equivalents.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  const Text(
+                    'البدائل والمثائل',
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.accentCyan),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: _equivalents.map((eq) {
+                      return ActionChip(
+                        label: Text(
+                          '${eq.tradeName}${eq.priceEgp != null ? " (${eq.priceEgp!.toStringAsFixed(0)} ج.م)" : ""}',
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                        onPressed: () => _selectDrugForDosage(eq),
+                      );
+                    }).toList(),
+                  ),
+                ],
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: _confirmAndAdd,
+                    icon: const Icon(Icons.check_circle_rounded),
+                    label: const Text('إضافة للروشتة'),
+                  ),
+                ),
+              ],
             ),
           ),
-        ],
-      ),
+        ),
+        if (_showFloatingAddBtn)
+          Positioned(
+            left: pad,
+            right: pad,
+            bottom: 12,
+            child: SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 13),
+                  elevation: 6,
+                ),
+                onPressed: _confirmAndAdd,
+                icon: const Icon(Icons.check_circle_rounded),
+                label: const Text('إضافة للروشتة'),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

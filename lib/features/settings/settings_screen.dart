@@ -117,6 +117,180 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  Future<void> _openCustomColorPickerDialog(ClinicIdentitySettings s) async {
+    Color current;
+    try {
+      final hex = s.primaryColorHex.replaceAll('#', '');
+      current = Color(int.parse('FF$hex', radix: 16));
+    } catch (_) {
+      current = const Color(0xFF1E3A5F);
+    }
+    var hsv = HSVColor.fromColor(current);
+    final hexCtrl = TextEditingController(text: s.primaryColorHex.toUpperCase());
+
+    const quickSwatches = [
+      Color(0xFF1E3A5F),
+      Color(0xFF0F766E),
+      Color(0xFF10B981),
+      Color(0xFF0284C7),
+      Color(0xFF1D4ED8),
+      Color(0xFF4F46E5),
+      Color(0xFF7C3AED),
+      Color(0xFFBE185D),
+      Color(0xFFDC2626),
+      Color(0xFFB45309),
+      Color(0xFFD4AF37),
+      Color(0xFF334155),
+    ];
+
+    String toHex(Color c) {
+      final rgb = c.toARGB32() & 0x00FFFFFF;
+      return '#${rgb.toRadixString(16).padLeft(6, '0').toUpperCase()}';
+    }
+
+    final picked = await showDialog<String>(
+      context: context,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setDialogState) {
+            final previewColor = hsv.toColor();
+            return AlertDialog(
+              title: const Text('تخصيص لون الروشتة', style: TextStyle(fontWeight: FontWeight.w900)),
+              content: SizedBox(
+                width: 340,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Container(
+                        height: 48,
+                        decoration: BoxDecoration(
+                          color: previewColor,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: Colors.black12),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          toHex(previewColor),
+                          style: TextStyle(
+                            color: previewColor.computeLuminance() > 0.5 ? Colors.black87 : Colors.white,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 1.2,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: quickSwatches.map((sw) {
+                          final selected = toHex(sw) == toHex(previewColor);
+                          return InkWell(
+                            borderRadius: BorderRadius.circular(999),
+                            onTap: () {
+                              setDialogState(() {
+                                hsv = HSVColor.fromColor(sw);
+                                hexCtrl.text = toHex(sw);
+                              });
+                            },
+                            child: Container(
+                              width: 28,
+                              height: 28,
+                              decoration: BoxDecoration(
+                                color: sw,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: selected ? Colors.white : Colors.black26,
+                                  width: selected ? 2.5 : 1,
+                                ),
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                      const SizedBox(height: 12),
+                      const Text('درجة اللون (Hue)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                      Slider(
+                        value: hsv.hue,
+                        min: 0,
+                        max: 360,
+                        activeColor: previewColor,
+                        onChanged: (v) {
+                          setDialogState(() {
+                            hsv = hsv.withHue(v);
+                            hexCtrl.text = toHex(hsv.toColor());
+                          });
+                        },
+                      ),
+                      const Text('التشبع (Saturation)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                      Slider(
+                        value: hsv.saturation,
+                        min: 0,
+                        max: 1,
+                        activeColor: previewColor,
+                        onChanged: (v) {
+                          setDialogState(() {
+                            hsv = hsv.withSaturation(v);
+                            hexCtrl.text = toHex(hsv.toColor());
+                          });
+                        },
+                      ),
+                      const Text('السطوع (Brightness)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                      Slider(
+                        value: hsv.value,
+                        min: 0.15,
+                        max: 1,
+                        activeColor: previewColor,
+                        onChanged: (v) {
+                          setDialogState(() {
+                            hsv = hsv.withValue(v);
+                            hexCtrl.text = toHex(hsv.toColor());
+                          });
+                        },
+                      ),
+                      const SizedBox(height: 8),
+                      TextField(
+                        controller: hexCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'كود اللون (Hex)',
+                          hintText: '#1E3A5F',
+                          isDense: true,
+                        ),
+                        onChanged: (val) {
+                          final cleaned = val.trim().replaceAll('#', '');
+                          if (RegExp(r'^[0-9a-fA-F]{6}$').hasMatch(cleaned)) {
+                            setDialogState(() {
+                              hsv = HSVColor.fromColor(Color(int.parse('FF$cleaned', radix: 16)));
+                            });
+                          }
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  child: const Text('إلغاء'),
+                ),
+                ElevatedButton(
+                  onPressed: () => Navigator.of(ctx).pop(toHex(previewColor)),
+                  child: const Text('تطبيق اللون'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    if (picked != null && mounted) {
+      widget.controller.updateSettings(s.copyWith(primaryColorHex: picked));
+    }
+  }
+
   Widget _buildIdentityAndTemplatesTab(AppPalette palette) {
     final s = widget.controller.settings;
     final isMobile = MediaQuery.of(context).size.width < 640;
@@ -181,16 +355,39 @@ class _SettingsScreenState extends State<SettingsScreen> {
             Wrap(
               spacing: 8,
               runSpacing: 8,
-              children: PrescriptionTemplateCatalog.colorPresets.map((c) {
-                final hex = c['hex']!;
-                final color = Color(int.parse('FF${hex.replaceAll("#", "")}', radix: 16));
-                return ChoiceChip(
-                  avatar: CircleAvatar(backgroundColor: color, radius: 8),
-                  label: Text(c['name']!),
-                  selected: s.primaryColorHex == hex,
-                  onSelected: (_) => widget.controller.updateSettings(s.copyWith(primaryColorHex: hex)),
-                );
-              }).toList(),
+              children: [
+                ...PrescriptionTemplateCatalog.colorPresets.map((c) {
+                  final hex = c['hex']!;
+                  final color = Color(int.parse('FF${hex.replaceAll("#", "")}', radix: 16));
+                  return ChoiceChip(
+                    avatar: CircleAvatar(backgroundColor: color, radius: 8),
+                    label: Text(c['name']!),
+                    selected: s.primaryColorHex.toUpperCase() == hex.toUpperCase(),
+                    onSelected: (_) => widget.controller.updateSettings(s.copyWith(primaryColorHex: hex)),
+                  );
+                }),
+                Builder(
+                  builder: (_) {
+                    final isPreset = PrescriptionTemplateCatalog.colorPresets.any(
+                      (c) => c['hex']!.toUpperCase() == s.primaryColorHex.toUpperCase(),
+                    );
+                    Color customColor;
+                    try {
+                      customColor = Color(int.parse('FF${s.primaryColorHex.replaceAll("#", "")}', radix: 16));
+                    } catch (_) {
+                      customColor = palette.primaryEmerald;
+                    }
+                    return ChoiceChip(
+                      avatar: isPreset
+                          ? Icon(Icons.color_lens_outlined, size: 16, color: palette.primaryEmerald)
+                          : CircleAvatar(backgroundColor: customColor, radius: 8),
+                      label: Text(isPreset ? 'تخصيص لون...' : 'مخصص (${s.primaryColorHex.toUpperCase()})'),
+                      selected: !isPreset,
+                      onSelected: (_) => _openCustomColorPickerDialog(s),
+                    );
+                  },
+                ),
+              ],
             ),
             const SizedBox(height: 14),
             Text('مقاس الورق:', style: TextStyle(fontWeight: FontWeight.w800, color: palette.textPrimary)),
@@ -206,31 +403,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
             const SizedBox(height: 14),
             Text('قوالب الروشتات (11):', style: TextStyle(fontWeight: FontWeight.w800, color: palette.textPrimary)),
             const SizedBox(height: 8),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: PrescriptionTemplateCatalog.templates.map((tpl) {
-                  final accentHex = (tpl['accent'] ?? '#1E3A5F').replaceAll('#', '');
-                  final accentColor = Color(int.parse('FF$accentHex', radix: 16));
-                  return Padding(
-                    padding: const EdgeInsets.only(left: 8),
-                    child: ChoiceChip(
-                      avatar: CircleAvatar(backgroundColor: accentColor, radius: 7),
-                      label: Text(tpl['nameAr']!),
-                      selected: s.templateId == tpl['id'],
-                      onSelected: (_) => widget.controller.updateSettings(
-                        s.copyWith(
-                          templateId: tpl['id'],
-                          primaryColorHex: tpl['accent'] ?? s.primaryColorHex,
-                        ),
-                      ),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: PrescriptionTemplateCatalog.templates.map((tpl) {
+                final accentHex = (tpl['accent'] ?? '#1E3A5F').replaceAll('#', '');
+                final accentColor = Color(int.parse('FF$accentHex', radix: 16));
+                return ChoiceChip(
+                  avatar: CircleAvatar(backgroundColor: accentColor, radius: 7),
+                  label: Text(tpl['nameAr']!),
+                  selected: s.templateId == tpl['id'],
+                  onSelected: (_) => widget.controller.updateSettings(
+                    s.copyWith(
+                      templateId: tpl['id'],
+                      primaryColorHex: tpl['accent'] ?? s.primaryColorHex,
                     ),
-                  );
-                }).toList(),
-              ),
+                  ),
+                );
+              }).toList(),
             ),
             const SizedBox(height: 16),
-            Text('معاينة القالب:', style: TextStyle(fontWeight: FontWeight.w800, color: palette.textPrimary)),
+            Text('معاينة القالب (${s.paperSize}):', style: TextStyle(fontWeight: FontWeight.w800, color: palette.textPrimary)),
             const SizedBox(height: 10),
             Container(
               width: double.infinity,

@@ -25,6 +25,7 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen>
   late TextEditingController _historyCtrl;
   late TextEditingController _diagnosisCtrl;
   late TextEditingController _generalNotesCtrl;
+  late TextEditingController _followUpDaysCtrl;
   late final AnimationController _searchPulseCtrl;
 
   bool _expandExtraVitals = false;
@@ -43,6 +44,7 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen>
   @override
   void dispose() {
     _searchPulseCtrl.dispose();
+    _followUpDaysCtrl.dispose();
     super.dispose();
   }
 
@@ -58,13 +60,23 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen>
     _historyCtrl = TextEditingController(text: p.medicalHistory);
     _diagnosisCtrl = TextEditingController(text: p.diagnosis);
     _generalNotesCtrl = TextEditingController(text: widget.controller.draftGeneralNotes);
+    var initialDays = '';
+    if (p.consultationDate.isNotEmpty) {
+      final parsed = DateTime.tryParse(p.consultationDate);
+      if (parsed != null) {
+        final today = DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day);
+        final diff = parsed.difference(today).inDays;
+        if (diff > 0) initialDays = '$diff';
+      }
+    }
+    _followUpDaysCtrl = TextEditingController(text: initialDays);
   }
 
   @override
   void didUpdateWidget(covariant PrescriptionWriterScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     final p = widget.controller.draftPatient;
-    if (_nameCtrl.text != p.name && p.name.isNotEmpty) {
+    if (_nameCtrl.text.trim() != p.name.trim() && p.name.isNotEmpty) {
       _nameCtrl.text = p.name;
       _phoneCtrl.text = p.phone;
       _weightCtrl.text = p.weightKg;
@@ -75,17 +87,22 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen>
   }
 
   void _syncPatientToController() {
+    final days = int.tryParse(_followUpDaysCtrl.text.trim());
+    final nextConsultationDate = (days != null && days > 0)
+        ? DateTime.now().add(Duration(days: days)).toIso8601String().substring(0, 10)
+        : '';
     widget.controller.updateDraftPatient(
       widget.controller.draftPatient.copyWith(
-        name: _nameCtrl.text.trim(),
-        phone: _phoneCtrl.text.trim(),
-        weightKg: _weightCtrl.text.trim(),
-        heightCm: _heightCtrl.text.trim(),
-        bloodPressure: _bpCtrl.text.trim(),
-        bloodSugarMgDl: _sugarCtrl.text.trim(),
-        drugAllergies: _allergiesCtrl.text.trim(),
-        medicalHistory: _historyCtrl.text.trim(),
-        diagnosis: _diagnosisCtrl.text.trim(),
+        name: _nameCtrl.text,
+        phone: _phoneCtrl.text,
+        weightKg: _weightCtrl.text,
+        heightCm: _heightCtrl.text,
+        bloodPressure: _bpCtrl.text,
+        bloodSugarMgDl: _sugarCtrl.text,
+        drugAllergies: _allergiesCtrl.text,
+        medicalHistory: _historyCtrl.text,
+        diagnosis: _diagnosisCtrl.text,
+        consultationDate: nextConsultationDate,
       ),
     );
   }
@@ -606,6 +623,26 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen>
                     const SizedBox(width: 10),
                     Expanded(flex: 2, child: phoneField),
                   ]),
+                const SizedBox(height: 10),
+                Builder(
+                  builder: (_) {
+                    final parsedDays = int.tryParse(_followUpDaysCtrl.text.trim());
+                    final followDateStr = (parsedDays != null && parsedDays > 0)
+                        ? DateTime.now().add(Duration(days: parsedDays)).toIso8601String().substring(0, 10)
+                        : null;
+                    return TextField(
+                      controller: _followUpDaysCtrl,
+                      keyboardType: TextInputType.number,
+                      onChanged: (_) => _syncPatientToController(),
+                      decoration: InputDecoration(
+                        labelText: 'إعادة الكشف (بعد كام يوم)',
+                        hintText: 'مثلاً: 7 أيام',
+                        prefixIcon: const Icon(Icons.event_repeat_rounded),
+                        suffixText: followDateStr != null ? 'الموعد: $followDateStr' : null,
+                      ),
+                    );
+                  },
+                ),
 
                 if (_expandExtraVitals) ...[
                   const SizedBox(height: 10),
