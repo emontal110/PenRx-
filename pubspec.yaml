@@ -1,7 +1,7 @@
 name: penrx_plus
 description: "PenRX+ v2.0 — المنظومة الطبية التجارية الموحدة لإدارة العيادات والروشتات الذكية (Windows EXE, Android APK, Smart iOS & Cloud)"
 publish_to: 'none'
-version: 2.1.23+45
+version: 2.1.24+46
 
 environment:
   sdk: '>=3.4.0 <4.0.0'

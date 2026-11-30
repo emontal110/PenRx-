@@ -752,6 +752,8 @@ class LivePrescriptionPreviewCard extends StatelessWidget {
       children: items.asMap().entries.map((entry) {
         final idx = entry.key + 1;
         final it = entry.value;
+        final unit = singularDrugForm(it.form);
+        final drugTitle = unit.isNotEmpty ? '${it.tradeName} ($unit)' : it.tradeName;
         final sig = '${it.dosage} • ${it.frequency} • ${it.timing} • ${it.duration}';
 
         if (tpl == 'modern_wave') {
@@ -775,8 +777,8 @@ class LivePrescriptionPreviewCard extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Container(
-                    margin: const EdgeInsets.only(bottom: 10),
-                    padding: const EdgeInsets.only(bottom: 8),
+                    margin: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.only(bottom: 7),
                     decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFF1F5F9)))),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -784,17 +786,14 @@ class LivePrescriptionPreviewCard extends StatelessWidget {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Expanded(child: Text(it.tradeName, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5))),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                              decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(6)),
-                              child: Text(it.form, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFF475569))),
-                            ),
+                            Expanded(child: Text(drugTitle, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5))),
+                            if (it.quantity.isNotEmpty)
+                              Text(it.quantity, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: primary)),
                           ],
                         ),
-                        const SizedBox(height: 3),
-                        Text(sig, style: const TextStyle(fontSize: 11.5, color: Color(0xFF475569), fontWeight: FontWeight.w600)),
-                        if (it.notes.isNotEmpty) Text('ملاحظة: ${it.notes}', style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B))),
+                        const SizedBox(height: 2),
+                        Text(sig, style: const TextStyle(fontSize: 10.5, color: Color(0xFF475569), fontWeight: FontWeight.w600)),
+                        if (it.notes.isNotEmpty) Text('ملاحظة: ${it.notes}', style: const TextStyle(fontSize: 10, color: Color(0xFF64748B))),
                       ],
                     ),
                   ),
@@ -806,12 +805,12 @@ class LivePrescriptionPreviewCard extends StatelessWidget {
 
         if (tpl == 'minimal_clean' || tpl == 'academic_crest') {
           return Container(
-            padding: const EdgeInsets.symmetric(vertical: 8),
+            padding: const EdgeInsets.symmetric(vertical: 7),
             decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0)))),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('$idx.', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: primary)),
+                Text('$idx.', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5, color: primary)),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Column(
@@ -820,13 +819,13 @@ class LivePrescriptionPreviewCard extends StatelessWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Expanded(child: Text(it.tradeName, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13))),
-                          Text(it.quantity, style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B))),
+                          Expanded(child: Text(drugTitle, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5))),
+                          Text(it.quantity, style: const TextStyle(fontSize: 10, color: Color(0xFF64748B))),
                         ],
                       ),
                       const SizedBox(height: 2),
-                      Text(sig, style: const TextStyle(fontSize: 11.5, color: Color(0xFF475569))),
-                      if (it.notes.isNotEmpty) Text('ملاحظة: ${it.notes}', style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B))),
+                      Text(sig, style: const TextStyle(fontSize: 10.5, color: Color(0xFF475569))),
+                      if (it.notes.isNotEmpty) Text('ملاحظة: ${it.notes}', style: const TextStyle(fontSize: 10, color: Color(0xFF64748B))),
                     ],
                   ),
                 ),
@@ -837,8 +836,8 @@ class LivePrescriptionPreviewCard extends StatelessWidget {
 
         if (tpl == 'ecg_pulse' || tpl == 'soft_curves' || tpl == 'clinical_sidebar') {
           return Container(
-            margin: const EdgeInsets.only(bottom: 8),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            margin: const EdgeInsets.only(bottom: 7),
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
             decoration: BoxDecoration(
               color: const Color(0xFFF8FAFC),
               borderRadius: BorderRadius.circular(12),
@@ -850,19 +849,21 @@ class LivePrescriptionPreviewCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('$idx. ${it.tradeName}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                      Text('$idx. $drugTitle', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5)),
                       const SizedBox(height: 2),
-                      Text(sig, style: const TextStyle(fontSize: 11.5, color: Color(0xFF475569), fontWeight: FontWeight.w600)),
-                      if (it.notes.isNotEmpty) Text('ملاحظة: ${it.notes}', style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B))),
+                      Text(sig, style: const TextStyle(fontSize: 10.5, color: Color(0xFF475569), fontWeight: FontWeight.w600)),
+                      if (it.notes.isNotEmpty) Text('ملاحظة: ${it.notes}', style: const TextStyle(fontSize: 10, color: Color(0xFF64748B))),
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(color: primary.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(999)),
-                  child: Text(it.form, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: primary)),
-                ),
+                if (it.quantity.isNotEmpty) ...[
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(color: primary.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(999)),
+                    child: Text(it.quantity, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: primary)),
+                  ),
+                ],
               ],
             ),
           );
@@ -870,8 +871,8 @@ class LivePrescriptionPreviewCard extends StatelessWidget {
 
         // Default bordered card (classic, geometric_frame, tech_hex, luxury_gold_vip, luxury_gold)
         return Container(
-          margin: const EdgeInsets.only(bottom: 9),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          margin: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
           decoration: BoxDecoration(
             color: const Color(0xFFF8FAFC),
             borderRadius: BorderRadius.circular(10),
@@ -887,14 +888,14 @@ class LivePrescriptionPreviewCard extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Expanded(
-                    child: Text('$idx. ${it.tradeName} (${it.form})', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5)),
+                    child: Text('$idx. $drugTitle', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5)),
                   ),
-                  Text(it.quantity, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 11.5, color: primary)),
+                  Text(it.quantity, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 10.5, color: primary)),
                 ],
               ),
-              const SizedBox(height: 3),
-              Text('• $sig', style: const TextStyle(fontSize: 12, color: Color(0xFF334155), fontWeight: FontWeight.w600)),
-              if (it.notes.isNotEmpty) Text('ملاحظة: ${it.notes}', style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+              const SizedBox(height: 2),
+              Text('• $sig', style: const TextStyle(fontSize: 10.5, color: Color(0xFF475569), fontWeight: FontWeight.w600)),
+              if (it.notes.isNotEmpty) Text('ملاحظة: ${it.notes}', style: const TextStyle(fontSize: 10, color: Color(0xFF64748B))),
             ],
           ),
         );
@@ -902,51 +903,58 @@ class LivePrescriptionPreviewCard extends StatelessWidget {
     );
   }
 
-  Widget _buildFooterByTemplate(String tpl, Color primary) {
-    final sigLabel = tpl == 'geometric_frame'
-        ? 'ختم العيادة'
-        : tpl == 'luxury_gold_vip'
-            ? 'التوقيع المعتمد'
-            : tpl == 'academic_crest'
-                ? 'التوقيع والختم'
-                : 'توقيع الطبيب';
+  static String singularDrugForm(String rawForm) {
+    final f = rawForm.trim();
+    if (f.isEmpty) return '';
+    final lower = f.toLowerCase();
+    if (f.contains('قرص') || lower.contains('tab')) return 'قرص';
+    if (f.contains('كبسول') || lower.contains('cap')) return 'كبسولة';
+    if (f.contains('امبول') || f.contains('أمبول') || lower.contains('amp')) return 'أمبول';
+    if (f.contains('فيال') || lower.contains('vial')) return 'فيال';
+    if (f.contains('شراب') || f.contains('معلق') || lower.contains('syrup') || lower.contains('susp')) return 'شراب';
+    if (f.contains('نقط') || f.contains('قطر') || lower.contains('drop')) return 'قطرة';
+    if (f.contains('كريم') || lower.contains('cream')) return 'كريم';
+    if (f.contains('مرهم') || lower.contains('oint')) return 'مرهم';
+    if (f.contains('جل') || lower.contains('gel')) return 'جل';
+    if (f.contains('لبوس') || f.contains('تحاميل') || lower.contains('supp')) return 'لبوسة';
+    if (f.contains('بخاخ') || f.contains('اسبراي') || f.contains('إسبراي') || lower.contains('spray')) return 'بخاخ';
+    if (f.contains('فوار') || f.contains('أكياس') || f.contains('اكياس') || lower.contains('sachet')) return 'كيس فوار';
+    return f;
+  }
 
+  Widget _buildFooterByTemplate(String tpl, Color primary) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: 14),
-        Divider(color: tpl == 'luxury_gold_vip' ? const Color(0xFFD4AF37).withValues(alpha: 0.5) : primary.withValues(alpha: 0.3)),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
+        const SizedBox(height: 12),
+        Divider(
+          color: tpl == 'luxury_gold_vip'
+              ? const Color(0xFFD4AF37).withValues(alpha: 0.55)
+              : primary.withValues(alpha: 0.30),
+        ),
+        const SizedBox(height: 4),
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          runAlignment: WrapAlignment.center,
+          spacing: 12,
+          runSpacing: 4,
           children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('📍 ${settings.address}  |  📞 ${settings.phone}', style: const TextStyle(fontSize: 10.5, color: Color(0xFF334155))),
-                  Text('🕒 ${settings.workingHours}', style: const TextStyle(fontSize: 10, color: Color(0xFF64748B))),
-                  if (settings.footerNotes.isNotEmpty)
-                    Text(settings.footerNotes, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: primary)),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: tpl == 'academic_crest'
-                  ? BoxDecoration(border: Border.all(color: primary), borderRadius: BorderRadius.circular(6))
-                  : const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFF94A3B8)))),
-              child: Text(
-                sigLabel,
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w800,
-                  color: tpl == 'academic_crest' ? primary : const Color(0xFF334155),
-                ),
-              ),
-            ),
+            if (settings.address.trim().isNotEmpty)
+              Text('📍 ${settings.address}', style: const TextStyle(fontSize: 10, color: Color(0xFF334155), fontWeight: FontWeight.w600)),
+            if (settings.phone.trim().isNotEmpty)
+              Text('📞 ${settings.phone}', style: const TextStyle(fontSize: 10, color: Color(0xFF334155), fontWeight: FontWeight.w700)),
+            if (settings.workingHours.trim().isNotEmpty)
+              Text('🕒 ${settings.workingHours}', style: const TextStyle(fontSize: 9.5, color: Color(0xFF64748B))),
           ],
         ),
+        if (settings.footerNotes.trim().isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text(
+            settings.footerNotes,
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: primary),
+          ),
+        ],
       ],
     );
   }
@@ -1009,12 +1017,11 @@ class LivePrescriptionPreviewCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(settings.clinicNameAr, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white, fontSize: 14.5 * s, fontWeight: FontWeight.w900)),
-                      Text('${settings.doctorNameAr} • ${settings.doctorTitleAr}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: 11 * s, fontWeight: FontWeight.w600)),
-                    ],
+                  child: _buildClinicHeaderText(
+                    s: s,
+                    clinicColor: Colors.white,
+                    doctorColor: Colors.white.withValues(alpha: 0.95),
+                    subtitleColor: Colors.white.withValues(alpha: 0.8),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -1054,12 +1061,11 @@ class LivePrescriptionPreviewCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(settings.clinicNameAr, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: primary, fontSize: 14 * s, fontWeight: FontWeight.w900)),
-                        Text('${settings.doctorNameAr} — ${settings.specialtyAr}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: const Color(0xFFCBD5E1), fontSize: 10.5 * s)),
-                      ],
+                    child: _buildClinicHeaderText(
+                      s: s,
+                      clinicColor: primary,
+                      doctorColor: Colors.white,
+                      subtitleColor: const Color(0xFFCBD5E1),
                     ),
                   ),
                 ],
@@ -1113,7 +1119,7 @@ class LivePrescriptionPreviewCard extends StatelessWidget {
     );
   }
 
-  Widget _buildClinicLogoWidget({double size = 46}) {
+  Widget _buildClinicLogoWidget({double size = 56}) {
     final b64 = settings.logoBase64;
     if (b64 != null && b64.isNotEmpty) {
       try {
@@ -1126,19 +1132,72 @@ class LivePrescriptionPreviewCard extends StatelessWidget {
     }
     return ClipRRect(
       borderRadius: BorderRadius.circular(10),
-      child: Image.asset(
-        'assets/images/default-rx-logo.jpg',
+      child: SizedBox(
         width: size,
         height: size,
-        fit: BoxFit.contain,
+        child: Transform.scale(
+          scale: 1.28,
+          child: Image.asset(
+            'assets/images/default-rx-logo.jpg',
+            fit: BoxFit.cover,
+          ),
+        ),
       ),
+    );
+  }
+
+  Widget _buildClinicHeaderText({
+    required double s,
+    required Color clinicColor,
+    Color doctorColor = const Color(0xFF0F172A),
+    Color subtitleColor = const Color(0xFF475569),
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          settings.clinicNameAr,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 17.5 * s,
+            fontWeight: FontWeight.w900,
+            height: 1.15,
+            color: clinicColor,
+          ),
+        ),
+        const SizedBox(height: 1),
+        Text(
+          settings.doctorNameAr,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 12.5 * s,
+            fontWeight: FontWeight.w800,
+            height: 1.15,
+            color: doctorColor,
+          ),
+        ),
+        Text(
+          '${settings.doctorTitleAr} - ${settings.specialtyAr}',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 9.8 * s,
+            fontWeight: FontWeight.w600,
+            height: 1.2,
+            color: subtitleColor,
+          ),
+        ),
+      ],
     );
   }
 
   Widget _buildHeaderByTemplate(String tpl, Color primary, String dateStr, double logoSize, double s) {
     if (tpl == 'luxury_gold_vip') {
       return Container(
-        padding: EdgeInsets.symmetric(horizontal: 10 * s, vertical: 7 * s),
+        padding: EdgeInsets.symmetric(horizontal: 10 * s, vertical: 6 * s),
         decoration: BoxDecoration(
           gradient: const LinearGradient(colors: [Color(0xFF1E3A5F), Color(0xFF132843)]),
           borderRadius: BorderRadius.circular(10),
@@ -1151,18 +1210,17 @@ class LivePrescriptionPreviewCard extends StatelessWidget {
               child: Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(3),
+                    padding: const EdgeInsets.all(2),
                     decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
                     child: _buildClinicLogoWidget(size: logoSize),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(settings.clinicNameAr, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14.5 * s, fontWeight: FontWeight.w900, color: const Color(0xFFFDE68A))),
-                        Text('${settings.doctorNameAr} — ${settings.doctorTitleAr}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11 * s, color: const Color(0xFFE2E8F0))),
-                      ],
+                    child: _buildClinicHeaderText(
+                      s: s,
+                      clinicColor: const Color(0xFFFDE68A),
+                      doctorColor: Colors.white,
+                      subtitleColor: const Color(0xFFCBD5E1),
                     ),
                   ),
                 ],
@@ -1185,17 +1243,10 @@ class LivePrescriptionPreviewCard extends StatelessWidget {
         decoration: BoxDecoration(border: Border(bottom: BorderSide(color: primary, width: 2))),
         child: Row(
           children: [
-            _buildClinicLogoWidget(size: logoSize + 4),
+            _buildClinicLogoWidget(size: logoSize + 2),
             const SizedBox(width: 10),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(settings.clinicNameAr, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15 * s, fontWeight: FontWeight.w900, color: primary)),
-                  Text('${settings.doctorNameAr} — ${settings.doctorTitleAr}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5 * s, fontWeight: FontWeight.w700)),
-                  Text('${settings.specialtyAr} • مقاس ${settings.paperSize}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 9.5 * s, color: const Color(0xFF64748B))),
-                ],
-              ),
+              child: _buildClinicHeaderText(s: s, clinicColor: primary),
             ),
           ],
         ),
@@ -1210,13 +1261,7 @@ class LivePrescriptionPreviewCard extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(settings.doctorNameAr, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15 * s, fontWeight: FontWeight.w900)),
-                  Text('${settings.doctorTitleAr} • ${settings.clinicNameAr}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11 * s, color: const Color(0xFF64748B))),
-                ],
-              ),
+              child: _buildClinicHeaderText(s: s, clinicColor: const Color(0xFF0F172A)),
             ),
             const SizedBox(width: 8),
             _buildClinicLogoWidget(size: logoSize),
@@ -1238,13 +1283,7 @@ class LivePrescriptionPreviewCard extends StatelessWidget {
                   _buildClinicLogoWidget(size: logoSize),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(settings.doctorNameAr, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14.5 * s, fontWeight: FontWeight.w900, color: primary)),
-                        Text('${settings.doctorTitleAr} • ${settings.specialtyAr}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10.5 * s, color: const Color(0xFF475569))),
-                      ],
-                    ),
+                    child: _buildClinicHeaderText(s: s, clinicColor: primary),
                   ),
                 ],
               ),
@@ -1270,13 +1309,7 @@ class LivePrescriptionPreviewCard extends StatelessWidget {
                 _buildClinicLogoWidget(size: logoSize),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(settings.clinicNameAr, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14.5 * s, fontWeight: FontWeight.w900, color: primary)),
-                      Text('${settings.doctorNameAr} — ${settings.doctorTitleAr}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5 * s, fontWeight: FontWeight.w700)),
-                    ],
-                  ),
+                  child: _buildClinicHeaderText(s: s, clinicColor: primary),
                 ),
               ],
             ),
@@ -1289,7 +1322,7 @@ class LivePrescriptionPreviewCard extends StatelessWidget {
 
     // classic
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 10 * s, vertical: 7 * s),
+      padding: EdgeInsets.symmetric(horizontal: 10 * s, vertical: 6 * s),
       decoration: BoxDecoration(
         color: primary.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(12),
@@ -1302,27 +1335,33 @@ class LivePrescriptionPreviewCard extends StatelessWidget {
           _buildClinicLogoWidget(size: logoSize),
           const SizedBox(width: 10),
           Expanded(
-            flex: 3,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(settings.clinicNameAr, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14.5 * s, fontWeight: FontWeight.w900, color: primary)),
-                Text(settings.doctorNameAr, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5 * s, fontWeight: FontWeight.w800)),
-                Text('${settings.doctorTitleAr} • ${settings.specialtyAr}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10.5 * s, color: const Color(0xFF475569))),
-              ],
-            ),
+            child: _buildClinicHeaderText(s: s, clinicColor: primary),
           ),
-          const SizedBox(width: 8),
-          Flexible(
-            flex: 2,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(settings.clinicNameEn, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.end, style: TextStyle(fontSize: 10.5 * s, fontWeight: FontWeight.w800, color: primary)),
-                Text(dateStr, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 9.5 * s, color: const Color(0xFF64748B))),
-              ],
+          if (settings.clinicNameEn.trim().isNotEmpty) ...[
+            const SizedBox(width: 8),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: 110 * s),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    settings.clinicNameEn,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.end,
+                    style: TextStyle(fontSize: 10 * s, fontWeight: FontWeight.w800, color: primary),
+                  ),
+                  Text(
+                    dateStr,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 9.5 * s, color: const Color(0xFF64748B)),
+                  ),
+                ],
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );

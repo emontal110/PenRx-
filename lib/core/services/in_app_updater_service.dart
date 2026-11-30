@@ -196,11 +196,11 @@ class InAppUpdaterService {
     };
   }
 
-  /// تشغيل فحص بدء التشغيل فوراً عند فتح التطبيق مع احترام فترة التهدئة المخزنة
+  /// تشغيل فحص بدء التشغيل فوراً عند فتح التطبيق (مرة واحدة عند الإطلاق)
   Future<void> checkOnStartupOnce(BuildContext context) async {
     if (_startupCheckCompleted || kIsWeb) return;
     _startupCheckCompleted = true;
-    final checkFuture = checkForUpdate(autoBackground: true);
+    final checkFuture = checkForUpdate(force: true);
     await WidgetsBinding.instance.endOfFrame;
     final res = await checkFuture;
     if (!context.mounted) return;
@@ -229,7 +229,14 @@ class InAppUpdaterService {
     _dismissedVersionInSession = version;
   }
 
-  /// تنزيل حزمة التحديث مباشرة داخل التطبيق مع متابعة النسبة المئوية لحظياً
+  int _parseTotalFromContentRange(String? header) {
+    if (header == null || header.isEmpty) return 0;
+    final match = RegExp(r'/(\d+)\s*$').firstMatch(header);
+    if (match == null) return 0;
+    return int.tryParse(match.group(1)!) ?? 0;
+  }
+
+  /// تنزيل حزمة التحديث مباشرة مع استكمال تلقائي (HTTP Range) عند تبديل الشبكات أو انقطاعها
   Future<File> downloadUpdateInApp({
     required String url,
     required String fileName,
@@ -244,64 +251,135 @@ class InAppUpdaterService {
       await updatesDir.create(recursive: true);
     }
 
-    // تنظيف أي ملفات تحديث سابقة لمنع التكرار واستهلاك المساحة
+    final safeName = fileName.replaceAll(RegExp(r'[^a-zA-Z0-9._+-]'), '_');
+    final targetFile = File('${updatesDir.path}${Platform.pathSeparator}$safeName');
+    final partFile = File('${targetFile.path}.part');
+
+    // تنظيف أي ملفات تحديث قديمة لنسخ أخرى مع الإبقاء على ملف .part الحالي للاستكمال
     try {
       await for (final entity in updatesDir.list()) {
-        if (entity is File) {
+        if (entity is File && entity.path != partFile.path) {
           await entity.delete();
         }
       }
     } catch (_) {}
 
-    final safeName = fileName.replaceAll(RegExp(r'[^a-zA-Z0-9._+-]'), '_');
-    final targetFile = File('${updatesDir.path}${Platform.pathSeparator}$safeName');
+    const maxRetries = 15;
+    int knownTotalBytes = 0;
 
-    final client = http.Client();
-    IOSink? sink;
-    try {
-      final request = http.Request('GET', Uri.parse(url));
-      request.headers['User-Agent'] = 'PenRX-Plus-InApp-Updater/${AppConfig.appVersion}';
-      request.followRedirects = true;
-      request.maxRedirects = 8;
-
-      final response = await client.send(request).timeout(const Duration(seconds: 30));
-      if (response.statusCode < 200 || response.statusCode >= 300) {
-        throw Exception('تعذر تنزيل التحديث من الخادم (HTTP ${response.statusCode})');
+    for (int attempt = 0; attempt <= maxRetries; attempt++) {
+      if (isCancelled()) {
+        if (await partFile.exists()) await partFile.delete();
+        throw Exception('CANCELLED');
       }
 
-      final totalBytes = response.contentLength ?? 0;
-      int receivedBytes = 0;
-      sink = targetFile.openWrite();
+      final existingBytes = await partFile.exists() ? await partFile.length() : 0;
+      final client = http.Client();
+      IOSink? sink;
 
-      await for (final chunk in response.stream) {
+      try {
+        final request = http.Request('GET', Uri.parse(url));
+        request.headers['User-Agent'] = 'PenRX-Plus-InApp-Updater/${AppConfig.appVersion}';
+        request.headers['Connection'] = 'keep-alive';
+        if (existingBytes > 0) {
+          request.headers['Range'] = 'bytes=$existingBytes-';
+        }
+        request.followRedirects = true;
+        request.maxRedirects = 8;
+
+        final response = await client.send(request).timeout(const Duration(seconds: 25));
+
+        // إذا أبلغ الخادم أن النطاق مكتمل بالفعل
+        if (response.statusCode == 416 && existingBytes >= 500 * 1024) {
+          break;
+        }
+        if (response.statusCode != 200 && response.statusCode != 206) {
+          throw HttpException('HTTP ${response.statusCode}');
+        }
+
+        final isResume = response.statusCode == 206 && existingBytes > 0;
+        int receivedBytes = isResume ? existingBytes : 0;
+
+        if (isResume) {
+          final parsedRangeTotal = _parseTotalFromContentRange(response.headers['content-range']);
+          if (parsedRangeTotal > 0) {
+            knownTotalBytes = parsedRangeTotal;
+          } else if ((response.contentLength ?? 0) > 0) {
+            knownTotalBytes = existingBytes + response.contentLength!;
+          }
+        } else {
+          if ((response.contentLength ?? 0) > 0) {
+            knownTotalBytes = response.contentLength!;
+          }
+        }
+
+        final activeSink = partFile.openWrite(mode: isResume ? FileMode.append : FileMode.write);
+        sink = activeSink;
+        if (receivedBytes > 0 && knownTotalBytes > 0) {
+          onProgress((receivedBytes / knownTotalBytes).clamp(0.0, 1.0), receivedBytes, knownTotalBytes);
+        }
+
+        await for (final chunk in response.stream.timeout(const Duration(seconds: 25))) {
+          if (isCancelled()) {
+            await activeSink.close();
+            sink = null;
+            if (await partFile.exists()) await partFile.delete();
+            throw Exception('CANCELLED');
+          }
+          activeSink.add(chunk);
+          receivedBytes += chunk.length;
+          final progress = knownTotalBytes > 0
+              ? (receivedBytes / knownTotalBytes).clamp(0.0, 1.0)
+              : 0.0;
+          onProgress(progress, receivedBytes, knownTotalBytes);
+        }
+
+        await activeSink.flush();
+        await activeSink.close();
+        sink = null;
+        break; // اكتمل التنزيل بنجاح
+      } on HttpException catch (e) {
+        if (attempt >= maxRetries) {
+          throw Exception('تعذر تنزيل التحديث من الخادم (${e.message})');
+        }
+      } catch (e) {
+        final msg = e.toString();
+        if (msg.contains('CANCELLED')) rethrow;
+        if (attempt >= maxRetries) {
+          throw Exception('انقطع الاتصال بالإنترنت ولم يتمكن التطبيق من استكمال التنزيل. يرجى المحاولة مجدداً.');
+        }
+      } finally {
+        try {
+          await sink?.flush();
+          await sink?.close();
+        } catch (_) {}
+        client.close();
+      }
+
+      // انتظار قصير لإتاحة استقرار الشبكة الجديدة (Wi-Fi <-> Data) قبل الاستكمال التلقائي
+      final waitMs = ((attempt + 2) * 1000).clamp(2000, 5000);
+      for (int elapsed = 0; elapsed < waitMs; elapsed += 250) {
         if (isCancelled()) {
-          await sink.close();
-          if (await targetFile.exists()) await targetFile.delete();
+          if (await partFile.exists()) await partFile.delete();
           throw Exception('CANCELLED');
         }
-        sink.add(chunk);
-        receivedBytes += chunk.length;
-        final progress = totalBytes > 0 ? (receivedBytes / totalBytes).clamp(0.0, 1.0) : 0.0;
-        onProgress(progress, receivedBytes, totalBytes);
+        await Future.delayed(const Duration(milliseconds: 250));
       }
-
-      await sink.flush();
-      await sink.close();
-      sink = null;
-
-      final finalSize = await targetFile.length();
-      if (finalSize < 500 * 1024) {
-        await targetFile.delete();
-        throw Exception('ملف التحديث الذي تم تنزيله غير مكتمل أو تالف.');
-      }
-
-      return targetFile;
-    } finally {
-      try {
-        await sink?.close();
-      } catch (_) {}
-      client.close();
     }
+
+    if (!await partFile.exists()) {
+      throw Exception('تعذر العثور على ملف التحديث بعد التنزيل.');
+    }
+    final finalSize = await partFile.length();
+    if (finalSize < 500 * 1024) {
+      await partFile.delete();
+      throw Exception('ملف التحديث الذي تم تنزيله غير مكتمل أو تالف.');
+    }
+
+    if (await targetFile.exists()) {
+      await targetFile.delete();
+    }
+    return partFile.rename(targetFile.path);
   }
 
   /// تشغيل المثبّت مباشرة داخل النظام (تثبيت APK على أندرويد أو تحديث صامت تلقائي على ويندوز)

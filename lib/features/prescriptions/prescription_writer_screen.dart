@@ -768,8 +768,17 @@ class _PrescriptionWriterScreenState extends State<PrescriptionWriterScreen>
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text('${it.tradeName} (${it.quantity})', style: TextStyle(fontWeight: FontWeight.w800, color: palette.textPrimary)),
-                                  Text('${it.dosage} • ${it.frequency} • ${it.timing} • ${it.duration}', style: TextStyle(color: palette.textSecondary, fontSize: 12)),
+                                  Builder(
+                                    builder: (_) {
+                                      final unit = LivePrescriptionPreviewCard.singularDrugForm(it.form);
+                                      final label = unit.isNotEmpty ? '${it.tradeName} ($unit)' : it.tradeName;
+                                      return Text(
+                                        '$label — ${it.quantity}',
+                                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: palette.textPrimary),
+                                      );
+                                    },
+                                  ),
+                                  Text('${it.dosage} • ${it.frequency} • ${it.timing} • ${it.duration}', style: TextStyle(color: palette.textSecondary, fontSize: 11)),
                                 ],
                               ),
                             ),
